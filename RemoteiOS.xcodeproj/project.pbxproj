@@ -1,0 +1,612 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		049574A36948847ED7EDBBE5 = {
+			isa = PBXGroup;
+			children = (
+				167EFDECDE4F79DDCC330243 /* RemoteiOS.app */,
+				E4FE8DD11E308B9C1E392ABF /* RemoteiOSControls.appex */,
+				2E8620F08F780AE6C24DF364 /* RemoteiOSUnitTests.xctest */,
+				331E9443F444CFE453318677 /* RemoteiOSUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		07BAB4C6FE4398007A8B7DCD = {
+			isa = PBXTargetDependency;
+			target = 22693D35C629751A307BF343 /* RemoteiOS */;
+			targetProxy = E3B2EE74DA85D49F013001A0 /* PBXContainerItemProxy */;
+		};
+		07D8CDF99C8EA8679B703327 = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/WebOSClient;
+		};
+		0DAB1B12D056CBA795584A0B = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0FC5C34C03BADA7D0BB510D4 = {
+			isa = PBXGroup;
+			children = (
+				7711F83D2882EA4ECC547E38 /* RemoteiOSApp.swift */,
+				73F375D31D7A2CDBDE3FB8FF /* Info.plist */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		0FEBF8FAE8FE0D07C94065A4 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				90A5AA9E1B3DD20C043B5CB4 /* Debug */,
+				3F3214237A0D994AB9086D2E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		167EFDECDE4F79DDCC330243 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RemoteiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		16D9D52AE38AD5CD8CD91CCC = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BAA87869553B1BD1B2970F79 /* Build configuration list for PBXNativeTarget "RemoteiOSUITests" */;
+			buildPhases = (
+				6EA6425D563C48D94EB1A080 /* Sources */,
+				88DB4265C60D316672EF3FBE /* Frameworks */,
+				4DF1064C270C4A7D97EC3D9F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				07BAB4C6FE4398007A8B7DCD /* PBXTargetDependency */,
+			);
+			name = RemoteiOSUITests;
+			productName = RemoteiOSUITests;
+			productReference = 331E9443F444CFE453318677 /* RemoteiOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		2020B86BADA5CB5021CAC040 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					22693D35C629751A307BF343 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					CC766E6BFF06D572FDC67DE0 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					8D48B1D442E31C3E66B5F92D = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 22693D35C629751A307BF343;
+					};
+					16D9D52AE38AD5CD8CD91CCC = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 22693D35C629751A307BF343;
+					};
+				};
+			};
+			buildConfigurationList = D2E3EA11530EECF1A8F26779 /* Build configuration list for PBXProject "RemoteiOS" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4BCC888E923E30FFF0CFB15C;
+			packageReferences = (
+				07D8CDF99C8EA8679B703327 /* XCLocalSwiftPackageReference "Packages/WebOSClient" */,
+			);
+			productRefGroup = 049574A36948847ED7EDBBE5 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				22693D35C629751A307BF343 /* RemoteiOS */,
+				CC766E6BFF06D572FDC67DE0 /* RemoteiOSControls */,
+				8D48B1D442E31C3E66B5F92D /* RemoteiOSUnitTests */,
+				16D9D52AE38AD5CD8CD91CCC /* RemoteiOSUITests */,
+			);
+		};
+		22693D35C629751A307BF343 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 305FC0D5B3CFC30DD1929522 /* Build configuration list for PBXNativeTarget "RemoteiOS" */;
+			buildPhases = (
+				A104522F45B8F7ACAB5DC203 /* Sources */,
+				D1EA59E722DDF90A430C7F67 /* Frameworks */,
+				CCF2468502931CB7F16C21A6 /* Resources */,
+				24F22D28C24DF717256555B9 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8EA40D34A1CF56E8A7C5F324 /* PBXTargetDependency */,
+			);
+			name = RemoteiOS;
+			packageProductDependencies = (
+				9C8579CAA08755B2E2D8232A /* WebOSClient */,
+			);
+			productName = RemoteiOS;
+			productReference = 167EFDECDE4F79DDCC330243 /* RemoteiOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		24F22D28C24DF717256555B9 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AF345165320EB7FAFB6710DB /* RemoteiOSControls.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		29E5A629B9152EBBEE3AC05D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CE1352FC5DC732228DE2B893 /* Debug */,
+				A5F423D94F605613C75BF25A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2B88935DDA0C26E42C2672C3 = {
+			isa = PBXGroup;
+			children = (
+				AE536D6E370BB30143145913 /* RemoteiOSUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		2E6510627898E04D1387569C = {
+			isa = PBXGroup;
+			children = (
+				FDF9AB4571828DBD9E561D08 /* UnitTests */,
+				2B88935DDA0C26E42C2672C3 /* UITests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		2E8620F08F780AE6C24DF364 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RemoteiOSUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		305FC0D5B3CFC30DD1929522 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				57F0C223D297F85F5B3780C2 /* Debug */,
+				475D59B623D9E98B603DF452 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		331E9443F444CFE453318677 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RemoteiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3391A2DA5034C20A8159584A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteiOSControlsBundle.swift; sourceTree = "<group>"; };
+		3B9F399F6129832BCCEB1535 = {isa = PBXBuildFile; fileRef = 7711F83D2882EA4ECC547E38 /* RemoteiOSApp.swift */; };
+		3CF16AB512808B13B5DB146C = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3E2753783D0059EE87335688 = {isa = PBXBuildFile; fileRef = 9E98448BBCAD387AFC0DF4A2 /* RemoteiOSUnitTests.swift */; };
+		3F3214237A0D994AB9086D2E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Controls/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios.controls;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		475D59B623D9E98B603DF452 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		49A36D17EB2B7A24B11C3AD4 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3E2753783D0059EE87335688 /* RemoteiOSUnitTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4BCC888E923E30FFF0CFB15C = {
+			isa = PBXGroup;
+			children = (
+				CA0AD3FBD1628A50493A8B5B /* App */,
+				D2F7F2F8313A0696280195E0 /* Controls */,
+				2E6510627898E04D1387569C /* Tests */,
+				049574A36948847ED7EDBBE5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4C0E7511446890CCB9E5CD04 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		4DF1064C270C4A7D97EC3D9F = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50EF7F9B4977F45A22D402B0 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		57F0C223D297F85F5B3780C2 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5831607BF730ED9C42B17382 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = RemoteiOS;
+			};
+			name = Debug;
+		};
+		5DA04838B5AA04F73DC543B6 = {
+			isa = PBXGroup;
+			children = (
+				3391A2DA5034C20A8159584A /* RemoteiOSControlsBundle.swift */,
+				4C0E7511446890CCB9E5CD04 /* Info.plist */,
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		6EA6425D563C48D94EB1A080 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E3D281F21A8E856D96C74CE9 /* RemoteiOSUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		730C0B9A4216A23B8DC79F56 = {isa = PBXBuildFile; productRef = 9C8579CAA08755B2E2D8232A /* WebOSClient */; };
+		73F375D31D7A2CDBDE3FB8FF = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7711F83D2882EA4ECC547E38 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteiOSApp.swift; sourceTree = "<group>"; };
+		77129676BA37530999E34901 = {isa = PBXBuildFile; fileRef = 3391A2DA5034C20A8159584A /* RemoteiOSControlsBundle.swift */; };
+		7F4AF5D3F11484CA11A8866A = {isa = PBXBuildFile; productRef = E191443142D37E204B9D8AB2 /* WebOSClient */; };
+		88DB4265C60D316672EF3FBE = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8D48B1D442E31C3E66B5F92D = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 29E5A629B9152EBBEE3AC05D /* Build configuration list for PBXNativeTarget "RemoteiOSUnitTests" */;
+			buildPhases = (
+				49A36D17EB2B7A24B11C3AD4 /* Sources */,
+				E7ADCE49445C8C3233EC9431 /* Frameworks */,
+				3CF16AB512808B13B5DB146C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F0EDD274CE52FE223C4FFC9C /* PBXTargetDependency */,
+			);
+			name = RemoteiOSUnitTests;
+			packageProductDependencies = (
+				E191443142D37E204B9D8AB2 /* WebOSClient */,
+			);
+			productName = RemoteiOSUnitTests;
+			productReference = 2E8620F08F780AE6C24DF364 /* RemoteiOSUnitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		8EA40D34A1CF56E8A7C5F324 = {
+			isa = PBXTargetDependency;
+			target = CC766E6BFF06D572FDC67DE0 /* RemoteiOSControls */;
+			targetProxy = B31B5E735D5703700A688770 /* PBXContainerItemProxy */;
+		};
+		90A5AA9E1B3DD20C043B5CB4 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Controls/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios.controls;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		9C8579CAA08755B2E2D8232A = {
+			isa = XCSwiftPackageProductDependency;
+			package = 07D8CDF99C8EA8679B703327 /* XCLocalSwiftPackageReference "Packages/WebOSClient" */;
+			productName = WebOSClient;
+		};
+		9E98448BBCAD387AFC0DF4A2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteiOSUnitTests.swift; sourceTree = "<group>"; };
+		A104522F45B8F7ACAB5DC203 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3B9F399F6129832BCCEB1535 /* RemoteiOSApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A45A0F46B8497A67F4C9A155 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = RemoteiOS;
+			};
+			name = Release;
+		};
+		A5F423D94F605613C75BF25A = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios.unittests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RemoteiOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RemoteiOS";
+			};
+			name = Release;
+		};
+		AADFE6600282533449F95E47 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2020B86BADA5CB5021CAC040 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 22693D35C629751A307BF343;
+			remoteInfo = RemoteiOS;
+		};
+		AE536D6E370BB30143145913 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteiOSUITests.swift; sourceTree = "<group>"; };
+		AE85FC800CB7665043CB81AF = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				77129676BA37530999E34901 /* RemoteiOSControlsBundle.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AF345165320EB7FAFB6710DB = {isa = PBXBuildFile; fileRef = E4FE8DD11E308B9C1E392ABF /* RemoteiOSControls.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		B31B5E735D5703700A688770 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2020B86BADA5CB5021CAC040 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CC766E6BFF06D572FDC67DE0;
+			remoteInfo = RemoteiOSControls;
+		};
+		BAA87869553B1BD1B2970F79 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5831607BF730ED9C42B17382 /* Debug */,
+				A45A0F46B8497A67F4C9A155 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB95540432DF03758D0E5688 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		CA0AD3FBD1628A50493A8B5B = {
+			isa = PBXGroup;
+			children = (
+				0FC5C34C03BADA7D0BB510D4 /* App */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CC766E6BFF06D572FDC67DE0 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0FEBF8FAE8FE0D07C94065A4 /* Build configuration list for PBXNativeTarget "RemoteiOSControls" */;
+			buildPhases = (
+				AE85FC800CB7665043CB81AF /* Sources */,
+				DD257C2312293743F7F2A277 /* Frameworks */,
+				0DAB1B12D056CBA795584A0B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RemoteiOSControls;
+			productName = RemoteiOSControls;
+			productReference = E4FE8DD11E308B9C1E392ABF /* RemoteiOSControls.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		CCF2468502931CB7F16C21A6 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CE1352FC5DC732228DE2B893 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.remoteios.unittests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RemoteiOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RemoteiOS";
+			};
+			name = Debug;
+		};
+		D1EA59E722DDF90A430C7F67 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				730C0B9A4216A23B8DC79F56 /* WebOSClient in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D2E3EA11530EECF1A8F26779 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				50EF7F9B4977F45A22D402B0 /* Debug */,
+				BB95540432DF03758D0E5688 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D2F7F2F8313A0696280195E0 = {
+			isa = PBXGroup;
+			children = (
+				5DA04838B5AA04F73DC543B6 /* Widgets */,
+			);
+			path = Controls;
+			sourceTree = "<group>";
+		};
+		DD257C2312293743F7F2A277 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E191443142D37E204B9D8AB2 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 07D8CDF99C8EA8679B703327 /* XCLocalSwiftPackageReference "Packages/WebOSClient" */;
+			productName = WebOSClient;
+		};
+		E3B2EE74DA85D49F013001A0 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2020B86BADA5CB5021CAC040 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 22693D35C629751A307BF343;
+			remoteInfo = RemoteiOS;
+		};
+		E3D281F21A8E856D96C74CE9 = {isa = PBXBuildFile; fileRef = AE536D6E370BB30143145913 /* RemoteiOSUITests.swift */; };
+		E4FE8DD11E308B9C1E392ABF = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RemoteiOSControls.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E7ADCE49445C8C3233EC9431 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7F4AF5D3F11484CA11A8866A /* WebOSClient in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0EDD274CE52FE223C4FFC9C = {
+			isa = PBXTargetDependency;
+			target = 22693D35C629751A307BF343 /* RemoteiOS */;
+			targetProxy = AADFE6600282533449F95E47 /* PBXContainerItemProxy */;
+		};
+		FDF9AB4571828DBD9E561D08 = {
+			isa = PBXGroup;
+			children = (
+				9E98448BBCAD387AFC0DF4A2 /* RemoteiOSUnitTests.swift */,
+			);
+			path = UnitTests;
+			sourceTree = "<group>";
+		};
+	};
+	rootObject = 2020B86BADA5CB5021CAC040 /* Project object */;
+}

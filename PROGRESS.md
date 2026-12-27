@@ -1,0 +1,140 @@
+# RemoteiOS — Progress Tracker
+
+> Live tracking document synchronized 1:1 with [PLAN.md](PLAN.md).
+> Last updated: 2026-12-27 (M3 completed and verified; M4 next).
+
+---
+
+## Milestones
+
+### M0 — Repo & Project Setup
+- [x] `M0.1` Create directory skeleton with `.gitkeep` placeholders.
+- [x] `M0.2` Create comprehensive Swift/Xcode/macOS `.gitignore`.
+- [x] `M0.3` Write `SPEC.md`, `PLAN.md`, and `PROGRESS.md` aligned to verified iOS 27.0 SDK findings.
+- [x] `M0.4` Add exact canonical GNU AGPL-3.0 text to `LICENSE` (661 lines, 34,523 bytes fetched verbatim from GNU).
+- [x] `M0.5` Confirm user clarifying answers (`RemoteiOS`, Personal Team, physical-remote-first MVP, iPhone-only, English-only, webOS 25 `10.3.2-34`, Apple TV Remote-style layout, full haptics enabled).
+- [x] `M0.6` Create `Packages/WebOSClient/Package.swift` (`swift-tools-version: 6.4`, `.iOS(.v27)`, `.swiftLanguageMode(.v6)`) and base iPhone-only Xcode project (`TARGETED_DEVICE_FAMILY = 1`) with app, extension, and test targets.
+
+### M1 — `WebOSClient` Core Protocol & Mock Tests
+- [x] `M1.1` Define core models (`TVProfile`, `WebOSError`, `RemoteCommand`, `AppInfo`, `InputInfo`, `PowerState`, `VolumeState`).
+- [x] `M1.2` Implement `SSAPEnvelope`, `SSAPCodec`, `RegistrationPayload` (`PROMPT` + permissions manifest), and request/response correlation types.
+- [x] `M1.3` Define protocol seams (`WebSocketTransport`, `KeychainStoring`, `WakeOnLANSender`, `TVDiscovering`, injectable clock/sleeper).
+- [x] `M1.4` Implement `IPAddressValidator` (strict RFC1918 + link-local IPv4 validation).
+- [x] `M1.5` Implement `ReconnectPolicy` (exponential backoff with full jitter, `0.5s`→`15s`) and `actor WebOSClient` core state machine (keepalive, `6s` command timeout, `60s` pairing timeout, re-subscribable URIs).
+- [x] `M1.6` Write comprehensive unit tests in `Packages/WebOSClient/Tests/WebOSClientTests` covering handshake, correlation, timeouts, errors, validation, subscriptions, and jittered backoff.
+
+### M2 — Transport, TLS, Keychain & Wake-on-LAN
+- [x] `M2.1` Implement `URLSessionWebSocketTransport` (`wss://` 3001 + `ws://` 3000 fallback, ping/pong keepalive).
+- [x] `M2.2` Implement `LocalTLSDelegate` accepting self-signed certs only when host equals selected TV AND is validated private/link-local IPv4, plus optional TOFU leaf cert SHA-256 pinning.
+- [x] `M2.3` Implement `KeychainClientKeyStore` using `SecItem*`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, and optional `accessGroup: String? = nil` seam.
+- [x] `M2.4` Implement `UnicastWoLClient` (102-byte magic packet, `NWConnection` unicast UDP port `9`, 2–3 retries spaced `150–250ms`).
+- [x] `M2.5` Implement optional `BonjourTVBrowser` (`NWBrowser`) behind `TVDiscovering`.
+- [x] `M2.6` Implement `TVProfileStore` and unit tests covering magic packet bytes, Keychain wrapper contract, and TLS host/IP guard logic.
+- **M2 completion notes (2026-12-27):**
+  - Verified via `swift test` (host macOS `.v27` test-only platform added to `Package.swift`): **178 tests in 15 suites passed, 0 failures/warnings**. `xcodebuild build -scheme RemoteiOS` succeeds for iOS 27.0 Simulator; both `Info.plist` files pass `plutil -lint`.
+  - `M2.1`/`M2.2`: transport validates `ws`/`wss`, ports, private/link-local IPv4 host and exact host match; maps transport errors and honors cancellation. `.ws` fallback is profile/helper-driven (`plaintextFallback()`), not automatic. TOFU pinning applies when a `KeychainStoring` is injected into the transport; pin reset uses `clearPinnedFingerprint(forHost:)`. Real TLS/ping/pin verification remains in `M7.2`.
+  - `M2.3`/`M2.6`: `SecItem*` call paths are tested through an internal injectable fake `KeychainSecItemClient`; real Keychain/access-group behavior is deferred to device verification (`M7.3`). `TVProfileStore` validates host/port/MAC and preserves the last persisted blob if encoding fails.
+  - `M2.4`: `retries` means **total send attempts**, clamped to `2...3` (default `3`); interval is clamped to `150–250 ms` (default `200 ms`). Strict unicast validation also rejects `.0`/`.255` last octets; UDP sends honor task cancellation; only `EPERM`/`EACCES` map to `localNetworkPermissionDenied`. Hardware WoL verification remains in `M7.5`.
+  - `M2.5`: Bonjour discovery deduplicates, replaces/stops cleanly, and performs best-effort `_webos._tcp` endpoint resolution (1.5 s timeout, private/link-local IPv4 filter) to populate `host`/`port`, falling back to name-only results. `NSBonjourServices` (`_webos._tcp`) is declared in the app `Info.plist` only.
+  - Client lifecycle hardening: generation tokens ignore stale socket frames/errors across switches; failed reconnects tear down sockets; manual `disconnect()` wins races with `connect()`; continuations honor task cancellation; spontaneous transport `.cancelled` fails cleanly rather than leaving a dead `.connected` state.
+
+### M3 — Pointer Input Socket
+- [x] `M3.1` Implement `PointerMessageCodec` for plain-text `key:value\n...\n\n` frames (`move`, `click`, `scroll`, `button`).
+- [x] `M3.2` Implement `actor PointerInputClient` with 30–60 Hz `move` delta coalescing.
+- [x] `M3.3` Enforce flush-before-`click`/`button` ordering and automatic socket re-fetch on SSAP reconnect.
+- [x] `M3.4` Write unit tests verifying message formatting, coalescing rate/accumulation, ordering guarantees, and reconnect teardown.
+- **M3 completion notes (2026-12-27):**
+  - Verified via `swift test` in `Packages/WebOSClient`: **215 tests in 17 suites passed, 0 failures/warnings** (10 consecutive full-suite runs clean). Clean `swift build --build-tests` produces zero warnings/errors; `xcodebuild build -project RemoteiOS.xcodeproj -scheme RemoteiOS -destination 'generic/platform=iOS Simulator'` succeeds.
+  - `M3.1`: `PointerMessage` + `PointerMessageCodec` encode/decode strict LF-only `key:value\n...\n\n` frames in canonical key order (`type`, `dx`, `dy`, `down` for `move`; `type`, `dx`, `dy` for `scroll`; `type`, `name` for `button`; `type` for `click`). Button names are strictly validated (`[A-Z0-9_]{1,64}`) to prevent frame injection; malformed frames and invalid button names throw `WebOSError.malformedMessage`.
+  - `M3.2`: `PointerInputConfiguration` clamps update rate to `30–60 Hz` (default `60 Hz`; non-finite input defaults to `60`) and exposes `moveIntervalSeconds`. `actor PointerInputClient` coalesces high-frequency `move(dx:dy:down:)` deltas via saturating accumulation and the latest `down` state, skips no-op batches (`dx == 0 && dy == 0 && down == lastSentDown`), and schedules at most one flush timer per pending batch through the injected `TaskSleeper`.
+  - `M3.3`: Outbound frames drain through a single FIFO writer so actor reentrancy or a suspended `transport.send` cannot reorder frames. `click`, `scroll`, and `button` synchronously flush pending coalesced moves into the queue before enqueuing their own frame; `button(for:)` maps `RemoteCommand.pointerButtonName`. `PointerSocketProviding` seam + `WebOSClient` conformance (`activeTVHost()`); `startObservingConnection()` consumes primary `connectionStates()`, invalidates the pointer socket and pending work on any non-`.connected` state, and automatically re-fetches a fresh `getPointerInputSocket` path and reconnects on `.connected` while active. `disconnect()` keeps observation and disables auto-refresh until the next operation; `stop()` stops observation and ignores later state changes. Generation/token guards prevent stale connect/send races and resume waiting callers on invalidation (no hung continuations).
+  - `M3.4`: 14 codec tests + 23 pointer client tests (37 new tests total) cover frame formatting/validation, rate clamping, coalescing accumulation/no-op skipping, flush-before-click/button/scroll ordering, strict FIFO under suspended send, shared concurrent connect attempts, reconnect teardown and fresh-socket re-fetch, lazy connect, error propagation/retry, in-flight invalidation, `disconnect()`/`stop()` semantics, and real `WebOSClient` provider/path conformance. Also hardened two pre-existing M2 lifecycle tests against a receive-waiter/disconnect race that surfaced once on the first full-suite run.
+  - Live pointer socket latency/coalescing feel, scroll direction, flush-before-click behavior, and haptics remain device-verification work tracked under `M7.4`.
+
+### M4 — Design System & App Shell
+- [ ] `M4.1` Create `App/DesignSystem` tokens (backdrop gradients, neutral + 4 optional accents, glass tokens, semantic colors, typography, `4pt` spacing, `ConcentricRectangle`, `44×44pt` hit target helpers).
+- [ ] `M4.2` Implement accessibility fallbacks (`accessibilityReduceTransparency` opaque + `1pt` border + `.glassEffect(.identity)`, increased contrast, reduce motion).
+- [ ] `M4.3` Implement `.sensoryFeedback` helpers and UIKit high-frequency touchpad haptic wrapper.
+- [ ] `M4.4` Implement `@Observable @MainActor WebOSStore` bridging `WebOSClient`, `PointerInputClient`, `TVProfileStore`, and app foreground/background lifecycle.
+- [ ] `M4.5` Build 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`), `.tabBarMinimizeBehavior` rules, modal sheets, and `NSLocalNetworkUsageDescription` + `NSAllowsLocalNetworking` in `Info.plist`.
+- [ ] `M4.6` Set up base English String Catalogs (`.xcstrings`) and verify `#Preview` builds across light/dark and key device sizes.
+
+### M5 — Remote, Touchpad, Apps & TV Manager UI
+- [ ] `M5.1` Build Apple TV Remote–style `Remote` screen with `D-Pad | Media | 123` segmented mode, color buttons, persistent volume/slider/mute + channel rockers, and Power/WoL + Screen Off/On actions.
+- [ ] `M5.2` Build `Touchpad` screen with drag/tap/two-finger scroll gestures, 30–60 Hz bridge, `glassClearOverlay` quick bar, and VoiceOver direct-interaction + accessible toolbar fallback.
+- [ ] `M5.3` Build `Apps` screen (installed apps & HDMI inputs list, foreground badge, soft scroll edges, `.tabBarMinimizeBehavior(.onScrollDown)`).
+- [ ] `M5.4` Build `TVManager` sheets (profiles CRUD, RFC1918 IP validation, optional Bonjour scan, pairing countdown flow, privacy-safe Diagnostics excluding `client-key`).
+- [ ] `M5.5` Build `Settings` sheet (appearance, accent, haptics, touchpad tuning, default `wss://`/`ws://`, WoL retries, Screen-Off visibility, AGPL-3.0 & privacy info).
+- [ ] `M5.6` Implement compact-height (`< 750pt`) iPhone portrait layout safeguards and baseline LTR hardware-cluster ergonomics (additional languages / RTL deferred past v1).
+
+### M6 — Widgets & Control Center Extensions
+- [ ] `M6.1` Create shared `Controls/Intents` module (`TVAppEntity`, `OpenRemoteIntent`, `OpenTouchpadIntent`, `WakeTVIntent`, authenticated SSAP intents using `supportedModes`).
+- [ ] `M6.2` Implement Personal Team execution split: Open & authenticated SSAP default to Foreground Handoff (`.foreground(.immediate)` / `.dynamic`); WoL executes in `.background` using intent-configured static IP + MAC.
+- [ ] `M6.3` Build `Controls/Widgets` (`systemSmall`, `systemMedium`, `systemLarge`), `Button(intent:)`, `.fullColor`/`.accented`/`.vibrant`, `.containerBackground(for: .widget)`, `.supportedMountingStyles([.elevated, .recessed])`, `levelOfDetail`, timestamps, `.invalidatableContent()`.
+- [ ] `M6.4` Build `Controls/ControlCenter` (`ControlWidget`, `ControlWidgetButton`, `AppIntentControlConfiguration`, `.promptsForUserConfiguration()`, `actionLabel`, `.disabled`, `.controlWidgetStatus`, `2–3s` timeout).
+- [ ] `M6.5` Declare `NSLocalNetworkUsageDescription` in extension `Info.plist` files.
+- [ ] `M6.6` Add unit tests for intent execution modes, URL/handoff routing, and WoL background payload validation.
+
+### M7 — Real-Device Verification, Accessibility & Hardening
+- [ ] `M7.1` Verify Developer Mode, device trust, and 7-day Personal Team signing workflow.
+- [ ] `M7.2` Verify Local Network permission prompt (app + extension), `wss://` (3001) self-signed TLS handshake, `ws://` (3000) fallback, and TOFU cert pinning/reset.
+- [ ] `M7.3` Verify on-TV pairing prompt, Keychain persistence across restarts, reconnect backoff, and subscription recovery.
+- [ ] `M7.4` Verify touchpad pointer socket latency, coalescing feel, scroll direction, flush-before-click, and UIKit/SwiftUI haptics.
+- [ ] `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior) and TV-model quirks for `turnOffScreen`/`turnOnScreen`.
+- [ ] `M7.6` Run full simulator & device UI/accessibility pass (VoiceOver walkthrough, Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, RTL, compact height, Dynamic Island).
+
+### M8 — Open-Source Release & Documentation
+- [ ] `M8.1` Write user-facing `README.md` (features, LG TV prerequisites, WoL/static-IP setup, Personal Team 7-day signing notes, build instructions, AGPL-3.0 notice).
+- [ ] `M8.2` Add `CONTRIBUTING.md` (English Conventional Commits, banned API rules, testing expectations) and `PRIVACY.md` (local-only, zero telemetry).
+- [ ] `M8.3` Verify copyright & `SPDX-License-Identifier: AGPL-3.0-or-later` headers across all source files and confirm verbatim `LICENSE`.
+- [ ] `M8.4` Run final clean-room audit (no secrets, no `client-key` samples, no unused files, zero banned APIs, zero `#available` guards).
+- [ ] `M8.5` Tag initial release (`v0.1.0` / `v1.0.0`, TBD).
+
+---
+
+## Architecture Decision Records (ADR Log)
+
+| ID | Decision | Rationale | Status |
+| --- | --- | --- | --- |
+| **ADR-001** | Target **iOS 27.0** minimum with zero `#available` checks or legacy fallbacks | Matches local `Xcode 27.0` (`27A266a`) / `Swift 6.4` / `iOS 27.0 (24A434)` toolchain and simplifies Liquid Glass & AppIntents code paths | Accepted |
+| **ADR-002** | Pure Swift, SwiftUI, `@Observable`, Swift Concurrency, **zero third-party dependencies** | Eliminates supply-chain risk, keeps builds fast, aligns with native iOS 27.0 capabilities | Accepted |
+| **ADR-003** | Use `URLSessionWebSocketTask` behind `WebSocketTransport` protocol | Simplifies TLS delegate handling and WebSocket ping/pong for MVP while preserving a clean seam to swap in `NWProtocolWebSocket` later | Accepted |
+| **ADR-004** | **Static IP + unicast UDP port 9 Wake-on-LAN** (2–3 retries, 150–250ms); no multicast entitlement | Free Personal Teams lack `com.apple.developer.networking.multicast`; avoids unreliable broadcast/SSDP assumptions | Accepted |
+| **ADR-005** | **3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`)** + in-Remote `D-Pad \| Media \| 123` | Reduces tab-bar crowding and keeps thumb travel shorter compared to a 4-tab layout | Accepted |
+| **ADR-006** | **Personal Team zero-App-Group split** for intents (Open & SSAP = Foreground Handoff; WoL = background) | Free Personal Teams have no App Groups or shared Keychain access group; keeps `client-key` private with paid-team `accessGroup` seam ready | Accepted |
+| **ADR-007** | Enforce `AppIntent.supportedModes` (ban deprecated `openAppWhenRun` and `ForegroundContinuableIntent`) | Clean iOS 27.0 alignment and explicit background vs. foreground execution modeling | Accepted |
+| **ADR-008** | License under **GNU AGPL-3.0** | Strong copyleft including network interaction disclosure; matches project open-source intent | Accepted |
+
+---
+
+## Risks, Blockers & Open Questions
+
+### Active Blockers
+- None (`LICENSE` resolved with canonical GNU AGPL-3.0 text from `https://www.gnu.org/licenses/agpl-3.0.txt`).
+
+### Confirmed Decisions (from User Answers)
+1. **App Name:** `RemoteiOS` (Bundle ID prefix `com.example.remoteios` and copyright holder name still editable before signing/release).
+2. **Apple Account Type:** Free **Personal Team** (no App Groups, no shared Keychain, no multicast entitlement, 7-day signing expiry).
+3. **MVP Priorities:** Core physical-remote functionality first (D-pad, OK, Back, Home, Input, Settings/Info, Volume/Mute, Channels, Media, Colors, Numpad, Power/WoL, Apps/Inputs); extras (Bonjour auto-discovery, optional manual `clientKey` intent override, etc.) come later.
+4. **Device Family & Orientation:** **iPhone-only** (`TARGETED_DEVICE_FAMILY = 1`), portrait-first.
+5. **UI Language:** **English-only** for v1.
+6. **Target TV Firmware:** LG **webOS 25 (`10.3.2-34`)** (confirm static IP/DHCP reservation and Ethernet vs. Wi-Fi WoL setup during `M7`).
+7. **Design & Haptics:** **Apple TV Remote–inspired** Liquid Glass layout (dark-room minimalist, clean centered clickpad/D-pad, uncluttered circular controls) with **full haptics enabled by default**.
+
+### Remaining Open Details (Non-Blocking for `M0.6`)
+- **Bundle ID prefix & AGPL-3.0 copyright holder name** (defaulting to `com.example.remoteios` until user supplies personal domain/name).
+- **Physical iPhone LAN access & TV network mode** (confirm Ethernet vs. Wi-Fi and static IP/DHCP reservation before `M7`).
+
+### Technical Risks & Testing Gaps
+- **webOS < 26 real-TV testing gap:** Protocol, TLS self-signed behavior, pairing prompt, pointer socket feel, and `turnOffScreen`/`turnOnScreen` firmware quirks cannot be fully proven on simulator alone.
+- **ARP cache aging for unicast WoL:** Deep TV sleep may expire router ARP entries; requires static IP + DHCP reservation / static ARP note in UI and README.
+- **Control Center / Widget local network prompts:** `NSLocalNetworkUsageDescription` must be verified on real hardware for both main app and extensions.
+- **M2 real-hardware verification gap:** real `SecItem*` Keychain persistence, `URLSessionWebSocketTransport` TLS/TOFU pin reset, `NWConnection` unicast WoL and `NWBrowser`/endpoint resolution are unit-tested through seams only and require device checks in `M7.2`, `M7.3`, `M7.5`, and `M7` Bonjour verification.
+- **M3 pointer-socket verification gap:** `PointerMessageCodec` and `PointerInputClient` (coalescing, FIFO ordering, reconnect teardown/re-fetch) are verified through deterministic fakes and `WebOSClient` conformance; live pointer socket latency/feel, scroll direction behavior, and haptics require physical-device checks in `M7.4`.
+- **Sandbox `simctl` access:** Simulator execution requires CoreSimulator IPC outside strict sandbox environments.
+
+---
+
+## Next Step
+
+**Single actionable next step:** Begin **Milestone `M4`** (`M4.1`–`M4.6`: `App/DesignSystem` tokens and accessibility fallbacks, haptics helpers, `@Observable @MainActor WebOSStore` bridging `WebOSClient`/`PointerInputClient`/`TVProfileStore`, 3-tab floating Liquid Glass `TabView`, `Info.plist` local-network keys, and English String Catalogs).

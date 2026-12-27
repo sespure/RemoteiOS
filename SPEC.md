@@ -1,0 +1,504 @@
+# RemoteiOS — Technical Specification
+
+> **Status:** Confirmed v1.0 baseline (ready for `M0.6` project scaffolding; Bundle ID prefix & copyright holder name still editable).
+> **App Name:** `RemoteiOS` (confirmed)
+> **Bundle ID Prefix:** `com.example.remoteios` (placeholder — confirm before signing/release)
+> **Target Device & Locale:** iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), English-only UI for v1
+> **Primary Test TV:** LG **webOS 25** (`10.3.2-34`)
+> **Signing Model:** Free Apple **Personal Team** (no App Groups, no shared Keychain, no multicast entitlement, 7-day signing)
+> **License:** GNU AGPL-3.0 ([LICENSE](LICENSE) present verbatim)
+
+---
+
+## 1. Overview, MVP Scope & Non-Goals
+
+`RemoteiOS` is a native, pure-Swift iOS remote control app for **LG webOS smart TVs running webOS versions below 26** (webOS 26+ is out of scope and unverified). It communicates directly with the TV over the local network with zero third-party dependencies, zero accounts, and zero telemetry.
+
+### 1.1 Technical Principles
+
+- **Platform target:** **iOS 27.0 minimum**. No runtime `#available` branching and no legacy OS fallbacks.
+- **Language & concurrency:** Swift 6.4 (`.swiftLanguageMode(.v6)`), strict concurrency, `actor` isolation for I/O and state machines, `async`/`await`, `@Observable` for UI state.
+- **Frameworks (native only):** `Foundation`, `Network`, `Security`, `SwiftUI`, `Observation`, `WidgetKit`, `AppIntents`, and minimal `UIKit` solely for high-frequency touchpad haptics (`UIImpactFeedbackGenerator` / `UISelectionFeedbackGenerator`) and `UIApplication.openSettingsURLString`.
+- **Dependencies:** Zero third-party packages.
+- **Language policy:** English for all documentation, code identifiers, UI base strings (via String Catalogs `.xcstrings`), and commit messages.
+
+### 1.2 MVP Scope (v1 — Physical Remote Parity First)
+
+Priority order confirmed by user: **core physical remote functions first; secondary extras deferred to later versions.**
+
+- **Connection & Pairing (Core):**
+  - `wss://` on port `3001` (preferred for webOS 25) with `ws://` on port `3000` fallback.
+  - On-TV pairing prompt (`PROMPT` registration) and persistent Keychain `client-key` storage.
+  - Multi-TV profile management (add, edit, delete, rename, switch active TV).
+- **Core Physical Remote Controls (Core):**
+  - Power / Wake-on-LAN (unicast UDP port `9`, static IP + MAC, 2–3 retries).
+  - D-pad (Up, Down, Left, Right), OK, Back, Home, Input, Settings, Info.
+  - Volume rocker, Mute toggle, and compact Volume slider/readout.
+  - Channel Up/Down rocker.
+  - Media playback (Rewind, Play, Pause, Stop, Fast-Forward).
+  - Color buttons (Red, Green, Yellow, Blue) and Numpad (`0–9`).
+  - Quick app shortcuts & HDMI inputs.
+- **Secondary v1 / Deferred Extras ("later" after core remote works end-to-end):**
+  - Full Touchpad pointer mode (`getPointerInputSocket`, 30–60 Hz coalesced pointer movement, scroll gestures) — implemented after core physical remote.
+  - Screen Off / Screen On toggle (optional/firmware-dependent on webOS 25).
+  - Home Screen widgets (`WidgetKit` + `AppIntents`) and Control Center controls (`ControlWidgetButton` + `ControlConfigurationIntent`) — free Personal Team execution split.
+  - Optional Bonjour (`NWBrowser`) discovery — deferred behind manual IP entry.
+  - Optional manual `clientKey` power-user field in intents — excluded from v1 MVP (Foreground Handoff only).
+
+### 1.3 Explicit Non-Goals (v1)
+
+- On-TV text/keyboard input via the TV keyboard socket (deferred to future v2).
+- Voice search / microphone streaming.
+- Cloud sync, user accounts, analytics, crash reporting, or telemetry.
+- Third-party libraries or external package dependencies.
+- Support for iOS versions below `27.0`.
+- Support for LG webOS 26+.
+- SSDP multicast discovery on a free Personal Team (requires paid-team multicast entitlement).
+- Persistent live WebSocket connections running inside Widget or Control Center extensions.
+- **iPad & landscape layouts** (v1 is **iPhone-only**, portrait-first).
+- **Additional UI languages / translations** (v1 is **English-only**).
+- **Optional manual `clientKey` field in Widget / Control Center intents** (use Foreground Handoff on Personal Team).
+
+---
+
+## 2. Local Environment & iOS 27.0 SDK Findings
+
+Verified local toolchain facts (must stay synchronized across all docs and build configs):
+
+| Component | Verified Value |
+| --- | --- |
+| Xcode | `Xcode 27.0` (`27A266a`) |
+| Swift Compiler | `Apple Swift 6.4` (`swiftlang-6.4.0.34.1`) |
+| Swift Package Manager | `Swift Package Manager - Swift 6.4.0-dev` |
+| SDKs | `iphoneos` `27.0`, `iphonesimulator` `27.0` |
+| Simulator Runtime | `iOS 27.0 (27.0 - 24A434)` |
+| Available Simulators | iPhone 18 Pro, iPhone 18 Pro Max, iPhone 17e, iPhone 17; iPad Pro, iPad Air, iPad mini |
+| Tooling Note | `simctl` requires CoreSimulator IPC outside strict sandbox environments |
+
+### 2.1 SwiftPM Configuration Baseline
+
+- Tools version: `// swift-tools-version: 6.4`
+- Minimum platform: `.iOS(.v27)` (or `.iOS("27.0")`)
+- Language mode: `.swiftLanguageMode(.v6)`
+
+### 2.2 Verified APIs & SDK Availability Notes
+
+The minimum target is **iOS 27.0**, so all APIs introduced in iOS 26.0, 26.1, and 27.0 are used directly without `#available` guards. SDK introduction versions are noted purely as factual reference:
+
+- **Liquid Glass (introduced iOS 26.0; `GlassButtonStyle.init(_:)` introduced iOS 26.1):** `.glassEffect(...)`, `GlassEffectContainer(spacing:)`, `.buttonStyle(.glass)` / `.buttonStyle(.glassProminent)`, `.scrollEdgeEffectStyle(.soft, for:)`, `.tabBarMinimizeBehavior(...)`, `.rect(corners: .concentric)` / `ConcentricRectangle`.
+- **Observation:** `Observations` `AsyncSequence` (introduced iOS 26.0); `withObservationTracking(options:_:onChange:)` (introduced iOS 27.0).
+- **Verified iOS 27.0 additions:**
+  - `ToolbarItemVisibilityPriority` and `.visibilityPriority(_:)`
+  - `EnvironmentValues.isDynamicIslandLimitedInWidth`
+  - `WidgetFamily.systemExtraLargePortrait`
+  - `AppIntent.allowedExecutionTargets`
+- **Framework placement (important for imports):**
+  - `ControlWidget` lives in `SwiftUI`.
+  - `ControlWidgetButton`, `ControlWidgetToggle`, and `AppIntentControlConfiguration` live in `WidgetKit`.
+  - `Button(intent:)` and `Toggle(isOn:intent:)` live in `_AppIntents_SwiftUI` (surfaced when importing `SwiftUI` + `AppIntents`).
+
+### 2.3 Enforced Deprecation Policy (Banned APIs)
+
+Because the deployment target is iOS 27.0, the following rules are strictly enforced in code review and CI:
+
+| Banned Pattern / API | Required Replacement |
+| --- | --- |
+| `#available(...)` checks & legacy OS fallbacks | Call iOS 27.0 APIs directly |
+| `AppIntent.openAppWhenRun` | `AppIntent.supportedModes` |
+| `ForegroundContinuableIntent` | `supportedModes = .foreground(.dynamic)` |
+| `Text + Text` concatenation | String interpolation inside `Text("...")` |
+| `PreviewProvider` | `#Preview` macro |
+| `IntentTimelineProvider` | `AppIntentTimelineProvider` |
+
+---
+
+## 3. Liquid Glass Design System & Accessibility
+
+### 3.1 Appearance, Backdrop & Accents
+
+- **Dark mode is primary** (suited to living-room TV viewing); **light mode is fully supported**.
+- **Backdrop canvas:** Subtle multi-stop vertical gradient tuned per color scheme so Liquid Glass refraction remains legible, following the clean, minimal **Apple TV Remote** dark-room aesthetic (generous breathing room, prominent centered clickpad/directional surface, crisp circular utility buttons, uncluttered layout).
+- **Accent palette:** Neutral monochrome default + 4 optional user-selectable accents (exact hex tokens TBD during M4).
+- **Haptics default:** **Full haptics enabled by default** (user toggleable in Settings).
+
+### 3.2 Glass Tokens & Anti-Misuse Rules
+
+| Token | Usage |
+| --- | --- |
+| `glassControl` | Interactive buttons, rockers, segmented controls, utility chips |
+| `glassPrimary` | Primary confirmation/active action (e.g., OK center button, primary CTA) |
+| `glassTintedDestructive` | Destructive / Power Off actions |
+| `glassTintedStandby` | Screen Off / Standby / Wake-on-LAN state actions |
+| `glassClearOverlay` | Floating chrome or overlays atop live interactive surfaces (e.g., touchpad hints) |
+| `glassContainerGroup` | Logical `GlassEffectContainer(spacing:)` grouping for adjacent controls |
+
+**Strict Anti-Misuse Rules:**
+1. **Never nest `.glassEffect` inside another `.glassEffect`.**
+2. Use `GlassEffectContainer(spacing:)` **once per control cluster** (e.g., D-pad, media transport row, volume/channel block).
+3. Static informational cards (Settings rows, Diagnostics readouts, TV metadata) use **grouped semantic surface fills**, not glass.
+4. Apply `.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])` on scrollable lists (Apps, TV Manager, Settings).
+
+### 3.3 Color, Typography, Spacing & Geometry
+
+- **Semantic colors:** System semantic foreground/secondary/tertiary/fill colors adjusted for contrast over dark living-room gradients.
+- **Typography:** Dynamic Type–safe SF Pro text styles, `.monospacedDigit()` for volume levels, channel numbers, IP addresses, and port numbers, and SF Symbols for all hardware/remote glyphs.
+- **Grid & hit targets:** Strict `4pt` spacing grid; minimum interactive target `44×44pt`.
+- **Corners:** `ConcentricRectangle` / `.rect(corners: .concentric)` aligned to device bezel and container radii.
+
+### 3.4 Motion & Haptics Matrix
+
+| Interaction | Feedback API | Haptic / Motion Behavior |
+| --- | --- | --- |
+| Remote button press | `.sensoryFeedback` (`.press`) | Crisp press feedback |
+| Mode switch / segmented tab | `.sensoryFeedback` (`.selection`) | Light selection tick |
+| Toggle release / slider end | `.sensoryFeedback` (`.release`) | Subtle release cue |
+| Connection / pairing success | `.sensoryFeedback` (`.success`) | Confirmation pulse |
+| Connection / command error | `.sensoryFeedback` (`.error`) | Error pulse |
+| Touchpad drag ticks / tap-click | `UIImpactFeedbackGenerator` / `UISelectionFeedbackGenerator` | Low-latency UIKit generator for 30–60 Hz streams |
+
+### 3.5 Accessibility Requirements
+
+- **Reduce Transparency (`accessibilityReduceTransparency`):** Replace translucent glass with high-contrast opaque semantic fills, a `1pt` hairline border, and `.glassEffect(.identity)`.
+- **Increased Contrast (`colorSchemeContrast == .increased`):** Strengthen key labels, borders, and active tints.
+- **Reduce Motion (`accessibilityReduceMotion`):** Disable decorative spring morphs and transition slides; use crisp cross-fades or immediate state swaps.
+- **VoiceOver:**
+  - Explicit concise `accessibilityLabel` and `accessibilityHint` for every icon-only remote button.
+  - Volume slider configured as `.adjustable` with increment/decrement actions announcing percentage/dB step.
+  - Custom rotor or grouped navigation for rapid D-pad / media / color-key jumping.
+  - Touchpad supports **direct interaction** (`allowsDirectInteraction`) plus an **accessible toolbar fallback** (Move Up/Down/Left/Right, Click, Back, Home) for VoiceOver users.
+- **Dynamic Type:** Lists, sheets, pairing prompts, and settings scale cleanly up to **AX5**. Compact hardware remote deck icons/labels are capped carefully to preserve physical ergonomics and prevent overlap while keeping VoiceOver labels full-text.
+- **RTL Support:** Standard navigation chrome, lists, headers, and settings mirror naturally in RTL locales. **Spatial hardware clusters remain LTR**: D-pad, Numpad (`1–9`/`0`), Media Playback (`⏮ ⏯ ⏭`), Color Keys (R/G/Y/B), and Touchpad axes.
+
+---
+
+## 4. Information Architecture & Screens
+
+### 4.1 Reconciled Navigation Model
+
+- **3-tab floating Liquid Glass `TabView`:**
+  1. **Remote** (default) — contains an **in-Remote segmented mode selector: `D-Pad | Media | 123`**
+  2. **Touchpad**
+  3. **Apps**
+- **Modal Sheets:**
+  - **TV Manager & Pairing** (accessible from header TV pill / switcher)
+  - **Settings** (accessible from toolbar button)
+- **Tab Bar Behavior:**
+  - `.tabBarMinimizeBehavior(.onScrollDown)` on scrollable tabs (`Apps`).
+  - `.tabBarMinimizeBehavior(.never)` on interaction-dense tabs (`Remote`, `Touchpad`).
+
+*Trade-off note:* A 4-tab alternative (`Remote`, `Media`, `Touchpad`, `Apps`) eliminates the in-Remote segmented toggle at the cost of crowding the floating tab bar and requiring an extra tab jump between D-pad and playback controls. The 3-tab model keeps one-handed thumb travel shorter and reserves the tab bar for distinct spatial modes.
+
+### 4.2 Connection States Matrix
+
+| State | Visual Indicator | Primary Actions | Controls Enabled |
+| --- | --- | --- | --- |
+| **Empty (No TVs)** | Friendly onboarding card + Add TV CTA | Add TV | Disabled |
+| **Connecting** | Subtle spinner/pulse in header TV pill | Cancel / Switch TV | Disabled (except WoL if configured) |
+| **Pairing Prompt Waiting** | Sheet/banner instructing user to accept on TV (60s timer) | Cancel / Retry | Disabled |
+| **Connected** | TV name + solid dot / active glass state | Disconnect / Switch TV | Enabled |
+| **Reconnecting** | Amber status dot + backoff retry indicator | Retry Now / Cancel | Buffered/disabled with feedback |
+| **TV Off / WoL Ready** | Standby badge + Wake button | Wake TV (unicast WoL) | WoL enabled; SSAP disabled |
+| **Error** | Inline actionable banner with `WebOSError` summary | Retry / Diagnostics / Edit TV | Disabled (WoL if configured) |
+
+### 4.3 Screen Specifications
+
+- **Remote:**
+  - Top bar: Active TV pill (status + opens TV Manager), Power / Screen Off button, Settings button.
+  - Mode selector: `D-Pad | Media | 123`.
+  - `D-Pad` mode: D-pad + OK, Back / Home / Input / Settings / Info cluster.
+  - `Media` mode: Rewind / Play / Pause / Stop / Fast-Forward, Color keys (R/G/Y/B).
+  - `123` mode: Numeric keypad `0–9` + channel/enter helper.
+  - Persistent lower deck: Volume rocker + Mute + compact slider/readout, Channel Up/Down rocker.
+- **Touchpad:**
+  - Full-height interactive gesture surface with subtle grid/corner ticks, `glassClearOverlay` quick-action strip (Back, Home, Keyboard-future placeholder hidden in v1, Mute), drag-to-move, tap-to-click, two-finger scroll, and accessible toolbar fallback.
+- **Apps & Inputs:**
+  - Searchable/grouped scrollable list of installed apps and HDMI inputs with icons/badges and active foreground indicator. Soft scroll edge effects.
+- **TV Manager & Pairing Flow:**
+  - List of saved TV profiles (active indicator, static IP, port, TLS mode, WoL MAC badge).
+  - Add/Edit form with RFC1918 / link-local IPv4 validation, port selection (`3001` `wss://` default, `3000` `ws://` fallback), optional MAC address for WoL, optional Bonjour scan button, and optional certificate fingerprint reset.
+  - Guided pairing step showing live handshake progress and 60s on-TV confirmation countdown.
+  - **Diagnostics view (privacy-safe):** Shows connection state, endpoint (`ip:port`), scheme, last error code, latency, reconnect attempt count, and certificate SHA-256 fingerprint. **MUST NEVER print, log, or export `client-key`.**
+- **Settings:**
+  - Appearance (System / Dark / Light, Accent choice), Haptics toggle, Touchpad sensitivity & scroll inversion, Default transport preference (`wss://` vs `ws://`), WoL retry count (2–3), Screen-Off button visibility, About / Open-Source License (AGPL-3.0) / Privacy statement (local-only, zero telemetry).
+
+### 4.4 Device, Layout & Localization Notes
+
+- **Baseline viewport:** **iPhone-only** (`TARGETED_DEVICE_FAMILY = 1`), portrait `393×852pt`.
+- **Compact-height safeguard:** For viewports `< 750pt` tall (e.g., compact devices or zoomed Display Zoom), compress vertical padding and stack/condense secondary labels while maintaining `44×44pt` targets.
+- **Dynamic Island awareness:** Check `EnvironmentValues.isDynamicIslandLimitedInWidth` to keep top-bar TV pills and toolbar items concise without clipping.
+- **iPad & landscape:** Explicitly **out of scope for v1** (iPhone-only, portrait-first).
+- **Localization:** **English-only for v1** using Xcode String Catalogs (`.xcstrings`) so UI text remains clean and localization-ready without adding translation overhead now.
+
+---
+
+## 5. Repository & Module Architecture
+
+```text
+RemoteiOS/
+├── Packages/
+│   └── WebOSClient/
+│       ├── Sources/
+│       │   └── WebOSClient/
+│       │       ├── Models/       # TVProfile, WebOSError, RemoteButton, AppInfo, InputInfo, PowerState, VolumeState
+│       │       ├── Protocol/     # SSAPEnvelope, SSAPCodec, RegistrationPayload, PointerMessageCodec, RemoteCommand
+│       │       ├── Transport/    # WebSocketTransport protocol, URLSessionWebSocketTransport, LocalTLSDelegate, PointerInputClient
+│       │       ├── Storage/      # KeychainStoring protocol, KeychainClientKeyStore, TVProfileStore
+│       │       ├── Networking/   # IPAddressValidator, WakeOnLANSender, UnicastWoLClient, TVDiscovering, BonjourTVBrowser
+│       │       └── Client/       # WebOSClient actor, ReconnectPolicy, WebOSStore (@Observable @MainActor), InjectableClock
+│       └── Tests/
+│           └── WebOSClientTests/ # Mock transport/keychain/WoL/clock unit & protocol tests
+├── App/
+│   ├── App/                      # Entry point, AppIntents handoff routing, scene lifecycle
+│   ├── Features/
+│   │   ├── Remote/               # Remote screen, D-Pad, Media, 123, volume/channel deck
+│   │   ├── Touchpad/             # Pointer gesture surface, coalescing bridge, VoiceOver fallback
+│   │   ├── Apps/                 # Installed apps & HDMI inputs list
+│   │   ├── TVManager/            # Multi-TV profiles, Add/Edit form, pairing flow, diagnostics
+│   │   └── Settings/             # Appearance, haptics, touchpad, WoL, license/privacy
+│   ├── DesignSystem/             # Liquid Glass tokens, colors, typography, spacing, haptics helpers
+│   └── Resources/                # String Catalogs (.xcstrings), assets, privacy/app config
+├── Controls/
+│   ├── Widgets/                  # Home Screen WidgetKit extension
+│   ├── ControlCenter/            # ControlWidgetButton & AppIntentControlConfiguration extension
+│   └── Intents/                  # Shared AppIntents, TV AppEntity, Execution Mode routing
+└── Tests/
+    ├── UnitTests/                # App ViewModel/store & intent unit tests
+    └── UITests/                  # Simulator UI, accessibility, Dynamic Type, RTL tests
+```
+
+### 5.1 Concurrency & Isolation Boundaries
+
+- **`Packages/WebOSClient`:** Nonisolated library package by default.
+  - `actor WebOSClient`: Owns active WebSocket connection, request correlation table, keepalive timer, subscriptions, and reconnect loop.
+  - `actor PointerInputClient`: Owns secondary pointer socket, 30–60 Hz move coalescing buffer, and flush-before-click/button ordering.
+  - `@Observable @MainActor WebOSStore`: Publishes immutable UI snapshot state to SwiftUI views and coordinates scene foreground/background lifecycle.
+- **Testability Seams (TV-free unit testing):**
+  - `WebSocketTransport`
+  - `KeychainStoring`
+  - `WakeOnLANSender`
+  - `TVDiscovering`
+  - Injectable clock / sleeper protocol (`Clock` / `Sleeper`) for deterministic backoff, keepalive, and timeout tests.
+
+---
+
+## 6. Protocol, Transport, TLS, Touchpad, Keychain & Wake-on-LAN
+
+### 6.1 Discovery & Addressing
+
+- **Primary:** Manual IPv4 address + port entry, strictly validated to **RFC1918 private ranges** (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) or **link-local** (`169.254.0.0/16`).
+- **Optional:** Bonjour discovery via `NWBrowser` (requires `NSBonjourServices` in `Info.plist`).
+- **Out of scope on Personal Team:** SSDP multicast discovery (`239.255.255.250:1900`), because `com.apple.developer.networking.multicast` is unavailable on free Personal Teams.
+
+### 6.2 Transport & TLS Trust Policy
+
+- **Endpoints:** `wss://<host>:3001` (preferred) with automatic or user-configured fallback to `ws://<host>:3000`.
+- **ATS / Local Network:** `NSAllowsLocalNetworking = true` and `NSLocalNetworkUsageDescription` declared in **both** the main app `Info.plist` and extension `Info.plist` files.
+- **WebSocket implementation:** `URLSessionWebSocketTask` behind `WebSocketTransport`.
+  - *Trade-off note:* `NWProtocolWebSocket` offers finer socket control and direct `Network.framework` integration, while `URLSessionWebSocketTask` integrates more simply with `URLSession` TLS delegate callbacks and standard WebSocket ping/pong framing for MVP. The `WebSocketTransport` seam keeps migration straightforward if needed.
+- **Self-signed TLS trust rule:** Accept a self-signed server certificate **ONLY** when **both** conditions hold:
+  1. `challenge.protectionSpace.host == selectedTVHost` (exact match), AND
+  2. `selectedTVHost` is a validated RFC1918 private or link-local IPv4 literal.
+- **Optional TOFU pinning:** Store the leaf certificate SHA-256 fingerprint in Keychain on first trust and warn/reject on unexpected changes (with explicit user reset in TV Manager).
+
+### 6.3 SSAP Framing, Pairing & Lifecycle
+
+- **Envelope:** JSON text frames (`id`, `type`, `uri`, `payload`) matching LG webOS SSAP semantics.
+- **Handshake:** `register` request with `pairingType: "PROMPT"`, required permissions manifest, and persisted `client-key` (if present).
+- **Keepalive:** Periodic WebSocket ping every `15–20s` with a `5s` pong timeout.
+- **Request correlation & timeouts:** In-flight map keyed by message `id`; default command timeout **`6s`**, pairing confirmation timeout **`60s`**.
+- **Re-subscribable URIs (auto-restored on reconnect):**
+  - `ssap://audio/getVolume`
+  - `ssap://com.webos.applicationManager/getForegroundAppInfo`
+  - `ssap://com.webos.service.tvpower/power/getPowerState`
+  - `ssap://tv/getCurrentChannel`
+
+### 6.4 Remote Command Surface
+
+| Category | Mechanism | Notes |
+| --- | --- | --- |
+| D-Pad (`UP`/`DOWN`/`LEFT`/`RIGHT`), `ENTER`/`OK`, `BACK`, `HOME`, `MENU`/`SETTINGS`, `INFO`, `CC`, `RED`/`GREEN`/`YELLOW`/`BLUE`, `0–9` | Pointer socket `type:button` | Low-latency hardware-key equivalents |
+| Volume Up/Down, Mute, Set Volume | `ssap://audio/volumeUp`, `volumeDown`, `setMute`, `setVolume` | Subscribe to `getVolume` for live state |
+| Channel Up/Down, Get Current Channel | `ssap://tv/channelUp`, `channelDown`, `getCurrentChannel` | Live channel state optional per tuner availability |
+| Media Playback | `ssap://media.controls/play`, `pause`, `stop`, `rewind`, `fastForward` | Active foreground media context |
+| Apps & Inputs | `ssap://com.webos.applicationManager/listLaunchPoints`, `launch`, `ssap://tv/getExternalInputList`, `switchInput` | Populate Apps & Inputs tab |
+| Power & Screen | `ssap://system/turnOff`, `ssap://com.webos.service.tvpower/power/turnOffScreen`, `turnOnScreen` | Model/firmware dependent on webOS < 26; verify per TV generation |
+
+### 6.5 Pointer Input Socket (Touchpad)
+
+- Obtained via `ssap://com.webos.service.networkinput/getPointerInputSocket`.
+- Uses a **plain-text `key:value\n...\n\n` protocol** over its own WebSocket connection supporting:
+  - `move` (`dx`, `dy`, `down`)
+  - `click`
+  - `scroll` (`dx`, `dy`)
+  - `button` (`name`)
+- **Coalescing:** `actor PointerInputClient` coalesces high-frequency drag deltas at **30–60 Hz** to avoid saturating TV input buffers.
+- **Ordering guarantee:** Flush any pending coalesced `move` delta **before** transmitting `click` or `button` events.
+- **Reconnect:** Re-fetch the pointer socket URI whenever the primary SSAP session reconnects.
+
+### 6.6 Keychain Storage
+
+- Implemented directly with `Security` (`SecItemAdd`, `SecItemUpdate`, `SecItemCopyMatching`, `SecItemDelete`).
+- Scoped by service identifier and per-TV account key (never logged).
+- Accessibility class: **`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`** (required so background app/extension scenarios after device unlock aren't blocked needlessly while remaining non-exportable and device-bound).
+  - *Trade-off note:* `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` is stricter when locked; `AfterFirstUnlockThisDeviceOnly` better supports locked-screen/Control Center triggers without weakening device-only binding.
+- Paid-team extensibility seam: `accessGroup: String? = nil` parameter on `KeychainClientKeyStore` (unused / `nil` on free Personal Team).
+
+### 6.7 Wake-on-LAN (STRICT Personal Team Rule)
+
+> **Important:** Free Personal Teams do **not** have the `com.apple.developer.networking.multicast` entitlement. Broadcast/multicast Wake-on-LAN is **not** assumed or relied upon.
+
+- **Packet format:** Standard 102-byte magic packet (`6 × 0xFF` followed by `16 × MAC`).
+- **Transport:** Direct **unicast UDP port `9`** via `NWConnection(host: .init(tv.host), port: 9, using: .udp)`.
+- **Configuration requirement:** Requires the TV's **static IPv4 address** and **MAC address**.
+- **Reliability:** Send **2–3 retries** spaced `150–250ms` apart.
+- **Operational caveats to document in UI & README:**
+  - Router/switch **ARP cache aging** can drop unicast packets after the TV sleeps deeply.
+  - Workarounds: configure a **DHCP reservation** + **static ARP entry** on the router where supported.
+  - **Wired Ethernet** is significantly more reliable than Wi-Fi for WoL.
+  - Required TV settings (naming varies by model): enable **Turn on via Wi-Fi** / **Mobile TV On** and **Quick Start+**.
+
+### 6.8 Error Model, Backoff & App Lifecycle
+
+- **`WebOSError` enum (representative cases):**
+  - `invalidAddress`
+  - `localNetworkPermissionDenied`
+  - `connectionFailed(underlying: String)`
+  - `tlsValidationFailed(reason: String)`
+  - `pairingRejected`
+  - `pairingTimedOut`
+  - `requestTimedOut(uri: String)`
+  - `tvError(code: Int, message: String)`
+  - `pointerSocketUnavailable`
+  - `unsupportedOnModel(command: String)`
+  - `wakeOnLANFailed(underlying: String)`
+  - `notConnected`
+- **Reconnect policy:** Exponential backoff with **full jitter**, base `0.5s`, capped at `15s`, cancelled cleanly when user switches TV, powers off, or backgrounds app.
+- **Scene lifecycle:** Suspend keepalive/sockets cleanly when entering background; resume and re-subscribe on foreground return.
+
+---
+
+## 7. Home Screen Widgets & Control Center Extensions
+
+### 7.1 Home Screen Widgets (`WidgetKit`)
+
+- **Families:** `systemSmall`, `systemMedium`, `systemLarge` (optional future evaluation of `systemExtraLargePortrait`).
+- **Interactivity:** `Button(intent:)` controls bound to shared `AppIntents`.
+- **Rendering modes:** Full support for `.fullColor`, `.accented`, and `.vibrant`.
+- **Background & mounting:** `.containerBackground(for: .widget)`, `.supportedMountingStyles([.elevated, .recessed])`, and `levelOfDetail` adaptation for compact/ambient contexts.
+- **Honest staleness:** No persistent background WebSocket in widgets. Display a clear last-updated timestamp, use `TimelineReloadPolicy` conservatively, and apply `.invalidatableContent()` during active intent execution.
+
+### 7.2 Control Center (`ControlWidgetButton`)
+
+- Uses `ControlWidget` (`SwiftUI`), `ControlWidgetButton`, and `AppIntentControlConfiguration` (`WidgetKit`) paired with a `ControlConfigurationIntent`.
+- User configuration: `.promptsForUserConfiguration()` to bind a control to a saved TV profile or action target.
+- Runtime UX: `actionLabel` running state, `.disabled` state when unconfigured, `.controlWidgetStatus` for concise feedback, and **short `2–3s` network timeouts** so Control Center never hangs.
+- **Button vs. Toggle rule:** Prefer stateless `ControlWidgetButton` over `ControlWidgetToggle` unless a control is backed by a `SetValueIntent` and reliably known TV state.
+
+### 7.3 Personal Team Execution Split (CRITICAL)
+
+Because free Personal Teams lack App Groups (`group.*`) and shared Keychain access groups, extension targets cannot read the main app's private Keychain `client-key` or profile database.
+
+| Action Category | Execution Mode | Personal Team Behavior |
+| --- | --- | --- |
+| **Open Remote / Open Touchpad** | `supportedModes = .foreground(.immediate)` | Works out of the box; launches directly into target tab |
+| **Wake-on-LAN** | `supportedModes = .background` | Works directly in background using static IP + MAC from intent configuration (**no App Group needed**) |
+| **Authenticated SSAP Actions** (Mute, Volume, Play/Pause, Screen Off, Power Off, App Launch) | **Default: Foreground Handoff** (`supportedModes = .foreground(.immediate)` or `.foreground(.dynamic)`) | Hands off to main app to execute using private Keychain `client-key`. Paid-team seam (`App Group` + shared Keychain `accessGroup`) enables seamless background execution later |
+
+*Power-user note:* An optional manual `clientKey` field in intent configuration may be considered strictly as an opt-in advanced mode with clear security/UX caveats (never the default).
+
+### 7.4 Extension Permissions Requirement
+
+**`NSLocalNetworkUsageDescription` MUST be declared in BOTH the main app `Info.plist` AND each extension target's `Info.plist`** that initiates LAN traffic (e.g., Wake-on-LAN).
+
+---
+
+## 8. Free Personal Team Limitations
+
+| Limitation | Impact on `RemoteiOS` | Mitigation |
+| --- | --- | --- |
+| No App Groups (`group.*`) | Extensions cannot share saved TV profile DB with main app | Intent configuration stores minimal WoL target; authenticated SSAP uses Foreground Handoff |
+| No shared Keychain access group | Extensions cannot read main app `client-key` | Default Foreground Handoff; `accessGroup: String? = nil` seam ready for paid team |
+| No `com.apple.developer.networking.multicast` entitlement | SSDP multicast and broadcast WoL unreliable/blocked | Manual RFC1918 IP entry + optional Bonjour + **unicast UDP port 9 WoL** |
+| 7-day provisioning expiry | App stops launching after 7 days until re-signed | Document periodic Xcode re-signing workflow |
+| Device Trust & Developer Mode | First install requires enabling Developer Mode and trusting certificate in iOS Settings | Document setup checklist in README |
+
+---
+
+## 9. Simulator vs. Real TV Testing Matrix
+
+| Capability | iOS 27.0 Simulator | Physical iPhone + Real LG webOS TV (< 26) |
+| --- | --- | --- |
+| `WebOSClient` unit & protocol tests | Yes (mocked transport/clock/keychain) | Optional smoke check |
+| Error mapping, backoff, coalescing logic | Yes (deterministic tests) | Verify live feel |
+| Liquid Glass visual hierarchy & dark/light modes | Yes | Yes (final specular/contrast check) |
+| Dynamic Type (to AX5), VoiceOver, RTL | Yes | Yes |
+| Layout across iPhone 18/17 sizes & Dynamic Island | Yes | Yes |
+| Self-signed TLS handshake & TOFU pinning | No (mocked only) | **Required** |
+| iOS Local Network permission prompt | No | **Required** |
+| On-TV pairing prompt & `client-key` roundtrip | No | **Required** |
+| Pointer input socket latency, scroll, feel | No | **Required** |
+| Tactile haptics (`sensoryFeedback` / UIKit) | No | **Required** |
+| Unicast UDP port 9 WoL across ARP aging | No | **Required** |
+| Widget & Control Center live LAN / handoff UX | Partial (UI + handoff flow) | **Required** |
+| 7-day Personal Team signing & Developer Mode | No | **Required** |
+
+---
+
+## 10. Acceptance Criteria
+
+### Architecture & Build
+- [ ] Builds cleanly with `Xcode 27.0` (`27A266a`) and `Swift 6.4` strict concurrency with zero warnings/errors.
+- [ ] Minimum target is `iOS 27.0` with **zero** `#available` checks and **zero** banned deprecated APIs.
+- [ ] Zero third-party dependencies.
+- [ ] All protocol/client seams (`WebSocketTransport`, `KeychainStoring`, `WakeOnLANSender`, `TVDiscovering`, clock) are mocked in tests.
+
+### Protocol & Networking
+- [ ] Manual RFC1918/link-local IPv4 validation rejects public/malformed inputs.
+- [ ] `wss://` (3001) connects with constrained self-signed TLS rule; `ws://` (3000) fallback works.
+- [ ] Pairing prompt flow saves `client-key` in Keychain and reconnects silently on subsequent launches.
+- [ ] Diagnostics view never prints, logs, or exports `client-key`.
+- [ ] Pointer socket coalesces movement at 30–60 Hz and flushes pending moves before clicks/buttons.
+- [ ] Wake-on-LAN sends 102-byte magic packet via unicast UDP port 9 with 2–3 retries.
+- [ ] Reconnect backoff uses exponential full jitter (`0.5s`–`15s`) and re-subscribes all 4 state URIs.
+
+### UI, Liquid Glass & Accessibility
+- [ ] 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`) + in-Remote `D-Pad | Media | 123` selector.
+- [ ] No nested `.glassEffect`; static cards use grouped semantic fills; soft scroll edges on scrollable lists.
+- [ ] Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type (AX5 on lists/sheets), VoiceOver (including touchpad direct interaction + toolbar fallback), and RTL (hardware clusters LTR) all verified.
+
+### Extensions & Release
+- [ ] Home Screen widgets (`small`, `medium`, `large`) and Control Center `ControlWidgetButton` implement the Personal Team execution split (`Open` & `SSAP` foreground handoff, `WoL` background).
+- [ ] `NSLocalNetworkUsageDescription` present in both main app and extension `Info.plist`.
+- [ ] Full canonical GNU AGPL-3.0 `LICENSE` present; privacy policy states local-only / zero telemetry.
+- [ ] All repository docs, comments, identifiers, and commit messages are in English.
+
+---
+
+## 11. Licensing, Privacy & Commit Conventions
+
+### 11.1 GNU AGPL-3.0 Summary
+
+`RemoteiOS` is intended to be licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**:
+
+- **Copyleft:** Derivative works and modified versions distributed to others must also be licensed under AGPL-3.0 with full corresponding source code provided.
+- **Network interaction clause:** If a modified version is made available to users over a network, those users must be given an opportunity to receive the corresponding source code.
+- **No warranty:** Software is provided as-is, without warranty of any kind.
+- **Source headers:** New source files carry a concise copyright & `SPDX-License-Identifier: AGPL-3.0-or-later` header (exact copyright holder name TBD).
+
+*(This is an engineering summary, not legal advice. The exact canonical GNU AGPL-3.0 text must be placed in `LICENSE` prior to public release.)*
+
+### 11.2 Privacy Stance
+
+- Local network communication only (directly between iPhone and configured LG webOS TV).
+- Zero analytics, zero crash-reporting SDKs, zero tracking, zero cloud servers.
+- `client-key` stays strictly in the device-only iOS Keychain and is never displayed in diagnostics or logs.
+
+### 11.3 Commit Conventions
+
+All commit messages use English **Conventional Commits**:
+- `feat:` — new user-facing or library functionality
+- `fix:` — bug fix
+- `docs:` — documentation changes
+- `refactor:` — code restructuring without behavior change
+- `test:` — adding or updating tests
+- `chore:` — tooling, skeleton, build config, maintenance
