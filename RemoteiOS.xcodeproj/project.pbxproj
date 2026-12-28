@@ -37,6 +37,10 @@
 			children = (
 				7711F83D2882EA4ECC547E38 /* RemoteiOSApp.swift */,
 				73F375D31D7A2CDBDE3FB8FF /* Info.plist */,
+				768CB216B456F95CE256A229 /* RootShellView.swift */,
+				FF4DE2FAA2DD7788A30206C7 /* ShellComponents.swift */,
+				FE6A151802282103946C3607 /* ShellHeaderBar.swift */,
+				B001A9ED0C491B82329A3409 /* ShellPreviews.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -241,6 +245,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3E2753783D0059EE87335688 /* RemoteiOSUnitTests.swift in Sources */,
+				162A8CA7C42C9C97D610DB63 /* ShellPresentationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -407,6 +412,22 @@
 			buildActionMask = 2147483647;
 			files = (
 				3B9F399F6129832BCCEB1535 /* RemoteiOSApp.swift in Sources */,
+				EB0DC872B4BA1237B75DCAEB /* RootShellView.swift in Sources */,
+				559CC19E42C6ED59C1BC339C /* ShellComponents.swift in Sources */,
+				A051EFBC7DDE1998DBBCAB0E /* ShellHeaderBar.swift in Sources */,
+				70D0772CE388E0865A5F1103 /* ShellPreviews.swift in Sources */,
+				52B3678CD1FF3522FDC772C4 /* AccentPalette.swift in Sources */,
+				C1C16366E848AB9A16B13C15 /* AccessibilityFallbacks.swift in Sources */,
+				2FDB544AE7A0A4D4310FA8C9 /* DesignSystemPreviews.swift in Sources */,
+				8552AC7C2DF16310EF48B235 /* GlassTokens.swift in Sources */,
+				5972D455ABCA3B29C71796C4 /* Haptics.swift in Sources */,
+				1663DCC8FAF12FE4BB618F94 /* Theme.swift in Sources */,
+				B93A0B6CA5B2B5705ACA9D54 /* ThemeTokens.swift in Sources */,
+				DDBFBAF873D2A409A56199BF /* AppsTabView.swift in Sources */,
+				561FC2310EEFFCE5BAAD1B97 /* RemoteTabView.swift in Sources */,
+				11712D19FE0684BE44C06F11 /* SettingsSheet.swift in Sources */,
+				19C57088FA48B26B73C3470F /* TVManagerSheet.swift in Sources */,
+				0A0782CE1644885F9595232B /* TouchpadTabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -497,6 +518,9 @@
 			isa = PBXGroup;
 			children = (
 				0FC5C34C03BADA7D0BB510D4 /* App */,
+				72DF74B0598EE8115CAB814E /* Features */,
+				C851C17A106D89F8CA02DC6E /* DesignSystem */,
+				AAE953452CCD6DDD91445CEA /* Resources */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -522,6 +546,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B861C98F3990F4F22F2B91D1 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -603,8 +628,119 @@
 			isa = PBXGroup;
 			children = (
 				9E98448BBCAD387AFC0DF4A2 /* RemoteiOSUnitTests.swift */,
+				638631AE344FE7784DA798C8 /* ShellPresentationTests.swift */,
 			);
 			path = UnitTests;
+			sourceTree = "<group>";
+		};
+		768CB216B456F95CE256A229 /* RootShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootShellView.swift; sourceTree = "<group>"; };
+		EB0DC872B4BA1237B75DCAEB /* RootShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768CB216B456F95CE256A229 /* RootShellView.swift */; };
+		FF4DE2FAA2DD7788A30206C7 /* ShellComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellComponents.swift; sourceTree = "<group>"; };
+		559CC19E42C6ED59C1BC339C /* ShellComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF4DE2FAA2DD7788A30206C7 /* ShellComponents.swift */; };
+		FE6A151802282103946C3607 /* ShellHeaderBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellHeaderBar.swift; sourceTree = "<group>"; };
+		A051EFBC7DDE1998DBBCAB0E /* ShellHeaderBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6A151802282103946C3607 /* ShellHeaderBar.swift */; };
+		B001A9ED0C491B82329A3409 /* ShellPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellPreviews.swift; sourceTree = "<group>"; };
+		70D0772CE388E0865A5F1103 /* ShellPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B001A9ED0C491B82329A3409 /* ShellPreviews.swift */; };
+		3E6D811FCAEFBF0DBEABD7A6 /* AccentPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccentPalette.swift; sourceTree = "<group>"; };
+		52B3678CD1FF3522FDC772C4 /* AccentPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6D811FCAEFBF0DBEABD7A6 /* AccentPalette.swift */; };
+		301B1DF8D9DDAC681C5479C8 /* AccessibilityFallbacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityFallbacks.swift; sourceTree = "<group>"; };
+		C1C16366E848AB9A16B13C15 /* AccessibilityFallbacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 301B1DF8D9DDAC681C5479C8 /* AccessibilityFallbacks.swift */; };
+		2B7A044C1F5D361242AE42F8 /* DesignSystemPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystemPreviews.swift; sourceTree = "<group>"; };
+		2FDB544AE7A0A4D4310FA8C9 /* DesignSystemPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B7A044C1F5D361242AE42F8 /* DesignSystemPreviews.swift */; };
+		95B0014070D913EE597BEADE /* GlassTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassTokens.swift; sourceTree = "<group>"; };
+		8552AC7C2DF16310EF48B235 /* GlassTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B0014070D913EE597BEADE /* GlassTokens.swift */; };
+		C28B788D85BAEA688A1F6AE0 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		5972D455ABCA3B29C71796C4 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C28B788D85BAEA688A1F6AE0 /* Haptics.swift */; };
+		800FDB35F5B8902A75088113 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		1663DCC8FAF12FE4BB618F94 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 800FDB35F5B8902A75088113 /* Theme.swift */; };
+		A474E593080C3B07827AAC0B /* ThemeTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTokens.swift; sourceTree = "<group>"; };
+		B93A0B6CA5B2B5705ACA9D54 /* ThemeTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A474E593080C3B07827AAC0B /* ThemeTokens.swift */; };
+		6548189626805C2474EA4A07 /* AppsTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppsTabView.swift; sourceTree = "<group>"; };
+		DDBFBAF873D2A409A56199BF /* AppsTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6548189626805C2474EA4A07 /* AppsTabView.swift */; };
+		B49CE1865707219D315C0DBC /* RemoteTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTabView.swift; sourceTree = "<group>"; };
+		561FC2310EEFFCE5BAAD1B97 /* RemoteTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B49CE1865707219D315C0DBC /* RemoteTabView.swift */; };
+		47937812DEEAECACD2C66DD9 /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
+		11712D19FE0684BE44C06F11 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47937812DEEAECACD2C66DD9 /* SettingsSheet.swift */; };
+		3ACD2C84C48ABE3F77B8D92E /* TVManagerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVManagerSheet.swift; sourceTree = "<group>"; };
+		19C57088FA48B26B73C3470F /* TVManagerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ACD2C84C48ABE3F77B8D92E /* TVManagerSheet.swift */; };
+		0B12F56D3DE02C982A7D4FA9 /* TouchpadTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchpadTabView.swift; sourceTree = "<group>"; };
+		0A0782CE1644885F9595232B /* TouchpadTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B12F56D3DE02C982A7D4FA9 /* TouchpadTabView.swift */; };
+		DDC19CAD5B4D8B1C07D70DBF /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		B861C98F3990F4F22F2B91D1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DDC19CAD5B4D8B1C07D70DBF /* Localizable.xcstrings */; };
+		638631AE344FE7784DA798C8 /* ShellPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellPresentationTests.swift; sourceTree = "<group>"; };
+		162A8CA7C42C9C97D610DB63 /* ShellPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 638631AE344FE7784DA798C8 /* ShellPresentationTests.swift */; };
+		72DF74B0598EE8115CAB814E /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				4BBDEE30AAA8E3DE6E2B65D1 /* Apps */,
+				2585610F41518FFC1990E841 /* Remote */,
+				F5EDE30BA364EDCC1974E235 /* Settings */,
+				C1D683FF8F0877AD21FB95A0 /* TVManager */,
+				2DC491BBCFC0753403AFF0CE /* Touchpad */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		4BBDEE30AAA8E3DE6E2B65D1 /* Apps */ = {
+			isa = PBXGroup;
+			children = (
+				6548189626805C2474EA4A07 /* AppsTabView.swift */,
+			);
+			path = Apps;
+			sourceTree = "<group>";
+		};
+		2585610F41518FFC1990E841 /* Remote */ = {
+			isa = PBXGroup;
+			children = (
+				B49CE1865707219D315C0DBC /* RemoteTabView.swift */,
+			);
+			path = Remote;
+			sourceTree = "<group>";
+		};
+		F5EDE30BA364EDCC1974E235 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				47937812DEEAECACD2C66DD9 /* SettingsSheet.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		C1D683FF8F0877AD21FB95A0 /* TVManager */ = {
+			isa = PBXGroup;
+			children = (
+				3ACD2C84C48ABE3F77B8D92E /* TVManagerSheet.swift */,
+			);
+			path = TVManager;
+			sourceTree = "<group>";
+		};
+		2DC491BBCFC0753403AFF0CE /* Touchpad */ = {
+			isa = PBXGroup;
+			children = (
+				0B12F56D3DE02C982A7D4FA9 /* TouchpadTabView.swift */,
+			);
+			path = Touchpad;
+			sourceTree = "<group>";
+		};
+		C851C17A106D89F8CA02DC6E /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				3E6D811FCAEFBF0DBEABD7A6 /* AccentPalette.swift */,
+				301B1DF8D9DDAC681C5479C8 /* AccessibilityFallbacks.swift */,
+				2B7A044C1F5D361242AE42F8 /* DesignSystemPreviews.swift */,
+				95B0014070D913EE597BEADE /* GlassTokens.swift */,
+				C28B788D85BAEA688A1F6AE0 /* Haptics.swift */,
+				800FDB35F5B8902A75088113 /* Theme.swift */,
+				A474E593080C3B07827AAC0B /* ThemeTokens.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		AAE953452CCD6DDD91445CEA /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				DDC19CAD5B4D8B1C07D70DBF /* Localizable.xcstrings */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 	};

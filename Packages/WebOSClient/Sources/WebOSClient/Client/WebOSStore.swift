@@ -1,0 +1,437 @@
+// Copyright (c) 2026 RemoteiOS Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import Foundation
+import Observation
+
+/// Observable application store bridging `WebOSClient`, `PointerInputClient`,
+/// `TVProfileStore`, Wake-on-LAN, and app foreground/background lifecycle.
+@Observable
+@MainActor
+public final class WebOSStore {
+    public enum LifecycleState: Sendable, Equatable {
+        case active
+        case inactive
+        case background
+    }
+
+    // MARK: - Observable UI state
+
+    public private(set) var profiles: [TVProfile] = []
+    public private(set) var activeProfile: TVProfile?
+    public private(set) var connectionState: ConnectionState = .disconnected
+    public private(set) var tvState: TVState = TVState()
+    public private(set) var lastError: WebOSError?
+    public private(set) var isWakingTV = false
+    public private(set) var lastWakeDate: Date?
+    public private(set) var lifecycleState: LifecycleState = .active
+    public private(set) var isObserving = false
+    public var wakeOnLANRetries: Int
+    public var wakeOnLANRetryIntervalSeconds: Double
+
+    // MARK: - Dependencies & internal state
+
+    @ObservationIgnored private let client: WebOSClient
+    @ObservationIgnored private let pointerClient: PointerInputClient
+    @ObservationIgnored private let profileStore: TVProfileStore
+    @ObservationIgnored private let wakeOnLAN: any WakeOnLANSender
+    @ObservationIgnored private var connectionObservationTask: Task<Void, Never>?
+    @ObservationIgnored private var tvStateObservationTask: Task<Void, Never>?
+    @ObservationIgnored private var shouldReconnectOnForeground = false
+
+    public init(
+        transport: any WebSocketTransport = URLSessionWebSocketTransport(),
+        pointerTransport: any WebSocketTransport = URLSessionWebSocketTransport(),
+        keychain: any KeychainStoring = KeychainClientKeyStore(),
+        profileStore: TVProfileStore = TVProfileStore(),
+        wakeOnLAN: any WakeOnLANSender = UnicastWoLClient(),
+        sleeper: any TaskSleeper = ContinuousClockSleeper(),
+        randomSource: any RandomUnitSource = SystemRandomUnitSource(),
+        pointerConfiguration: PointerInputConfiguration = PointerInputConfiguration(),
+        clientConfiguration: WebOSClientConfiguration = WebOSClientConfiguration()
+    ) {
+        let client = WebOSClient(
+            transport: transport,
+            keychain: keychain,
+            sleeper: sleeper,
+            randomSource: randomSource,
+            configuration: clientConfiguration
+        )
+        self.client = client
+        self.pointerClient = PointerInputClient(
+            provider: client,
+            transport: pointerTransport,
+            sleeper: sleeper,
+            configuration: pointerConfiguration
+        )
+        self.profileStore = profileStore
+        self.wakeOnLAN = wakeOnLAN
+        self.wakeOnLANRetries = UnicastWoLClient.defaultRetries
+        self.wakeOnLANRetryIntervalSeconds = UnicastWoLClient.defaultRetryIntervalSeconds
+    }
+
+    deinit {
+        connectionObservationTask?.cancel()
+        tvStateObservationTask?.cancel()
+    }
+
+    // MARK: - Observation lifecycle
+
+    /// Loads persisted profiles, starts observation tasks if not already observing,
+    /// and synchronizes the published state with the client actor.
+    public func bootstrap() async {
+        await reloadProfiles()
+        if !isObserving {
+            isObserving = true
+            startObservationTasks()
+            await pointerClient.startObservingConnection()
+        }
+        await syncSnapshotFromClient()
+    }
+
+    /// Stops observation, disconnects the primary session, and stops pointer observation.
+    public func shutdown() async {
+        stopObservationTasks()
+        isObserving = false
+        shouldReconnectOnForeground = false
+        await client.disconnect()
+        await pointerClient.stop()
+        await syncSnapshotFromClient()
+    }
+
+    public func reloadProfiles() async {
+        let loadedProfiles = await profileStore.allProfiles()
+        let loadedActive = await profileStore.activeProfile()
+        profiles = loadedProfiles
+        activeProfile = loadedActive
+    }
+
+    private func startObservationTasks() {
+        let client = self.client
+        connectionObservationTask?.cancel()
+        connectionObservationTask = Task { [weak self, client] in
+            let stream = await client.connectionStates()
+            for await state in stream {
+                if Task.isCancelled { break }
+                guard let self else { break }
+                self.applyConnectionState(state)
+            }
+        }
+        tvStateObservationTask?.cancel()
+        tvStateObservationTask = Task { [weak self, client] in
+            let stream = await client.tvStates()
+            for await state in stream {
+                if Task.isCancelled { break }
+                guard let self else { break }
+                self.tvState = state
+            }
+        }
+    }
+
+    private func stopObservationTasks() {
+        connectionObservationTask?.cancel()
+        connectionObservationTask = nil
+        tvStateObservationTask?.cancel()
+        tvStateObservationTask = nil
+    }
+
+    private func applyConnectionState(_ state: ConnectionState) {
+        connectionState = state
+        switch state {
+        case .failed(let error):
+            lastError = error
+        case .connected:
+            lastError = nil
+        case .disconnected, .connecting, .pairingPromptWaiting, .reconnecting:
+            break
+        }
+    }
+
+    private func syncSnapshotFromClient() async {
+        let state = await client.connectionState
+        let stateTV = await client.tvState
+        applyConnectionState(state)
+        tvState = stateTV
+    }
+
+    // MARK: - Profiles
+
+    @discardableResult
+    public func saveProfile(_ profile: TVProfile) async -> Bool {
+        do {
+            try await profileStore.save(profile)
+            await reloadProfiles()
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.mapError(error)
+            return false
+        }
+    }
+
+    public func deleteProfile(id: UUID) async {
+        let clientProfileID = await client.activeProfile?.id
+        if activeProfile?.id == id || clientProfileID == id {
+            await disconnect()
+        }
+        await profileStore.delete(id: id)
+        await reloadProfiles()
+    }
+
+    public func selectProfile(id: UUID) async {
+        await profileStore.setActive(id: id)
+        await reloadProfiles()
+        guard let selected = activeProfile, selected.id == id else { return }
+
+        let state = await client.connectionState
+        let sessionProfile = await client.activeProfile
+        guard Self.isActiveOrPendingSession(state),
+              let sessionProfile,
+              sessionProfile.id != selected.id else {
+            return
+        }
+        await disconnect()
+        _ = await connect(to: selected)
+    }
+
+    public func clearLastError() {
+        lastError = nil
+    }
+
+    // MARK: - Connection
+
+    @discardableResult
+    public func connect(to profile: TVProfile? = nil) async -> Bool {
+        let target = profile ?? activeProfile
+        guard let target else { return false }
+
+        if let supplied = profile {
+            let persistedActive = await profileStore.activeProfile()
+            if persistedActive != supplied {
+                do {
+                    try await profileStore.save(supplied)
+                    await profileStore.setActive(id: supplied.id)
+                } catch {
+                    lastError = Self.mapError(error)
+                    return false
+                }
+            }
+            await reloadProfiles()
+        }
+
+        lastError = nil
+        do {
+            try await client.connect(to: target)
+            await syncSnapshotFromClient()
+            lastError = nil
+            await persistLastConnected(for: target.id)
+            return true
+        } catch {
+            let mapped = Self.mapError(error)
+            await syncSnapshotFromClient()
+            lastError = mapped
+            return false
+        }
+    }
+
+    private func persistLastConnected(for id: UUID) async {
+        let existing = await profileStore.allProfiles().first(where: { $0.id == id })
+        if var updated = existing {
+            updated.lastConnectedAt = Date()
+            _ = try? await profileStore.save(updated)
+        }
+        await reloadProfiles()
+    }
+
+    /// Manually disconnects the primary session and clears the transient error surface.
+    public func disconnect() async {
+        shouldReconnectOnForeground = false
+        await client.disconnect()
+        await syncSnapshotFromClient()
+        lastError = nil
+    }
+
+    @discardableResult
+    public func reconnect() async -> Bool {
+        await connect(to: activeProfile)
+    }
+
+    // MARK: - Commands
+
+    @discardableResult
+    public func sendCommand(_ command: RemoteCommand) async -> Bool {
+        do {
+            if command.pointerButtonName != nil {
+                try await pointerClient.button(for: command)
+            } else {
+                _ = try await client.sendCommand(command)
+            }
+            await syncTVStateFromClient()
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.mapError(error)
+            return false
+        }
+    }
+
+    @discardableResult
+    public func refreshAppsAndInputs() async -> Bool {
+        do {
+            _ = try await client.sendCommand(.listLaunchPoints)
+            _ = try await client.sendCommand(.listExternalInputs)
+            await syncTVStateFromClient()
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.mapError(error)
+            await syncTVStateFromClient()
+            return false
+        }
+    }
+
+    private func syncTVStateFromClient() async {
+        tvState = await client.tvState
+    }
+
+    // MARK: - Wake-on-LAN
+
+    @discardableResult
+    public func wakeTV() async -> Bool {
+        let profile = activeProfile
+        guard let profile,
+              let mac = profile.macAddress,
+              !mac.isEmpty,
+              (try? IPAddressValidator.parseMACAddress(mac)) != nil else {
+            lastError = .invalidMACAddress(profile?.macAddress ?? "")
+            return false
+        }
+
+        isWakingTV = true
+        defer { isWakingTV = false }
+
+        do {
+            try await wakeOnLAN.sendMagicPacket(
+                macAddress: mac,
+                toStaticIP: profile.host,
+                port: UnicastWoLClient.defaultPort,
+                retries: wakeOnLANRetries,
+                retryIntervalSeconds: wakeOnLANRetryIntervalSeconds
+            )
+            lastWakeDate = Date()
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.mapWakeError(error)
+            return false
+        }
+    }
+
+    // MARK: - Touchpad bridge
+
+    public func movePointer(dx: Int, dy: Int, down: Bool) async {
+        await pointerClient.move(dx: dx, dy: dy, down: down)
+    }
+
+    @discardableResult
+    public func clickTouchpad() async -> Bool {
+        do {
+            try await pointerClient.click()
+            return true
+        } catch {
+            lastError = Self.mapError(error)
+            return false
+        }
+    }
+
+    @discardableResult
+    public func scrollTouchpad(dx: Int, dy: Int) async -> Bool {
+        do {
+            try await pointerClient.scroll(dx: dx, dy: dy)
+            return true
+        } catch {
+            lastError = Self.mapError(error)
+            return false
+        }
+    }
+
+    @discardableResult
+    public func sendPointerButton(_ command: RemoteCommand) async -> Bool {
+        guard command.pointerButtonName != nil else {
+            lastError = .pointerSocketUnavailable
+            return false
+        }
+        do {
+            try await pointerClient.button(for: command)
+            return true
+        } catch {
+            lastError = Self.mapError(error)
+            return false
+        }
+    }
+
+    public func pointerIsConnected() async -> Bool {
+        await pointerClient.isConnected
+    }
+
+    // MARK: - App lifecycle
+
+    public func handleLifecycleChange(_ state: LifecycleState) async {
+        guard lifecycleState != state else { return }
+        let previousState = lifecycleState
+        lifecycleState = state
+
+        switch state {
+        case .inactive:
+            break
+
+        case .background:
+            if Self.isActiveOrPendingSession(connectionState) {
+                shouldReconnectOnForeground = true
+            }
+            await client.disconnect()
+            await syncSnapshotFromClient()
+
+        case .active:
+            guard previousState == .background || shouldReconnectOnForeground else { break }
+            guard shouldReconnectOnForeground else { break }
+            shouldReconnectOnForeground = false
+            guard let profile = activeProfile else { break }
+            let currentState = await client.connectionState
+            if currentState == .disconnected {
+                _ = await connect(to: profile)
+            }
+        }
+    }
+
+    private static func isActiveOrPendingSession(_ state: ConnectionState) -> Bool {
+        switch state {
+        case .connected, .connecting, .pairingPromptWaiting, .reconnecting:
+            return true
+        case .disconnected, .failed:
+            return false
+        }
+    }
+
+    // MARK: - Error mapping
+
+    private static func mapError(_ error: any Error) -> WebOSError {
+        if let webOSError = error as? WebOSError {
+            return webOSError
+        }
+        if error is CancellationError {
+            return .cancelled
+        }
+        return .connectionFailed(underlying: error.localizedDescription)
+    }
+
+    private static func mapWakeError(_ error: any Error) -> WebOSError {
+        if let webOSError = error as? WebOSError {
+            return webOSError
+        }
+        if error is CancellationError {
+            return .cancelled
+        }
+        return .wakeOnLANFailed(underlying: error.localizedDescription)
+    }
+}

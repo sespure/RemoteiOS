@@ -6,30 +6,38 @@ import WebOSClient
 
 @main
 struct RemoteiOSApp: App {
+    @State private var store = WebOSStore()
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootShellView()
+                .environment(store)
+                .task {
+                    await store.bootstrap()
+                }
+                .onChange(of: scenePhase, initial: true) { _, newPhase in
+                    let lifecycleState = Self.lifecycleState(for: newPhase)
+                    Task {
+                        await store.handleLifecycleChange(lifecycleState)
+                    }
+                }
         }
     }
-}
 
-struct ContentView: View {
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "appletvremote.gen4")
-                .font(.largeTitle)
-            Text("RemoteiOS")
-                .font(.title2.weight(.semibold))
-            Text("Scaffold v\(WebOSClientModule.version)")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+    /// Maps SwiftUI scene phases onto `WebOSStore.LifecycleState`.
+    /// The store disconnects on background and reconnects on foreground, so
+    /// the app never calls `shutdown()` for background transitions.
+    private static func lifecycleState(for phase: ScenePhase) -> WebOSStore.LifecycleState {
+        switch phase {
+        case .active:
+            return .active
+        case .inactive:
+            return .inactive
+        case .background:
+            return .background
+        @unknown default:
+            return .inactive
         }
-        .padding(24)
-        .glassEffect(.regular, in: .rect(corners: .concentric))
-        .preferredColorScheme(.dark)
     }
-}
-
-#Preview {
-    ContentView()
 }

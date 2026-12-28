@@ -1,7 +1,7 @@
 # RemoteiOS — Progress Tracker
 
 > Live tracking document synchronized 1:1 with [PLAN.md](PLAN.md).
-> Last updated: 2026-12-27 (M3 completed and verified; M4 next).
+> Last updated: 2026-12-28 (M4 completed and verified; M5 next).
 
 ---
 
@@ -52,12 +52,20 @@
   - Live pointer socket latency/coalescing feel, scroll direction, flush-before-click behavior, and haptics remain device-verification work tracked under `M7.4`.
 
 ### M4 — Design System & App Shell
-- [ ] `M4.1` Create `App/DesignSystem` tokens (backdrop gradients, neutral + 4 optional accents, glass tokens, semantic colors, typography, `4pt` spacing, `ConcentricRectangle`, `44×44pt` hit target helpers).
-- [ ] `M4.2` Implement accessibility fallbacks (`accessibilityReduceTransparency` opaque + `1pt` border + `.glassEffect(.identity)`, increased contrast, reduce motion).
-- [ ] `M4.3` Implement `.sensoryFeedback` helpers and UIKit high-frequency touchpad haptic wrapper.
-- [ ] `M4.4` Implement `@Observable @MainActor WebOSStore` bridging `WebOSClient`, `PointerInputClient`, `TVProfileStore`, and app foreground/background lifecycle.
-- [ ] `M4.5` Build 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`), `.tabBarMinimizeBehavior` rules, modal sheets, and `NSLocalNetworkUsageDescription` + `NSAllowsLocalNetworking` in `Info.plist`.
-- [ ] `M4.6` Set up base English String Catalogs (`.xcstrings`) and verify `#Preview` builds across light/dark and key device sizes.
+- [x] `M4.1` Create `App/DesignSystem` tokens (backdrop gradients, neutral + 4 optional accents, glass tokens, semantic colors, typography, `4pt` spacing, `ConcentricRectangle`, `44×44pt` hit target helpers).
+- [x] `M4.2` Implement accessibility fallbacks (`accessibilityReduceTransparency` opaque + `1pt` border + `.glassEffect(.identity)`, increased contrast, reduce motion).
+- [x] `M4.3` Implement `.sensoryFeedback` helpers and UIKit high-frequency touchpad haptic wrapper.
+- [x] `M4.4` Implement `@Observable @MainActor WebOSStore` bridging `WebOSClient`, `PointerInputClient`, `TVProfileStore`, and app foreground/background lifecycle.
+- [x] `M4.5` Build 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`), `.tabBarMinimizeBehavior` rules, modal sheets, and `NSLocalNetworkUsageDescription` + `NSAllowsLocalNetworking` in `Info.plist`.
+- [x] `M4.6` Set up base English String Catalogs (`.xcstrings`) and verify `#Preview` builds across light/dark and key device sizes.
+- **M4 completion notes (2026-12-28):**
+  - Verified via `swift test` in `Packages/WebOSClient`: **238 tests in 18 suites passed** (23 new `WebOSStore` tests). `xcodebuild` Debug and Release simulator builds succeed with **0 compiler warnings/errors**. `xcodebuild test` on iPhone 18 Pro (iOS 27.0 Simulator) passed **10 tests**: `ShellPresentationTests` (7), `appLinksWebOSClient` (1), and `RemoteiOSUITests` (2: tabs/header controls; Settings and TV Manager sheets open/dismiss). `App/Resources/Localizable.xcstrings` (87 English keys) passes JSON validation, compiles with `xcstringstool`, and ships as `en.lproj/Localizable.strings` in the app bundle.
+  - `M4.1`/`M4.2`: `App/DesignSystem` provides `RemoteiOSSpacing` (4pt grid), `RemoteiOSLayout` (44pt hit target, screen/card/cluster constants), `RemoteiOSShape` (`ConcentricRectangle` with minimum radii so standalone 44pt controls render as circles/capsules and cards keep a rounded silhouette), `RemoteiOSTypography` (monospaced-digit helpers for numeric text), `AccentChoice` (neutral + blue/violet/amber/green), `RemoteiOSSemanticColors`, `RemoteiOSTheme`, `RemoteiOSBackdrop`, named glass tokens (`glassControl`, `glassPrimary`, `glassTintedDestructive`, `glassTintedStandby`, `glassClearOverlay`), `GlassCluster`, `.remoteGlass`, and `.remoteCardSurface`. Tinted glass tokens use partial-alpha tints so refraction stays visible and labels remain legible on both backdrops (verified on simulator in dark/light). Reduce Transparency swaps in opaque semantic fills, a 1pt (2pt Increased Contrast) border, and `.glassEffect(.identity)`; Increased Contrast strengthens text, card borders, and glass borders; `RemoteMotion`/`.remoteAnimation`/`.remoteTransition` honor Reduce Motion with an opacity cross-fade.
+  - `M4.3`: `RemoteHapticFeedback` maps `press`/`selection`/`release`/`success`/`error`/`impact` to SwiftUI `.sensoryFeedback` via `.remoteSensoryFeedback(_:trigger:condition:)` with a default-on `\.hapticsEnabled` environment toggle. `@MainActor TouchpadHapticEngine` reuses prepared `UIImpactFeedbackGenerator`/`UISelectionFeedbackGenerator` instances for 30–60 Hz touchpad streams, with a clock-injectable 45 ms move-tick throttle (`emittedMoveTickCount` seam) and `prepare`/`playMoveTick`/`playClick`/`playRelease`/`end`.
+  - `M4.4`: `@Observable @MainActor WebOSStore` owns `WebOSClient`, `PointerInputClient`, `TVProfileStore`, and `WakeOnLANSender`, exposing profile CRUD/active selection, connection and `tvState` observation, `connect`/`disconnect`/`reconnect`/`sendCommand`/`refreshAppsAndInputs`/`wakeTV`, pointer bridge methods, and lifecycle transitions. `RemoteiOSApp` calls `bootstrap()` once and forwards `scenePhase` `.active`/`.inactive`/`.background` to `handleLifecycleChange(_:)`; background disconnects without calling `shutdown()` so foreground state restores the session. 23 deterministic store tests use injected fakes.
+  - `M4.5`: `RootShellView` renders a 3-tab iOS 27 floating Liquid Glass `TabView` (Remote default, Touchpad, Apps) with `.tabBarMinimizeBehavior(.never)` on Remote/Touchpad and `.onScrollDown` on Apps. `ShellHeaderBar` groups the TV status pill (opens TV Manager), Power/Wake button (destructive/standby/neutral token by state), and Settings button in one `GlassCluster` with 44pt targets, VoiceOver labels/hints, accessibility identifiers, and `isDynamicIslandLimitedInWidth` subtitle suppression. `TVManagerSheet` and `SettingsSheet` present as modal sheets. Each tab paints `RemoteiOSBackdrop` behind its `ScrollView` because `TabView` pages are hosted on an opaque system background; every scroll view uses `.scrollEdgeEffectStyle(.soft, for: [.top, .bottom])`; static cards use `.remoteCardSurface()` with zero nested glass. `Info.plist` verified: `NSLocalNetworkUsageDescription`, `NSAllowsLocalNetworking`, `_webos._tcp` Bonjour service, portrait-only. Simulator launch on iPhone 18 Pro confirmed clean dark and light rendering with system appearance honored (no forced color scheme).
+  - `M4.6`: Base English `App/Resources/Localizable.xcstrings` plus 23 DEBUG-only `#Preview` blocks covering light/dark at 393×852, compact 375×667, large 440×956, Increased Contrast, Reduce Transparency, Reduce Motion, and an alternate amber accent; previews instantiate an inert `WebOSStore()` without `bootstrap()` or network activity.
+  - M4 compliance scan: zero banned APIs (`#available`, `PreviewProvider`, `Text + Text`, `openAppWhenRun`, `ForegroundContinuableIntent`, `IntentTimelineProvider`), zero nested glass, SPDX headers present on all new/modified Swift files. Interactive controls for the tabs/sheets remain M5 placeholder states; live haptics/TLS/Keychain/WoL remain tracked under M7.
 
 ### M5 — Remote, Touchpad, Apps & TV Manager UI
 - [ ] `M5.1` Build Apple TV Remote–style `Remote` screen with `D-Pad | Media | 123` segmented mode, color buttons, persistent volume/slider/mute + channel rockers, and Power/WoL + Screen Off/On actions.
@@ -131,10 +139,11 @@
 - **Control Center / Widget local network prompts:** `NSLocalNetworkUsageDescription` must be verified on real hardware for both main app and extensions.
 - **M2 real-hardware verification gap:** real `SecItem*` Keychain persistence, `URLSessionWebSocketTransport` TLS/TOFU pin reset, `NWConnection` unicast WoL and `NWBrowser`/endpoint resolution are unit-tested through seams only and require device checks in `M7.2`, `M7.3`, `M7.5`, and `M7` Bonjour verification.
 - **M3 pointer-socket verification gap:** `PointerMessageCodec` and `PointerInputClient` (coalescing, FIFO ordering, reconnect teardown/re-fetch) are verified through deterministic fakes and `WebOSClient` conformance; live pointer socket latency/feel, scroll direction behavior, and haptics require physical-device checks in `M7.4`.
+- **M4 shell preview/QA gap:** `WebOSStore` state is `private(set)` and previews are inert, so populated profile/app/input/error states are not yet previewable without a mock seam; accessibility settings (Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, VoiceOver) are implemented and preview-compiled but require the full simulator/device pass in `M7.6`. `WebOSError.shellSummary` appends raw `underlying`/`reason`/TV `message` detail (never `client-key`), which is privacy-safe but may read technically; review user-facing wording during M5/M7.
 - **Sandbox `simctl` access:** Simulator execution requires CoreSimulator IPC outside strict sandbox environments.
 
 ---
 
 ## Next Step
 
-**Single actionable next step:** Begin **Milestone `M4`** (`M4.1`–`M4.6`: `App/DesignSystem` tokens and accessibility fallbacks, haptics helpers, `@Observable @MainActor WebOSStore` bridging `WebOSClient`/`PointerInputClient`/`TVProfileStore`, 3-tab floating Liquid Glass `TabView`, `Info.plist` local-network keys, and English String Catalogs).
+**Single actionable next step:** Begin **Milestone `M5`** (`M5.1`–`M5.6`: build the Apple TV Remote–style `Remote` screen, `Touchpad` gesture surface with pointer bridge and accessible fallback, `Apps` app/input list, `TVManager` profile CRUD/pairing/diagnostics sheets, and `Settings` sheet, plus compact-height layout safeguards).
