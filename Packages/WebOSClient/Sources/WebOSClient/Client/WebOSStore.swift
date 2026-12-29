@@ -365,6 +365,12 @@ public final class WebOSStore {
             isPlaying = true
         case .pause, .stop:
             isPlaying = false
+        case .screenOff:
+            tvState.powerState = .screenOff
+        case .screenOn:
+            tvState.powerState = .active
+        case .setPictureMode(let mode):
+            tvState.pictureMode = mode
         default:
             break
         }

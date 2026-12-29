@@ -77,6 +77,7 @@ public struct TVState: Sendable, Equatable {
     public var powerState: PowerState
     public var currentChannelNumber: String?
     public var currentChannelName: String?
+    public var pictureMode: PictureMode?
     public var apps: [AppInfo]
     public var inputs: [InputInfo]
 
@@ -86,6 +87,7 @@ public struct TVState: Sendable, Equatable {
         powerState: PowerState = .unknown,
         currentChannelNumber: String? = nil,
         currentChannelName: String? = nil,
+        pictureMode: PictureMode? = nil,
         apps: [AppInfo] = [],
         inputs: [InputInfo] = []
     ) {
@@ -94,6 +96,7 @@ public struct TVState: Sendable, Equatable {
         self.powerState = powerState
         self.currentChannelNumber = currentChannelNumber
         self.currentChannelName = currentChannelName
+        self.pictureMode = pictureMode
         self.apps = apps
         self.inputs = inputs
     }

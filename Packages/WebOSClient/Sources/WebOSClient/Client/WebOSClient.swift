@@ -192,11 +192,15 @@ public actor WebOSClient {
 
         let id = nextID()
         let envelope = SSAPEnvelope(id: id, type: .request, uri: uri, payload: payload)
-        return try await sendAndAwait(
+        let response = try await sendAndAwait(
             envelope: envelope,
             timeoutSeconds: timeoutSeconds ?? configuration.commandTimeoutSeconds,
             timeoutError: .requestTimedOut(uri: uri)
         )
+        if uri == SSAPURI.getVolume {
+            applyStateUpdate(from: response, uri: uri)
+        }
+        return response
     }
 
     /// Sends a `subscribe` request and registers the URI for automatic re-subscription after reconnect.
@@ -274,9 +278,15 @@ public actor WebOSClient {
         case .powerOff:
             return try await sendRequest(uri: SSAPURI.turnOff)
         case .screenOff:
-            return try await sendRequest(uri: SSAPURI.turnOffScreen)
+            return try await sendRequest(
+                uri: SSAPURI.turnOffScreen,
+                payload: ["standbyMode": .string("active")]
+            )
         case .screenOn:
-            return try await sendRequest(uri: SSAPURI.turnOnScreen)
+            return try await sendRequest(
+                uri: SSAPURI.turnOnScreen,
+                payload: ["standbyMode": .string("active")]
+            )
         case .setBrightness(let brightness):
             let clamped = max(0, min(100, brightness))
             return try await sendRequest(
@@ -286,6 +296,23 @@ public actor WebOSClient {
                     "settings": .object(["brightness": .string(String(clamped))])
                 ]
             )
+        case .setPictureMode(let mode):
+            let response = try await sendRequest(
+                uri: SSAPURI.setSystemSettings,
+                payload: [
+                    "category": .string("picture"),
+                    "settings": .object(["pictureMode": .string(mode.rawValue)])
+                ]
+            )
+            var updated = tvState
+            updated.pictureMode = mode
+            if updated != tvState {
+                tvState = updated
+                for listener in tvStateListeners.values {
+                    listener.yield(updated)
+                }
+            }
+            return response
         case .showToast(let message):
             return try await sendRequest(uri: SSAPURI.createToast, payload: ["message": .string(message)])
         default:
@@ -568,6 +595,13 @@ public actor WebOSClient {
                   generation == connectionGeneration else { return }
             _ = try? await subscribe(uri: uri)
         }
+        // Explicitly fetch initial volume on connect in case the TV sends an empty subscribe ack.
+        if tvState.volume == nil,
+           connectionState == .connected,
+           !Task.isCancelled,
+           generation == connectionGeneration {
+            _ = try? await sendRequest(uri: SSAPURI.getVolume)
+        }
     }
 
     // MARK: - State Parsing
@@ -579,10 +613,19 @@ public actor WebOSClient {
 
         switch uri {
         case SSAPURI.getVolume:
-            let level = payload["volume"]?.intValue ?? updated.volume?.level ?? 0
-            let muted = payload["muted"]?.boolValue ?? updated.volume?.isMuted ?? false
-            updated.volume = VolumeState(level: level, isMuted: muted)
-            didChange = true
+            let volumeStatus = payload["volumeStatus"]?.objectValue
+            let rawLevel = payload["volume"]?.intValue
+                ?? volumeStatus?["volume"]?.intValue
+            let rawMuted = payload["muted"]?.boolValue
+                ?? payload["muteStatus"]?.boolValue
+                ?? volumeStatus?["muteStatus"]?.boolValue
+                ?? volumeStatus?["muted"]?.boolValue
+            if rawLevel != nil || rawMuted != nil {
+                let level = rawLevel ?? updated.volume?.level ?? 0
+                let muted = rawMuted ?? updated.volume?.isMuted ?? false
+                updated.volume = VolumeState(level: level, isMuted: muted)
+                didChange = true
+            }
 
         case SSAPURI.getForegroundAppInfo:
             if let appID = payload["appId"]?.stringValue {

@@ -3,6 +3,31 @@
 
 import Foundation
 
+/// LG webOS picture mode presets selectable via `setSystemSettings`.
+public enum PictureMode: String, CaseIterable, Codable, Sendable, Equatable, Hashable, Identifiable {
+    case cinema
+    case standard = "normal"
+    case vivid
+    case eco
+    case sports
+    case game
+    case filmmaker = "filmMaker"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .cinema: "Cinema"
+        case .standard: "Standard"
+        case .vivid: "Vivid"
+        case .eco: "Eco"
+        case .sports: "Sports"
+        case .game: "Game"
+        case .filmmaker: "Filmmaker"
+        }
+    }
+}
+
 /// Physical-remote-equivalent commands supported across LG webOS (< 26).
 public enum RemoteCommand: Sendable, Equatable, Hashable {
     // Navigation / Pointer buttons
@@ -54,6 +79,8 @@ public enum RemoteCommand: Sendable, Equatable, Hashable {
     case screenOn
     /// Sets picture brightness (0...100). Best-effort; support depends on TV model and firmware.
     case setBrightness(Int)
+    /// Switches the TV picture mode preset (e.g. Cinema, Standard, Vivid).
+    case setPictureMode(PictureMode)
 
     // Notifications
     case showToast(message: String)
