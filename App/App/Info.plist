@@ -28,6 +28,8 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_webos._tcp</string>
+		<string>_lg-smart-device._tcp</string>
+		<string>_lge-ssap._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>RemoteiOS connects directly to your LG webOS TV on your local network to send remote commands and Wake-on-LAN packets.</string>

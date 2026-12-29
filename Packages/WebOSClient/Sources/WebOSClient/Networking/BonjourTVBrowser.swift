@@ -58,7 +58,7 @@ internal enum BonjourEndpointMapper {
 /// filters it to a private or link-local IPv4 host, then cancels the connection. Any failure,
 /// timeout, or task cancellation resolves to `nil`.
 internal struct NWBonjourEndpointResolver: BonjourEndpointResolving {
-    static let defaultTimeoutSeconds: Double = 1.5
+    static let defaultTimeoutSeconds: Double = 3.0
 
     let timeoutSeconds: Double
 
@@ -200,19 +200,36 @@ internal protocol BonjourBrowserSession: AnyObject, Sendable {
 internal typealias BonjourBrowserSessionFactory = @Sendable (String) -> any BonjourBrowserSession
 
 /// Production `BonjourBrowserSession` backed by `Network.framework` (`NWBrowser`).
+/// Browses the primary service type plus optional LG webOS fallback types in parallel
+/// and merges their deduplicated results.
 internal final class NWBrowserSession: BonjourBrowserSession, @unchecked Sendable {
-    private let browser: NWBrowser
+    static let fallbackServiceTypes: [String] = [
+        "_lg-smart-device._tcp",
+        "_lge-ssap._tcp"
+    ]
+
+    private let browsers: [NWBrowser]
     private let queue: DispatchQueue
     private let lock = NSLock()
     private var isStarted = false
     private var isCancelled = false
+    private var resultsByBrowserIndex: [Int: [BonjourServiceResult]] = [:]
+    private var failedBrowserIndices: Set<Int> = []
 
     init(serviceType: String) {
-        let descriptor = NWBrowser.Descriptor.bonjour(type: serviceType, domain: "local.")
+        var types = [serviceType]
+        if serviceType == "_webos._tcp" {
+            for fallback in Self.fallbackServiceTypes where !types.contains(fallback) {
+                types.append(fallback)
+            }
+        }
         let parameters = NWParameters.tcp
         parameters.includePeerToPeer = false
 
-        self.browser = NWBrowser(for: descriptor, using: parameters)
+        self.browsers = types.map { type in
+            let descriptor = NWBrowser.Descriptor.bonjour(type: type, domain: "local.")
+            return NWBrowser(for: descriptor, using: parameters)
+        }
         self.queue = DispatchQueue(label: "com.example.remoteios.bonjour")
     }
 
@@ -227,38 +244,60 @@ internal final class NWBrowserSession: BonjourBrowserSession, @unchecked Sendabl
         }
         guard canStart else { return }
 
-        browser.browseResultsChangedHandler = { results, _ in
-            let mapped = results.compactMap { result -> BonjourServiceResult? in
-                guard case let .service(name, type, domain, _) = result.endpoint else {
-                    return nil
+        let totalCount = browsers.count
+        for (index, browser) in browsers.enumerated() {
+            browser.browseResultsChangedHandler = { [weak self] results, _ in
+                guard let self else { return }
+                let mapped = results.compactMap { result -> BonjourServiceResult? in
+                    guard case let .service(name, type, domain, _) = result.endpoint else {
+                        return nil
+                    }
+                    return BonjourServiceResult(name: name, type: type, domain: domain)
                 }
-                return BonjourServiceResult(name: name, type: type, domain: domain)
-            }.sorted { lhs, rhs in
-                if lhs.name != rhs.name { return lhs.name < rhs.name }
-                if lhs.type != rhs.type { return lhs.type < rhs.type }
-                return lhs.domain < rhs.domain
+                let merged: [BonjourServiceResult] = self.lock.withLock {
+                    self.resultsByBrowserIndex[index] = mapped
+                    var seen = Set<BonjourServiceResult>()
+                    var combined: [BonjourServiceResult] = []
+                    for list in self.resultsByBrowserIndex.values {
+                        for item in list where seen.insert(item).inserted {
+                            combined.append(item)
+                        }
+                    }
+                    return combined.sorted { lhs, rhs in
+                        if lhs.name != rhs.name { return lhs.name < rhs.name }
+                        if lhs.type != rhs.type { return lhs.type < rhs.type }
+                        return lhs.domain < rhs.domain
+                    }
+                }
+                resultHandler(merged)
             }
-            resultHandler(mapped)
-        }
 
-        browser.stateUpdateHandler = { state in
-            switch state {
-            case .setup:
-                stateHandler(.setup)
-            case .waiting(let error):
-                stateHandler(.waiting(error.localizedDescription))
-            case .ready:
-                stateHandler(.ready)
-            case .failed(let error):
-                stateHandler(.failed(error.localizedDescription))
-            case .cancelled:
-                stateHandler(.cancelled)
-            @unknown default:
-                break
+            browser.stateUpdateHandler = { [weak self] state in
+                guard let self else { return }
+                switch state {
+                case .setup:
+                    if index == 0 { stateHandler(.setup) }
+                case .waiting(let error):
+                    if index == 0 { stateHandler(.waiting(error.localizedDescription)) }
+                case .ready:
+                    if index == 0 { stateHandler(.ready) }
+                case .failed(let error):
+                    let allFailed = self.lock.withLock { () -> Bool in
+                        self.failedBrowserIndices.insert(index)
+                        return self.failedBrowserIndices.count >= totalCount
+                    }
+                    if allFailed {
+                        stateHandler(.failed(error.localizedDescription))
+                    }
+                case .cancelled:
+                    if index == 0 { stateHandler(.cancelled) }
+                @unknown default:
+                    break
+                }
             }
-        }
 
-        browser.start(queue: queue)
+            browser.start(queue: queue)
+        }
     }
 
     func cancel() {
@@ -268,7 +307,9 @@ internal final class NWBrowserSession: BonjourBrowserSession, @unchecked Sendabl
             return !wasCancelled && isStarted
         }
         if shouldCancelBrowser {
-            browser.cancel()
+            for browser in browsers {
+                browser.cancel()
+            }
         }
     }
 }

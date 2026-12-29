@@ -318,7 +318,15 @@ public final class WebOSStore {
     public func sendCommand(_ command: RemoteCommand) async -> Bool {
         do {
             if command.pointerButtonName != nil {
-                try await pointerClient.button(for: command)
+                do {
+                    try await pointerClient.button(for: command)
+                } catch {
+                    // Recover transparently once if the idle pointer socket closed.
+                    guard connectionState == .connected, Self.shouldRetryPointerError(error) else {
+                        throw error
+                    }
+                    try await pointerClient.button(for: command)
+                }
             } else {
                 _ = try await client.sendCommand(command)
             }
@@ -623,14 +631,30 @@ public final class WebOSStore {
             await syncSnapshotFromClient()
 
         case .active:
-            guard previousState == .background || shouldReconnectOnForeground else { break }
-            guard shouldReconnectOnForeground else { break }
-            shouldReconnectOnForeground = false
-            guard let profile = activeProfile else { break }
-            let currentState = await client.connectionState
-            if currentState == .disconnected {
-                _ = await connect(to: profile)
+            if previousState == .background || shouldReconnectOnForeground {
+                guard shouldReconnectOnForeground else { break }
+                shouldReconnectOnForeground = false
+                guard let profile = activeProfile else { break }
+                let currentState = await client.connectionState
+                if currentState == .disconnected {
+                    _ = await connect(to: profile)
+                }
+            } else if previousState == .inactive && connectionState == .connected {
+                // Verify an idle session is still responsive after brief system overlays.
+                Task { [weak self] in
+                    guard let self else { return }
+                    _ = await self.client.sendKeepalivePing()
+                }
             }
+        }
+    }
+
+    private static func shouldRetryPointerError(_ error: any Error) -> Bool {
+        switch mapError(error) {
+        case .disconnected, .connectionFailed, .pointerSocketUnavailable:
+            return true
+        default:
+            return false
         }
     }
 

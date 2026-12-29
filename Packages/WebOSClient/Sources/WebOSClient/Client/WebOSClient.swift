@@ -192,11 +192,24 @@ public actor WebOSClient {
 
         let id = nextID()
         let envelope = SSAPEnvelope(id: id, type: .request, uri: uri, payload: payload)
-        let response = try await sendAndAwait(
-            envelope: envelope,
-            timeoutSeconds: timeoutSeconds ?? configuration.commandTimeoutSeconds,
-            timeoutError: .requestTimedOut(uri: uri)
-        )
+        let response: SSAPEnvelope
+        do {
+            response = try await sendAndAwait(
+                envelope: envelope,
+                timeoutSeconds: timeoutSeconds ?? configuration.commandTimeoutSeconds,
+                timeoutError: .requestTimedOut(uri: uri)
+            )
+        } catch WebOSError.requestTimedOut {
+            // A timed-out request on an active session may indicate a silently
+            // dropped idle socket; probe health immediately so reconnect kicks in.
+            if connectionState == .connected && !isManualDisconnect {
+                let generation = connectionGeneration
+                Task { [weak self] in
+                    _ = await self?.performKeepalivePing(generation: generation)
+                }
+            }
+            throw WebOSError.requestTimedOut(uri: uri)
+        }
         if uri == SSAPURI.getVolume {
             applyStateUpdate(from: response, uri: uri)
         }
