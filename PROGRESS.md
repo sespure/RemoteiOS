@@ -1,7 +1,7 @@
 # RemoteiOS — Progress Tracker
 
 > Live tracking document synchronized 1:1 with [PLAN.md](PLAN.md).
-> Last updated: 2026-12-29 (Completed pre-M6 QA fixes: M1.9–M1.10, M4.11–M4.16, M5.25–M5.36; next milestone is M6).
+> Last updated: 2026-12-29 (Queued `M1.11`, `M2.7`, `M4.21`–`M4.22`, and `M5.39`–`M5.44` before `M6`).
 
 ---
 
@@ -26,6 +26,7 @@
 - [x] `M1.8` Fix & complete picture/power SSAP commands: fix `Screen Off` (`turnOffScreen`/`turnOnScreen`) so it actually turns off the TV screen, wire the brightness slider to live SSAP `setSystemSettings` (not visual-only), and add picture mode preset switching (Cinema Mode, Standard, etc.).
 - [x] `M1.9` Fix `Screen Off` `401 insufficient permissions` error: expanded `RegistrationPayload.defaultPermissions` with `CONTROL_TV_SCREEN`, `CONTROL_TV_STANBY`, `READ_SETTINGS`, `WRITE_SETTINGS`, `UPDATE_NOTIFICATION_TOAST`, and `CONTROL_USER_INFO` (re-pairing on the TV is required so the issued `client-key` receives the new permissions).
 - [x] `M1.10` Fix Brightness `404 no such service or method` error: switched primary `SSAPURI.setSystemSettings` to `ssap://settings/setSystemSettings`, added `ssap://com.webos.service.settings/setSystemSettings` fallback on 404, and mapped final 404 responses to `WebOSError.unsupportedOnModel(command:)`.
+- [x] `M1.11` Fix idle connection freeze/unresponsiveness: added immediate keepalive health-probe on `requestTimedOut`, foreground `.inactive -> .active` keepalive verification, and single transparent pointer-socket retry on stale socket failure in `WebOSStore`.
 
 ### M2 — Transport, TLS, Keychain & Wake-on-LAN
 - [x] `M2.1` Implement `URLSessionWebSocketTransport` (`wss://` 3001 + `ws://` 3000 fallback, ping/pong keepalive).
@@ -34,6 +35,7 @@
 - [x] `M2.4` Implement `UnicastWoLClient` (102-byte magic packet, `NWConnection` unicast UDP port `9`, 2–3 retries spaced `150–250ms`).
 - [x] `M2.5` Implement optional `BonjourTVBrowser` (`NWBrowser`) behind `TVDiscovering`.
 - [x] `M2.6` Implement `TVProfileStore` and unit tests covering magic packet bytes, Keychain wrapper contract, and TLS host/IP guard logic.
+- [x] `M2.7` Fix `Scan Local Network` TV discovery: browse `_webos._tcp`, `_lg-smart-device._tcp`, and `_lge-ssap._tcp` in parallel (declared in `Info.plist`), increase endpoint resolution timeout to `3.0s`, and clarify Bonjour limitations in the empty-scan hint.
 - **M2 completion notes (2026-12-27):**
   - Verified via `swift test` (host macOS `.v27` test-only platform added to `Package.swift`): **178 tests in 15 suites passed, 0 failures/warnings**. `xcodebuild build -scheme RemoteiOS` succeeds for iOS 27.0 Simulator; both `Info.plist` files pass `plutil -lint`.
   - `M2.1`/`M2.2`: transport validates `ws`/`wss`, ports, private/link-local IPv4 host and exact host match; maps transport errors and honors cancellation. `.ws` fallback is profile/helper-driven (`plaintextFallback()`), not automatic. TOFU pinning applies when a `KeychainStoring` is injected into the transport; pin reset uses `clearPinnedFingerprint(forHost:)`. Real TLS/ping/pin verification remains in `M7.2`.
@@ -73,6 +75,12 @@
 - [x] `M4.14` Hardcoded color audit: moved `keyRed`, `keyGreen`, `keyYellow`, `keyBlue`, and `touchpadDot` into `RemoteiOSSemanticColors` and replaced hardcoded usages across features.
 - [x] `M4.15` Remove button press glow everywhere (temporary): disabled press glow and paint-spill overlays in `RemoteGlassButtonBody`.
 - [x] `M4.16` Persistent bottom error pill banner: mounted `ShellErrorPillBanner` above the tab bar in `RootShellView` with swipe-only dismissal and removed inline `ShellErrorCard` from main tabs.
+- [x] `M4.17` Restore Liquid Glass on header controls & pop-out menu: restore true Liquid Glass material on the Power button, Settings button, and the header pop-out menu (superseding `M4.13` blur-only backing where Liquid Glass disappeared).
+- [x] `M4.18` Native SwiftUI morphing TV switcher pop-up: replace the iOS 18–style expanding menu on the TV name / `Connected` button (which pushes down the interface below it) with a native SwiftUI pop-up/menu overlay using default smooth animation that morphs/flows directly out of the button into the option selection panel without shifting underlying layout (refining `M4.12`).
+- [x] `M4.19` Native SwiftUI segmented control (`D-Pad | Media | 123`) Liquid Glass: replace the custom iOS 18–style segmented control with Apple's default native SwiftUI segmented `Picker` using the same default gray fill as Settings at rest, so Liquid Glass appears on press/drag (matching the native tab bar) and returns to that Settings-matching gray state when untouched or released (refining `M4.8`, `M4.11`).
+- [x] `M4.20` Swap top-right Power and Settings buttons: swap the positions of the Power/Wake button and the Settings button in the top-right header cluster.
+- [x] `M4.21` Fix TV switcher button-to-menu morph transition: switched `tvSwitcherMenu` to native `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` so the Liquid Glass button smoothly morphs into the pop-up menu without staying duplicated behind it.
+- [x] `M4.22` Unify message, empty-state, and info block fills with Settings: aligned `RemoteiOSSemanticColors.cardFill` to `Color(uiColor: .secondarySystemGroupedBackground)` so empty-state, message, and info cards match Settings surfaces.
 - **M4 completion notes (2026-12-28):**
   - Verified via `swift test` in `Packages/WebOSClient`: **238 tests in 18 suites passed** (23 new `WebOSStore` tests). `xcodebuild` Debug and Release simulator builds succeed with **0 compiler warnings/errors**. `xcodebuild test` on iPhone 18 Pro (iOS 27.0 Simulator) passed **10 tests**: `ShellPresentationTests` (7), `appLinksWebOSClient` (1), and `RemoteiOSUITests` (2: tabs/header controls; Settings and TV Manager sheets open/dismiss). `App/Resources/Localizable.xcstrings` (87 English keys) passes JSON validation, compiles with `xcstringstool`, and ships as `en.lproj/Localizable.strings` in the app bundle.
   - `M4.1`/`M4.2`: `App/DesignSystem` provides `RemoteiOSSpacing` (4pt grid), `RemoteiOSLayout` (44pt hit target, screen/card/cluster constants), `RemoteiOSShape` (`ConcentricRectangle` with minimum radii so standalone 44pt controls render as circles/capsules and cards keep a rounded silhouette), `RemoteiOSTypography` (monospaced-digit helpers for numeric text), `AccentChoice` (neutral + blue/violet/amber/green), `RemoteiOSSemanticColors`, `RemoteiOSTheme`, `RemoteiOSBackdrop`, named glass tokens (`glassControl`, `glassPrimary`, `glassTintedDestructive`, `glassTintedStandby`, `glassClearOverlay`), `GlassCluster`, `.remoteGlass`, and `.remoteCardSurface`. Tinted glass tokens use partial-alpha tints so refraction stays visible and labels remain legible on both backdrops (verified on simulator in dark/light). Reduce Transparency swaps in opaque semantic fills, a 1pt (2pt Increased Contrast) border, and `.glassEffect(.identity)`; Increased Contrast strengthens text, card borders, and glass borders; `RemoteMotion`/`.remoteAnimation`/`.remoteTransition` honor Reduce Motion with an opacity cross-fade.
@@ -119,6 +127,14 @@
 - [x] `M5.34` Slider drag/readout overlap fix: isolated numeric readout above the clipped slider capsule with `zIndex`.
 - [x] `M5.35` Slider icon placement: moved Brightness and Volume icons to the top of each slider track.
 - [x] `M5.36` Media tab Green & Blue button fills: applied semantic `keyRed`/`keyGreen`/`keyYellow`/`keyBlue` swatches with matching translucent tinted backgrounds on all 4 color buttons.
+- [x] `M5.37` Restore missing Volume slider: fix the regression causing the vertical Volume slider to disappear completely from the Remote screen.
+- [x] `M5.38` Apps tab header cleanup: remove the `Apps` title and the `Installed apps and HDMI inputs reported by the active TV.` subtitle text from the Apps tab.
+- [x] `M5.39` Restore Liquid Glass press effect on D-Pad arrow segments: added a crisp, strictly clipped per-button glass press highlight in `RemoteGlassButtonBody` (zero bleed) so all four D-Pad arrows match `OK` press/hold feedback.
+- [x] `M5.40` Restore Liquid Glass press/hold effect on Apps cards: removed outer `.clipShape(shape)` and `.compositingGroup()` from `AppsInputTile`/`AppsAppTile` so native Liquid Glass press/hold feedback renders cleanly without clipping artifacts.
+- [x] `M5.41` Smooth Liquid Glass animation on Touchpad `Mute` button: aligned `quickStripButton` shape to `Capsule()` and smoothed the `isMuted` tint transition (`.smooth(duration: 0.25)`).
+- [x] `M5.42` Unify `TV Manager` option fills with `Settings`: switched `TVManagerSheet` background and `presentationBackground` to `Color(uiColor: .systemGroupedBackground)` and cards to `secondarySystemGroupedBackground` via `cardFill`.
+- [x] `M5.43` Clean up Add TV screen header and fills: hid the redundant Back button on Add TV (keeping `Cancel`) and aligned `ProfileEditorView` background and card fills to `Settings`.
+- [x] `M5.44` Unify `Diagnostics` colors with `Settings`: aligned `DiagnosticsView` / `DiagnosticsContentView` backgrounds and card fills to `Settings`.
 - **M5.13–M5.18 implementation notes (2026-12-29, uncommitted as requested):**
   - `M5.13`: `DPadArcSegmentShape` defaults to `cornerRadius = 0` with straight radial arrow edges. `CircularDPadView` uses `GlassCluster(spacing: 0)` and disables paint-spill bleed on overlapping arc segments while keeping strictly clipped per-button press gradients; standalone/color-key buttons (`RemoteColorKeyButton`, `OK`, `Play/Pause`) render a `~1.5×` blurred same-color paint-spill blot underneath while pressed (honoring Reduce Transparency / Reduce Motion).
   - `M5.14`: `dpadDiameter` enlarged to `204/236pt` and `sliderWidth` to `48/54pt`; the 5 navigation buttons and 4 color buttons expand full-width across their rows; `Screen Off` uses `.glassControl` when active and `.glassPrimary` only when screen is off.
@@ -213,4 +229,4 @@
 
 ## Next Step
 
-**Next milestone:** Proceed to **Milestone `M6`** (`M6.1`–`M6.6`: Widgets & Control Center Extensions), run a full `xcodebuild` Simulator build/UI test pass in Xcode (`DEVELOPER_DIR` in CLI only has Command Line Tools), and verify hardware-dependent fixes (`M1.9` re-pairing, `M1.10` brightness fallback) in **M7** (`M7.3`–`M7.5`).
+**Next step:** Complete the newly queued polish/bugfix items (`M1.11`, `M2.7`, `M4.21`–`M4.22`, `M5.39`–`M5.44`), then proceed to **Milestone `M6`** (`M6.1`–`M6.6`: Widgets & Control Center Extensions), run a full `xcodebuild` Simulator build/UI test pass in Xcode (`DEVELOPER_DIR` in CLI only has Command Line Tools), and verify hardware-dependent fixes (`M1.9` re-pairing, `M1.10` brightness fallback, `M1.11` idle keepalive, `M2.7` local network discovery) in **M7** (`M7.3`–`M7.5`).

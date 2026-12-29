@@ -57,6 +57,7 @@ flowchart LR
   - `M1.8` Fix & complete picture/power SSAP commands: verify `turnOffScreen`/`turnOnScreen` actually turn off/on the TV panel, wire TV brightness slider writes to `ssap://com.webos.service.settings/setSystemSettings` (`category: picture`, `settings.brightness`), and add best-effort picture mode preset switching (e.g., Standard, Cinema Mode, etc.).
   - `M1.9` Fix `Screen Off` `401 insufficient permissions` error: audit and update the SSAP registration permissions manifest (and document re-pairing if needed) so `turnOffScreen`/`turnOnScreen` are authorized on webOS 25.
   - `M1.10` Fix Brightness `404 no such service or method` error: investigate the supported webOS 25 SSAP service/method for TV brightness control (replacing the failing URI/method) or gracefully handle unsupported firmware responses.
+  - `M1.11` Fix idle connection freeze/unresponsiveness: diagnose why the remote stops responding after sitting idle (recovering only after manual disconnect/reconnect) and harden keepalive, stale SSAP/pointer socket detection, and automatic reconnect/re-fetch.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Flaky timing tests* → Inject deterministic clock/sleeper seam; zero real `Task.sleep` waits in tests.
@@ -75,6 +76,7 @@ flowchart LR
   - `M2.4` Implement `UnicastWoLClient` (102-byte magic packet, `NWConnection` unicast UDP port `9`, 2–3 retries spaced `150–250ms`).
   - `M2.5` Implement optional `BonjourTVBrowser` (`NWBrowser`) behind `TVDiscovering`.
   - `M2.6` Implement `TVProfileStore` and unit tests covering magic packet bytes, Keychain wrapper contract, and TLS host/IP guard logic.
+  - `M2.7` Fix `Scan Local Network` TV discovery: diagnose and fix why Bonjour/local network scanning fails to discover the LG webOS TV (service type, endpoint resolution, timeout, and error feedback).
 - **Dependencies:** M1.
 - **Risks & Mitigations:**
   - *TLS delegate accidentally trusting non-LAN hosts* → Exhaustive unit tests for public IP/hostname rejection.
@@ -120,6 +122,12 @@ flowchart LR
   - `M4.14` Hardcoded color audit: scan the codebase for any hardcoded colors and replace them with adaptive semantic/theme tokens.
   - `M4.15` Remove button press glow everywhere (temporary): disable/remove the press glow and paint-spill effect across all buttons for now.
   - `M4.16` Persistent bottom error pill banner: present errors as a floating pill positioned above the tab bar at the bottom of the screen; do not auto-dismiss — dismiss only when swiped away by the user.
+  - `M4.17` Restore Liquid Glass on header controls & pop-out menu: restore true Liquid Glass material on the Power button, Settings button, and the header pop-out menu (superseding the `M4.13` blur-only backing where Liquid Glass disappeared).
+  - `M4.18` Native SwiftUI morphing TV switcher pop-up: replace the iOS 18–style expanding menu on the TV name / `Connected` button (which currently pushes down the interface below it) with a native SwiftUI pop-up/menu overlay using default smooth animation that morphs/flows directly out of the button into the option selection panel without shifting underlying layout (refining `M4.12`).
+  - `M4.19` Native SwiftUI segmented control (`D-Pad | Media | 123`) Liquid Glass: replace the custom iOS 18–style segmented control (which shows no glass on press/drag) with Apple's default native SwiftUI segmented `Picker` / control using the same default gray fill as Settings surfaces at rest, so true Liquid Glass automatically appears when pressed and dragged (matching the native tab bar behavior) and returns to that Settings-matching gray resting fill when untouched or released (refining `M4.8`, `M4.11`).
+  - `M4.20` Swap top-right Power and Settings buttons: swap the positions of the Power/Wake button and the Settings button in the top-right header cluster.
+  - `M4.21` Fix TV switcher button-to-menu morph transition: keep the Liquid Glass morph animation when tapping the `Living Room / Connected` button, but hide/morph the source button itself so it smoothly **becomes** the pop-up menu instead of remaining visible behind it (refining `M4.18`).
+  - `M4.22` Unify message, empty-state, and info block fills with Settings: update the `No TV configured` card (`Add your LG webOS TV in TV Manager to get started`) and all similar message/status/info blocks across the app to share the exact same grouped surface fill as `Settings` for a unified color palette.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Nested `.glassEffect` visual artifacts* → Enforce single `GlassEffectContainer(spacing:)` per cluster and semantic fills on static cards.
@@ -168,6 +176,14 @@ flowchart LR
   - `M5.34` Slider drag/readout overlap fix: fix both Volume and Brightness sliders so holding and dragging the control never overlaps the numeric value readout.
   - `M5.35` Slider icon placement: move the icons inside the Volume and Brightness sliders to the top portion of each slider.
   - `M5.36` Media tab Green & Blue button fills: fix missing fills on the Green and Blue circular color buttons in `Media` mode so each button is filled with its matching circle color.
+  - `M5.37` Restore missing Volume slider: fix the layout/visibility regression causing the vertical Volume slider to disappear completely from the Remote screen.
+  - `M5.38` Apps tab header cleanup: remove the `Apps` title and the `Installed apps and HDMI inputs reported by the active TV.` subtitle text from the Apps tab.
+  - `M5.39` Restore Liquid Glass press effect on D-Pad arrow segments: ensure all four directional D-Pad arrows show the same Liquid Glass press/hold feedback as the central `OK` button.
+  - `M5.40` Restore Liquid Glass press/hold effect on Apps cards: ensure pressing and holding an app card on the `Apps` tab displays proper Liquid Glass feedback and responds as expected (without reintroducing visual artifacts from `M5.25`).
+  - `M5.41` Smooth Liquid Glass animation on Touchpad `Mute` button: refine the `Touchpad` tab `Mute` button so its Liquid Glass appearance and press/toggle transition animation are smooth and visually consistent.
+  - `M5.42` Unify `TV Manager` option fills with `Settings`: match section and option row fills in `TV Manager` to the grouped surface colors used in `Settings`.
+  - `M5.43` Clean up Add TV screen header and fills: remove the redundant Back arrow button (keeping only `Cancel`) when adding a TV, and match its option/section fills to `Settings`.
+  - `M5.44` Unify `Diagnostics` colors with `Settings`: align background, section, and option fills in the `Diagnostics` view with the grouped surface colors used in `Settings`.
 - **Dependencies:** M2, M3, M4.
 - **Risks & Mitigations:**
   - *Dynamic Type clipping compact deck* → Cap compact hardware button glyphs while keeping lists/sheets scalable to AX5 and full VoiceOver labels.
