@@ -26,7 +26,7 @@ struct SettingsSheet: View {
                 RemoteiOSBackdrop()
                     .ignoresSafeArea()
 
-                ScrollView {
+                ScrollView(.vertical) {
                     VStack(
                         alignment: .leading,
                         spacing: SettingsMetrics.sectionSpacing(isCompactHeight: isCompactHeight)
@@ -44,7 +44,9 @@ struct SettingsSheet: View {
                     .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)
                     .padding(.top, SettingsMetrics.sheetTopPadding(isCompactHeight: isCompactHeight))
                     .padding(.bottom, SettingsMetrics.sheetBottomPadding(isCompactHeight: isCompactHeight))
+                    .containerRelativeFrame(.horizontal)
                 }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 .scrollContentBackground(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
                 .accessibilityIdentifier("settingsContent")

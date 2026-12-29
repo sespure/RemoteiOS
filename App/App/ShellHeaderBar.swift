@@ -36,14 +36,36 @@ struct ShellHeaderBar: View {
         }
     }
 
-    // MARK: - TV pill
+    // MARK: - TV pill (quick-switch dropdown menu + Manage TVs)
 
     private func tvPill(theme: RemoteiOSTheme) -> some View {
         let status = ShellConnectionStatus(connectionState: store.connectionState)
         let tvName = store.activeProfile?.name ?? String(localized: "No TV")
         let statusTint = status.tint(in: theme)
 
-        return Button(action: onOpenTVManager) {
+        return Menu {
+            if !store.profiles.isEmpty {
+                Section("Switch TV") {
+                    ForEach(store.profiles) { profile in
+                        Button {
+                            Task {
+                                await store.selectProfile(id: profile.id)
+                            }
+                        } label: {
+                            if profile.id == store.activeProfile?.id {
+                                Label(profile.name, systemImage: "checkmark")
+                            } else {
+                                Text(verbatim: profile.name)
+                            }
+                        }
+                    }
+                }
+                Divider()
+            }
+            Button(action: onOpenTVManager) {
+                Label("Manage TVs…", systemImage: "tv.and.mediabox")
+            }
+        } label: {
             HStack(spacing: RemoteiOSSpacing.sm) {
                 ShellStatusIndicator(status: status, tint: statusTint)
                 VStack(alignment: .leading, spacing: 0) {
@@ -60,20 +82,19 @@ struct ShellHeaderBar: View {
                             .minimumScaleFactor(0.8)
                     }
                 }
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.down")
                     .font(RemoteiOSTypography.caption.weight(.semibold))
                     .foregroundStyle(theme.colors.tertiaryText)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, RemoteiOSSpacing.md)
             .frame(minHeight: RemoteiOSLayout.minimumHitTarget, alignment: .leading)
-            .contentShape(Rectangle())
+            .contentShape(RemoteiOSShape.concentric)
+            .remoteGlass(.glassControl)
         }
-        .buttonStyle(.plain)
-        .remoteGlass(.glassControl)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(tvName), \(status.plainLabel)"))
-        .accessibilityHint(Text("Opens TV Manager to manage or switch TVs"))
+        .accessibilityHint(Text("Opens a quick-switch menu for saved TVs and TV Manager"))
         .accessibilityIdentifier("shell.tvPill")
     }
 
@@ -129,9 +150,10 @@ struct ShellHeaderBar: View {
                 }
             }
             .remoteHitTarget()
+            .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .remoteGlass(powerGlassToken)
+        .buttonStyle(RemoteGlassButtonStyle(token: powerGlassToken, shape: Circle(), isEnabled: !store.isWakingTV))
+        .contentShape(Circle())
         .disabled(store.isWakingTV)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityHint(Text(verbatim: hint))
@@ -146,9 +168,10 @@ struct ShellHeaderBar: View {
                 .font(RemoteiOSTypography.headline)
                 .foregroundStyle(theme.colors.primaryText)
                 .remoteHitTarget()
+                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .remoteGlass(.glassControl)
+        .buttonStyle(RemoteGlassButtonStyle(token: .glassControl, shape: Circle()))
+        .contentShape(Circle())
         .accessibilityLabel(Text("Settings"))
         .accessibilityHint(Text("Opens Settings"))
         .accessibilityIdentifier("shell.settingsButton")

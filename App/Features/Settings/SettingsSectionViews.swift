@@ -40,9 +40,11 @@ enum SettingsMetrics {
 
 // MARK: - Shared building blocks
 
-/// Static semantic card used by every Settings section. Never uses glass.
+/// Restrained grouped surface used by every Settings section. Never uses glass.
 struct SettingsSectionCard<Content: View>: View {
     @Environment(\.isCompactHeight) private var isCompactHeight
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -50,11 +52,27 @@ struct SettingsSectionCard<Content: View>: View {
     }
 
     var body: some View {
+        let colors = RemoteiOSSemanticColors(
+            colorScheme: colorScheme,
+            contrast: colorSchemeContrast
+        )
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let fill = colorScheme == .dark
+            ? colors.elevatedFill.opacity(0.45)
+            : Color.black.opacity(0.035)
+        let border = colorSchemeContrast == .increased
+            ? colors.separator
+            : colors.separator.opacity(colorScheme == .dark ? 0.55 : 0.45)
+
         VStack(alignment: .leading, spacing: 0) {
             content
         }
+        .padding(SettingsMetrics.cardPadding(isCompactHeight: isCompactHeight))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .remoteCardSurface(padding: SettingsMetrics.cardPadding(isCompactHeight: isCompactHeight))
+        .background(fill, in: shape)
+        .overlay {
+            shape.stroke(border, lineWidth: colorSchemeContrast == .increased ? 1.5 : 0.5)
+        }
     }
 }
 

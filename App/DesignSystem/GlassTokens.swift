@@ -188,6 +188,9 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.isEnabled) private var envIsEnabled
 
+    @State private var isFlashing = false
+    @State private var flashResetTask: Task<Void, Never>?
+
     var body: some View {
         let theme = RemoteiOSTheme(
             colorScheme: colorScheme,
@@ -196,56 +199,42 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
         )
         let isDark = colorScheme == .dark
         let isPressed = configuration.isPressed && isEnabled && envIsEnabled
+        let isHighlighted = isPressed || isFlashing
         let resolvedColor = paintSpillColor ?? theme.accentGradientColor(for: token)
-        let pressAnimation: Animation? = reduceMotion ? nil : RemoteMotion.quick
+        let fadeOutAnimation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.24)
 
         configuration.label
             .remoteGlass(token, in: shape)
             .overlay {
-                // Strictly clipped press highlight so overlapping shapes (such
-                // as D-Pad arc segments) never illuminate sibling buttons.
+                // Strictly clipped press gradient so even quick normal taps
+                // reveal a crisp highlight without bleeding into sibling buttons.
                 if let baseColor = resolvedColor, !reduceTransparency {
                     shape
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    baseColor.opacity(isDark ? 0.42 : 0.30),
-                                    baseColor.opacity(isDark ? 0.22 : 0.14),
-                                    baseColor.opacity(isDark ? 0.36 : 0.24)
+                                    baseColor.opacity(isDark ? 0.50 : 0.36),
+                                    baseColor.opacity(isDark ? 0.26 : 0.16),
+                                    baseColor.opacity(isDark ? 0.44 : 0.28)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
-                        .opacity(isPressed ? 1.0 : 0.0)
+                        .opacity(isHighlighted ? 1.0 : 0.0)
+                        .animation(isPressed ? .none : fadeOutAnimation, value: isHighlighted)
                         .allowsHitTesting(false)
                 }
             }
             .background {
                 if allowsPaintSpill, let baseColor = resolvedColor, !reduceTransparency {
-                    GeometryReader { proxy in
-                        let maxDimension = max(proxy.size.width, proxy.size.height)
-                        let blotDiameter = max(maxDimension * paintSpillScale, 48)
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        baseColor.opacity(isDark ? 0.72 : 0.52),
-                                        baseColor.opacity(isDark ? 0.32 : 0.22),
-                                        baseColor.opacity(0.0)
-                                    ],
-                                    center: .center,
-                                    startRadius: 0,
-                                    endRadius: blotDiameter / 2
-                                )
-                            )
-                            .frame(width: blotDiameter, height: blotDiameter)
-                            .blur(radius: 10)
-                            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-                            .opacity(isPressed ? 1.0 : 0.0)
-                            .scaleEffect(isPressed ? 1.0 : (reduceMotion ? 1.0 : 0.72))
-                            .allowsHitTesting(false)
-                    }
+                    shape
+                        .fill(baseColor.opacity(isDark ? 0.55 : 0.38))
+                        .scaleEffect(isHighlighted ? paintSpillScale : (reduceMotion ? 1.0 : 0.90))
+                        .blur(radius: 10)
+                        .opacity(isHighlighted ? 1.0 : 0.0)
+                        .animation(isPressed ? .none : fadeOutAnimation, value: isHighlighted)
+                        .allowsHitTesting(false)
                 }
             }
             .overlay {
@@ -254,13 +243,14 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
                         .stroke(
                             baseColor.opacity(
                                 reduceTransparency
-                                    ? (isPressed ? 1.0 : 0.0)
-                                    : (isPressed ? (isDark ? 0.90 : 0.70) : 0.0)
+                                    ? (isHighlighted ? 1.0 : 0.0)
+                                    : (isHighlighted ? (isDark ? 0.92 : 0.72) : 0.0)
                             ),
                             lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
                         )
+                        .animation(isPressed ? .none : fadeOutAnimation, value: isHighlighted)
                         .allowsHitTesting(false)
-                } else if isPressed && reduceTransparency {
+                } else if isHighlighted && reduceTransparency {
                     shape
                         .stroke(
                             theme.glassBorderColor(token),
@@ -269,10 +259,26 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
                         .allowsHitTesting(false)
                 }
             }
-            .opacity(reduceTransparency && isPressed ? 0.85 : 1.0)
+            .opacity(reduceTransparency && isHighlighted ? 0.85 : 1.0)
             .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
-            .zIndex(isPressed ? 1 : 0)
-            .animation(pressAnimation, value: isPressed)
+            .zIndex(isHighlighted ? 1 : 0)
+            .animation(reduceMotion ? nil : RemoteMotion.quick, value: isPressed)
+            .onChange(of: isPressed) { _, nowPressed in
+                flashResetTask?.cancel()
+                if nowPressed {
+                    isFlashing = true
+                } else {
+                    flashResetTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(90))
+                        if !Task.isCancelled {
+                            isFlashing = false
+                        }
+                    }
+                }
+            }
+            .onDisappear {
+                flashResetTask?.cancel()
+            }
     }
 }
 
