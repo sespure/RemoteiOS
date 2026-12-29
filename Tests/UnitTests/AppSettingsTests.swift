@@ -19,7 +19,11 @@ struct AppSettingsTests {
         #expect(settings.prefersTLSByDefault)
         #expect(settings.wolRetries == 3)
         #expect(settings.showScreenOffButton)
+        #expect(settings.pinnedAppTileCount == 4)
+        #expect(settings.pinnedAppIDs.isEmpty)
 
+        #expect(AppSettings.allowedPinnedAppTileCounts == [4, 6])
+        #expect(AppSettings.defaultPinnedAppTileCount == 4)
         #expect(AppSettings.sensitivityRange == 0.5...2.0)
         #expect(AppSettings.defaultTouchpadSensitivity == 1.0)
         #expect(AppSettings.minWoLRetries == 2)
@@ -46,6 +50,16 @@ struct AppSettingsTests {
         #expect(AppSettings(wolRetries: 3).wolRetries == 3)
         #expect(AppSettings(wolRetries: 4).wolRetries == 3)
         #expect(AppSettings(wolRetries: 99).wolRetries == 3)
+
+        #expect(AppSettings(pinnedAppTileCount: 4).pinnedAppTileCount == 4)
+        #expect(AppSettings(pinnedAppTileCount: 6).pinnedAppTileCount == 6)
+        #expect(AppSettings(pinnedAppTileCount: 0).pinnedAppTileCount == 4)
+        #expect(AppSettings(pinnedAppTileCount: 5).pinnedAppTileCount == 4)
+        #expect(AppSettings(pinnedAppTileCount: 8).pinnedAppTileCount == 4)
+        #expect(
+            AppSettings(pinnedAppIDs: [" netflix ", "youtube", "netflix", "", "   ", "disney"]).pinnedAppIDs
+                == ["netflix", "youtube", "disney"]
+        )
     }
 
     @Test func normalizedEnforcesRangesAndPreservesValidFields() {
@@ -123,11 +137,16 @@ struct AppSettingsTests {
             invertTouchpadScroll: true,
             prefersTLSByDefault: false,
             wolRetries: 2,
-            showScreenOffButton: false
+            showScreenOffButton: false,
+            pinnedAppTileCount: 6,
+            pinnedAppIDs: ["netflix", "youtube"]
         )
         let encoded = try JSONEncoder().encode(valid)
         let roundTripped = try JSONDecoder().decode(AppSettings.self, from: encoded)
         #expect(roundTripped == valid)
+
+        #expect(partial.pinnedAppTileCount == 4)
+        #expect(partial.pinnedAppIDs.isEmpty)
     }
 
     @Test func appearanceCasesAndColorSchemes() {
@@ -168,6 +187,8 @@ struct AppSettingsStoreTests {
         first.prefersTLSByDefault = false
         first.wolRetries = 2
         first.showScreenOffButton = false
+        first.pinnedAppTileCount = 6
+        first.pinnedAppIDs = ["netflix", "youtube"]
 
         let reloaded = AppSettingsStore(dataStore: dataStore, storageKey: key)
         #expect(reloaded.settings.appearance == .dark)
@@ -178,7 +199,39 @@ struct AppSettingsStoreTests {
         #expect(!reloaded.settings.prefersTLSByDefault)
         #expect(reloaded.settings.wolRetries == 2)
         #expect(!reloaded.settings.showScreenOffButton)
+        #expect(reloaded.settings.pinnedAppTileCount == 6)
+        #expect(reloaded.settings.pinnedAppIDs == ["netflix", "youtube"])
         #expect(reloaded.settings == first.settings)
+    }
+
+    @Test func toggleAndSetPinnedAppsRespectTileCountCap() {
+        let dataStore = InMemoryKeyValueDataStore()
+        let store = AppSettingsStore(dataStore: dataStore, storageKey: "test.settings.pins")
+
+        store.togglePinnedApp("app1")
+        store.togglePinnedApp("app2")
+        store.togglePinnedApp("app3")
+        store.togglePinnedApp("app4")
+        #expect(store.pinnedAppIDs == ["app1", "app2", "app3", "app4"])
+        #expect(store.isAppPinned("app2"))
+
+        // Capped at 4 tiles
+        store.togglePinnedApp("app5")
+        #expect(store.pinnedAppIDs == ["app1", "app2", "app3", "app4"])
+
+        // Switching to 6 allows adding more
+        store.pinnedAppTileCount = 6
+        store.togglePinnedApp("app5")
+        #expect(store.pinnedAppIDs == ["app1", "app2", "app3", "app4", "app5"])
+
+        // Toggling an existing pin removes it
+        store.togglePinnedApp("app2")
+        #expect(!store.isAppPinned("app2"))
+        #expect(store.pinnedAppIDs == ["app1", "app3", "app4", "app5"])
+
+        // setPinnedApps normalizes duplicates and blanks
+        store.setPinnedApps(["  a  ", "", "b", "a"])
+        #expect(store.pinnedAppIDs == ["a", "b"])
     }
 
     @Test func storeNormalizesValuesOnMutationAndOnLoad() throws {

@@ -35,6 +35,7 @@ struct SettingsSheet: View {
                         SettingsHapticsSection()
                         SettingsTouchpadSection()
                         SettingsConnectionSection()
+                        SettingsPinnedAppsSection()
                         SettingsRemoteSection()
                         SettingsAboutSection()
                         SettingsResetSection()
@@ -44,6 +45,7 @@ struct SettingsSheet: View {
                     .padding(.top, SettingsMetrics.sheetTopPadding(isCompactHeight: isCompactHeight))
                     .padding(.bottom, SettingsMetrics.sheetBottomPadding(isCompactHeight: isCompactHeight))
                 }
+                .scrollContentBackground(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
                 .accessibilityIdentifier("settingsContent")
             }
@@ -156,7 +158,9 @@ struct SettingsSheet: View {
             invertTouchpadScroll: true,
             prefersTLSByDefault: false,
             wolRetries: 2,
-            showScreenOffButton: false
+            showScreenOffButton: false,
+            pinnedAppTileCount: 6,
+            pinnedAppIDs: ["netflix", "youtube.leanback.v4"]
         )
     )
     return SettingsSheet()

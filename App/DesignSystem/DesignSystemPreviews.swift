@@ -89,7 +89,7 @@ private struct BackdropGalleryView: View {
                 Text("Backdrop Gallery")
                     .font(RemoteiOSTypography.display)
                     .foregroundStyle(theme.colors.primaryText)
-                Text("Multi-stop vertical gradients with a subtle accent glow for each accent choice.")
+                Text("Pure solid black in dark mode and pure solid white in light mode, with no gradients or accent tint.")
                     .font(RemoteiOSTypography.footnote)
                     .foregroundStyle(theme.colors.secondaryText)
             }
@@ -178,14 +178,17 @@ private struct GlassTokenRow: View {
     let foregroundColor: Color
 
     var body: some View {
-        Text(label)
-            .font(RemoteiOSTypography.headline)
-            .foregroundStyle(foregroundColor)
-            .padding(.horizontal, RemoteiOSSpacing.lg)
-            .padding(.vertical, RemoteiOSSpacing.md)
-            .frame(maxWidth: .infinity)
-            .remoteHitTarget()
-            .remoteGlass(token)
+        Button {
+        } label: {
+            Text(label)
+                .font(RemoteiOSTypography.headline)
+                .foregroundStyle(foregroundColor)
+                .padding(.horizontal, RemoteiOSSpacing.lg)
+                .padding(.vertical, RemoteiOSSpacing.md)
+                .frame(maxWidth: .infinity)
+                .remoteHitTarget()
+        }
+        .buttonStyle(RemoteGlassButtonStyle(token: token))
     }
 
     private var label: String {
@@ -220,8 +223,8 @@ private struct GlassTokenSection: View {
             PreviewSectionTitle(title: "Glass Tokens")
             Text(
                 verbatim: reduceTransparency
-                    ? "Reduce Transparency: opaque fallback active"
-                    : "Liquid Glass active"
+                    ? "Reduce Transparency: opaque fallback active (press to inspect border feedback)"
+                    : "Liquid Glass active (press accented tokens to inspect same-color gradient)"
             )
             .font(RemoteiOSTypography.footnote)
             .foregroundStyle(theme.colors.secondaryText)

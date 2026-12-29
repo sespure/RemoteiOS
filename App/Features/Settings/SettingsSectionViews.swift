@@ -715,6 +715,112 @@ struct SettingsConnectionSection: View {
     }
 }
 
+// MARK: - Pinned Apps
+
+struct SettingsPinnedAppsSection: View {
+    @Environment(AppSettingsStore.self) private var appSettings
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accentChoice) private var accentChoice
+    @Environment(\.isCompactHeight) private var isCompactHeight
+
+    @State private var isShowingPicker = false
+
+    private var tileCountBinding: Binding<Int> {
+        Binding(
+            get: { appSettings.pinnedAppTileCount },
+            set: { newValue in
+                appSettings.pinnedAppTileCount = newValue
+            }
+        )
+    }
+
+    var body: some View {
+        let theme = RemoteiOSTheme(
+            colorScheme: colorScheme,
+            contrast: colorSchemeContrast,
+            accent: accentChoice
+        )
+        VStack(
+            alignment: .leading,
+            spacing: SettingsMetrics.sectionHeaderSpacing(isCompactHeight: isCompactHeight)
+        ) {
+            ShellSectionHeader(title: "Pinned Apps")
+            SettingsSectionCard {
+                VStack(
+                    alignment: .leading,
+                    spacing: SettingsMetrics.controlSpacing(isCompactHeight: isCompactHeight)
+                ) {
+                    Text("Tile Count")
+                        .font(RemoteiOSTypography.body)
+                        .foregroundStyle(theme.colors.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    SettingsSegmentedChoice(
+                        title: "Pinned app tile count",
+                        options: AppSettings.allowedPinnedAppTileCounts.map { count in
+                            SettingsChoice(
+                                value: count,
+                                title: count == 6 ? "6 tiles" : "4 tiles",
+                                identifier: "settings.pinnedApps.tileCount.\(count)"
+                            )
+                        },
+                        selection: tileCountBinding,
+                        pickerIdentifier: "settings.pinnedApps.tileCountPicker",
+                        accessibilityLabel: "Pinned app tile count",
+                        accessibilityHint: "Choose 4 or 6 pinned app tiles for the Remote screen"
+                    )
+                    Text("Shows a 2×2 or 2×3 quick-launch grid at the top of the Remote screen.")
+                        .font(RemoteiOSTypography.footnote)
+                        .foregroundStyle(theme.colors.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, SettingsMetrics.rowVerticalPadding(isCompactHeight: isCompactHeight))
+                .remoteSensoryFeedback(.selection, trigger: appSettings.pinnedAppTileCount)
+
+                SettingsSeparator()
+
+                Button {
+                    isShowingPicker = true
+                } label: {
+                    HStack(spacing: RemoteiOSSpacing.sm) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Manage Pinned Apps")
+                                .font(RemoteiOSTypography.body)
+                                .foregroundStyle(theme.colors.primaryText)
+                            Text("\(appSettings.pinnedAppIDs.count) of \(appSettings.pinnedAppTileCount) pinned")
+                                .font(RemoteiOSTypography.footnote)
+                                .foregroundStyle(theme.colors.secondaryText)
+                        }
+                        Spacer(minLength: RemoteiOSSpacing.sm)
+                        Image(systemName: "chevron.right")
+                            .font(RemoteiOSTypography.footnote.weight(.semibold))
+                            .foregroundStyle(theme.colors.tertiaryText)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(
+                        maxWidth: .infinity,
+                        minHeight: RemoteiOSLayout.minimumHitTarget,
+                        alignment: .leading
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, SettingsMetrics.rowVerticalPadding(isCompactHeight: isCompactHeight))
+                .accessibilityIdentifier("settings.pinnedApps.manageButton")
+                .accessibilityLabel(Text("Manage Pinned Apps"))
+                .accessibilityValue(
+                    Text("\(appSettings.pinnedAppIDs.count) of \(appSettings.pinnedAppTileCount) pinned")
+                )
+                .accessibilityHint(Text("Opens the Pinned Apps picker"))
+            }
+        }
+        .sheet(isPresented: $isShowingPicker) {
+            PinnedAppsPickerSheet()
+        }
+    }
+}
+
 // MARK: - Remote
 
 struct SettingsRemoteSection: View {
@@ -739,11 +845,11 @@ struct SettingsRemoteSection: View {
             SettingsSectionCard {
                 SettingsToggleRow(
                     title: "Show Screen Off Button",
-                    subtitle: "Shows Screen Off and Screen On in the Remote controls.",
+                    subtitle: "Shows Screen Off and Screen On between the channel buttons.",
                     isOn: screenOffBinding,
                     identifier: "settings.screenOffToggle",
                     accessibilityLabel: "Show Screen Off Button",
-                    accessibilityHint: "Shows Screen Off and Screen On in the Remote controls"
+                    accessibilityHint: "Shows Screen Off and Screen On between the channel buttons"
                 )
             }
         }

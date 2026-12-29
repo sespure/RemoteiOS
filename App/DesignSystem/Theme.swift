@@ -40,20 +40,20 @@ struct RemoteiOSSemanticColors: Sendable, Equatable {
 
     var cardFill: Color {
         if isDark {
-            return Color(hex: isIncreased ? 0x0F1218 : 0x181C24)
+            return Color(hex: isIncreased ? 0x0F1115 : 0x16181D)
         }
-        return Color(hex: 0xFFFFFF)
+        return Color(hex: isIncreased ? 0xFFFFFF : 0xF4F5F8)
     }
 
     var elevatedFill: Color {
         if isDark {
-            return Color(hex: isIncreased ? 0x1C212B : 0x232833)
+            return Color(hex: isIncreased ? 0x1B1F27 : 0x22252D)
         }
-        return Color(hex: isIncreased ? 0xE4E9F1 : 0xF0F3F8)
+        return Color(hex: isIncreased ? 0xE2E6EC : 0xE7EAEF)
     }
 
     var separator: Color {
-        let opacity: Double = isIncreased ? 0.42 : (isDark ? 0.14 : 0.12)
+        let opacity: Double = isIncreased ? (isDark ? 0.48 : 0.45) : (isDark ? 0.18 : 0.14)
         return Color(hex: isDark ? 0xFFFFFF : 0x000000, opacity: opacity)
     }
 
@@ -120,15 +120,30 @@ struct RemoteiOSTheme: Sendable, Equatable {
     var cardBorderColor: Color {
         let opacity: Double
         if isIncreasedContrast {
-            opacity = isDark ? 0.55 : 0.48
+            opacity = isDark ? 0.60 : 0.55
         } else {
-            opacity = isDark ? 0.14 : 0.10
+            opacity = isDark ? 0.16 : 0.12
         }
         return Color(hex: isDark ? 0xFFFFFF : 0x000000, opacity: opacity)
     }
 
     var backdropStyle: RemoteiOSBackdropStyle {
         RemoteiOSBackdropStyle(colorScheme: colorScheme, accent: accent)
+    }
+
+    /// Base accent color for press-state gradients on accented glass tokens.
+    /// Returns `nil` for neutral and clear overlay tokens.
+    func accentGradientColor(for token: GlassToken) -> Color? {
+        switch token {
+        case .glassPrimary:
+            return accentColor
+        case .glassTintedDestructive:
+            return colors.error
+        case .glassTintedStandby:
+            return colors.standby
+        case .glassControl, .glassClearOverlay:
+            return nil
+        }
     }
 
     /// Maps each named glass token to its Liquid Glass material.
@@ -214,61 +229,30 @@ struct RemoteiOSTheme: Sendable, Equatable {
     }
 }
 
-/// Plain data describing the backdrop gradient and glow for a theme.
+/// Plain data describing the pure solid single-color backdrop for a theme.
 struct RemoteiOSBackdropStyle: Equatable, Sendable {
-    let gradientStopColors: [Color]
-    let glowColor: Color
+    let backgroundColor: Color
 
-    init(gradientStopColors: [Color], glowColor: Color) {
-        self.gradientStopColors = gradientStopColors
-        self.glowColor = glowColor
+    init(backgroundColor: Color) {
+        self.backgroundColor = backgroundColor
     }
 
-    init(colorScheme: ColorScheme, accent: AccentChoice) {
-        if colorScheme == .dark {
-            gradientStopColors = [
-                Color(hex: 0x141925),
-                Color(hex: 0x0D1017),
-                Color(hex: 0x07090D)
-            ]
-            glowColor = accent.color(for: .dark).opacity(0.16)
-        } else {
-            gradientStopColors = [
-                Color(hex: 0xF4F7FC),
-                Color(hex: 0xEBF0F7),
-                Color(hex: 0xE1E7F1)
-            ]
-            glowColor = accent.color(for: .light).opacity(0.10)
-        }
+    init(colorScheme: ColorScheme, accent: AccentChoice = .neutral) {
+        _ = accent
+        self.backgroundColor = colorScheme == .dark ? .black : .white
     }
 }
 
-/// Full-bleed backdrop canvas: a subtle multi-stop vertical gradient with a
-/// faint accent radial glow. Reads `colorScheme` and `accentChoice` from the
-/// environment; callers apply `.ignoresSafeArea()`. Contains no glass.
+/// Full-bleed pure solid backdrop canvas: `#000000` black in dark mode and
+/// `#FFFFFF` white in light mode. Reads `colorScheme` from the environment;
+/// callers apply `.ignoresSafeArea()`. Contains no gradients, glow, or glass.
 struct RemoteiOSBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accentChoice) private var accentChoice
 
     var body: some View {
-        let style = RemoteiOSBackdropStyle(colorScheme: colorScheme, accent: accentChoice)
-        ZStack {
-            LinearGradient(
-                colors: style.gradientStopColors,
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            RadialGradient(
-                colors: [
-                    style.glowColor,
-                    style.glowColor.opacity(0)
-                ],
-                center: UnitPoint(x: 0.5, y: 0.18),
-                startRadius: 0,
-                endRadius: 420
-            )
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityHidden(true)
+        let style = RemoteiOSBackdropStyle(colorScheme: colorScheme)
+        style.backgroundColor
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
     }
 }

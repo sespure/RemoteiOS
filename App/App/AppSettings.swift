@@ -40,6 +40,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     static let minWoLRetries = 2
     static let maxWoLRetries = 3
     static let wolRetryRange: ClosedRange<Int> = minWoLRetries...maxWoLRetries
+    static let allowedPinnedAppTileCounts: [Int] = [4, 6]
+    static let defaultPinnedAppTileCount = 4
 
     var appearance: AppAppearance
     var accent: AccentChoice
@@ -49,6 +51,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var prefersTLSByDefault: Bool
     var wolRetries: Int
     var showScreenOffButton: Bool
+    var pinnedAppTileCount: Int
+    var pinnedAppIDs: [String]
 
     init(
         appearance: AppAppearance = .system,
@@ -58,7 +62,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         invertTouchpadScroll: Bool = false,
         prefersTLSByDefault: Bool = true,
         wolRetries: Int = UnicastWoLClient.defaultRetries,
-        showScreenOffButton: Bool = true
+        showScreenOffButton: Bool = true,
+        pinnedAppTileCount: Int = AppSettings.defaultPinnedAppTileCount,
+        pinnedAppIDs: [String] = []
     ) {
         self.appearance = appearance
         self.accent = accent
@@ -68,6 +74,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.prefersTLSByDefault = prefersTLSByDefault
         self.wolRetries = Self.clampWoLRetries(wolRetries)
         self.showScreenOffButton = showScreenOffButton
+        self.pinnedAppTileCount = Self.normalizePinnedAppTileCount(pinnedAppTileCount)
+        self.pinnedAppIDs = Self.normalizePinnedAppIDs(pinnedAppIDs)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -79,6 +87,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         case prefersTLSByDefault
         case wolRetries
         case showScreenOffButton
+        case pinnedAppTileCount
+        case pinnedAppIDs
     }
 
     /// Tolerant decoder so missing keys fall back to defaults across app updates.
@@ -94,7 +104,10 @@ struct AppSettings: Codable, Equatable, Sendable {
             prefersTLSByDefault: try container.decodeIfPresent(Bool.self, forKey: .prefersTLSByDefault) ?? true,
             wolRetries: try container.decodeIfPresent(Int.self, forKey: .wolRetries)
                 ?? UnicastWoLClient.defaultRetries,
-            showScreenOffButton: try container.decodeIfPresent(Bool.self, forKey: .showScreenOffButton) ?? true
+            showScreenOffButton: try container.decodeIfPresent(Bool.self, forKey: .showScreenOffButton) ?? true,
+            pinnedAppTileCount: try container.decodeIfPresent(Int.self, forKey: .pinnedAppTileCount)
+                ?? Self.defaultPinnedAppTileCount,
+            pinnedAppIDs: try container.decodeIfPresent([String].self, forKey: .pinnedAppIDs) ?? []
         )
     }
 
@@ -107,7 +120,9 @@ struct AppSettings: Codable, Equatable, Sendable {
             invertTouchpadScroll: invertTouchpadScroll,
             prefersTLSByDefault: prefersTLSByDefault,
             wolRetries: wolRetries,
-            showScreenOffButton: showScreenOffButton
+            showScreenOffButton: showScreenOffButton,
+            pinnedAppTileCount: pinnedAppTileCount,
+            pinnedAppIDs: pinnedAppIDs
         )
     }
 
@@ -118,6 +133,21 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     private static func clampWoLRetries(_ value: Int) -> Int {
         min(max(value, minWoLRetries), maxWoLRetries)
+    }
+
+    static func normalizePinnedAppTileCount(_ value: Int) -> Int {
+        value == 6 ? 6 : defaultPinnedAppTileCount
+    }
+
+    static func normalizePinnedAppIDs(_ ids: [String]) -> [String] {
+        var seen: Set<String> = []
+        var result: [String] = []
+        for rawID in ids {
+            let trimmed = rawID.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed).inserted else { continue }
+            result.append(trimmed)
+        }
+        return result
     }
 }
 
@@ -214,6 +244,40 @@ final class AppSettingsStore {
     var showScreenOffButton: Bool {
         get { settings.showScreenOffButton }
         set { update { $0.showScreenOffButton = newValue } }
+    }
+
+    var pinnedAppTileCount: Int {
+        get { settings.pinnedAppTileCount }
+        set { update { $0.pinnedAppTileCount = newValue } }
+    }
+
+    var pinnedAppIDs: [String] {
+        get { settings.pinnedAppIDs }
+        set { update { $0.pinnedAppIDs = newValue } }
+    }
+
+    func isAppPinned(_ appID: String) -> Bool {
+        let trimmed = appID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return settings.pinnedAppIDs.contains(trimmed)
+    }
+
+    func togglePinnedApp(_ appID: String) {
+        let trimmed = appID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        update { copy in
+            if let existingIndex = copy.pinnedAppIDs.firstIndex(of: trimmed) {
+                copy.pinnedAppIDs.remove(at: existingIndex)
+            } else if copy.pinnedAppIDs.count < copy.pinnedAppTileCount {
+                copy.pinnedAppIDs.append(trimmed)
+            }
+        }
+    }
+
+    func setPinnedApps(_ appIDs: [String]) {
+        update { copy in
+            copy.pinnedAppIDs = appIDs
+        }
     }
 
     func resetToDefaults() {
