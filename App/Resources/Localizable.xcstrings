@@ -213,6 +213,9 @@
         }
       }
     },
+    "Activate to control the pointer directly" : {
+
+    },
     "Activate to control the pointer directly, or use the accessible controls below" : {
       "extractionState" : "manual",
       "localizations" : {

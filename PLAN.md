@@ -53,6 +53,8 @@ flowchart LR
   - `M1.4` Implement `IPAddressValidator` (strict RFC1918 + link-local IPv4 validation).
   - `M1.5` Implement `ReconnectPolicy` (exponential backoff with full jitter, `0.5s`→`15s`) and `actor WebOSClient` core state machine (keepalive, `6s` command timeout, `60s` pairing timeout, re-subscribable URIs).
   - `M1.6` Write comprehensive unit tests in `Packages/WebOSClient/Tests/WebOSClientTests` covering handshake, correlation, timeouts, errors, validation, subscriptions, and jittered backoff.
+  - `M1.7` Fix live volume state synchronization: ensure initial `ssap://audio/getVolume` fetch and persistent subscription immediately populate `tvState.volume` on launch/connect (instead of defaulting to `0` until changed in-app) and reflect external remote changes.
+  - `M1.8` Fix & complete picture/power SSAP commands: verify `turnOffScreen`/`turnOnScreen` actually turn off/on the TV panel, wire TV brightness slider writes to `ssap://com.webos.service.settings/setSystemSettings` (`category: picture`, `settings.brightness`), and add best-effort picture mode preset switching (e.g., Standard, Cinema Mode, etc.).
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Flaky timing tests* → Inject deterministic clock/sleeper seam; zero real `Task.sleep` waits in tests.
@@ -87,6 +89,7 @@ flowchart LR
   - `M3.2` Implement `actor PointerInputClient` with 30–60 Hz `move` delta coalescing.
   - `M3.3` Enforce flush-before-`click`/`button` ordering and automatic socket re-fetch on SSAP reconnect.
   - `M3.4` Write unit tests verifying message formatting, coalescing rate/accumulation, ordering guarantees, and reconnect teardown.
+  - `M3.5` Fix `Info` button (`i` in circle — 5th button in the Remote navigation row): verify pointer button name mapping and dispatch over `PointerInputClient` (with SSAP fallback if required on webOS 25).
 - **Dependencies:** M1, M2.
 - **Risks & Mitigations:**
   - *Dropped or reordered taps during rapid swipe* → Dedicated flush path prior to emitting `click` or `button` events.
@@ -105,6 +108,10 @@ flowchart LR
   - `M4.4` Implement `@Observable @MainActor WebOSStore` bridging `WebOSClient`, `PointerInputClient`, `TVProfileStore`, and app foreground/background lifecycle.
   - `M4.5` Build 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`), `.tabBarMinimizeBehavior` rules, modal sheets, and `NSLocalNetworkUsageDescription` + `NSAllowsLocalNetworking` in `Info.plist`.
   - `M4.6` Set up base English String Catalogs (`.xcstrings`) and verify `#Preview` builds across light/dark and key device sizes.
+  - `M4.7` Fix button press gradient/paint-spill feedback: render the same-color gradient cleanly on regular taps (not only on long-press) and fix buggy rendering/artifacting.
+  - `M4.8` Fix segmented control (`D-Pad | Media | 123`) drag behavior: keep tab text labels stationary while only the Liquid Glass indicator moves when pressed and dragged sideways.
+  - `M4.9` Rework top header controls: change the top-left connected TV button to open a quick-switch dropdown menu first (with a bottom action opening detailed TV Manager settings), and fix the Settings button so it responds to a normal tap instead of requiring a long-press.
+  - `M4.10` Refine Settings sheet layout & surfaces: disable unintended horizontal (left/right) scrolling and replace section block fills with more cohesive, restrained, tasteful surfaces.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Nested `.glassEffect` visual artifacts* → Enforce single `GlassEffectContainer(spacing:)` per cluster and semantic fills on static cards.
@@ -135,6 +142,12 @@ flowchart LR
   - `M5.16` Mute icon & toggle fix (`Remote` + `Touchpad`): set the Mute button icon to **`speaker.slash.fill`** on both the Remote tab (below the Volume slider) and the Touchpad quick-action strip (`Back`, `Home`, `Mute`); fix toggle behavior on both buttons so presses reliably alternate mute/unmute instead of only muting when live `tvState.volume?.isMuted` is missing or stale.
   - `M5.17` Touchpad expansion & Accessible Controls removal: remove the `"Accessible Controls"` header text and all 7 buttons (`TouchpadAccessibilityToolbar`) from the Touchpad tab; expand `TouchpadGestureSurface` so the touchpad fills almost the entire tab area while keeping the `Back / Home / Mute` quick-action strip in its own non-overlapping lane.
   - `M5.18` Apps tab icons & polish verification: load and display actual app icons from `AppInfo.iconURL` in `AppsAppTile` (with LAN/self-signed TLS handling for TV-hosted icons and `app.fill` SF Symbol fallback); add/update unit and UI tests for mute/play-pause toggles, icon loading, and updated layouts, and re-verify on iOS 27.0 Simulator.
+  - `M5.19` Touchpad hint cleanup: remove the `Drag to move • Tap to click • Two-finger drag to scroll` caption text from the Touchpad tab.
+  - `M5.20` Apps tab glass cards & centering: style app cards in the Apps tab with non-nested Liquid Glass surfaces and center both icons and text inside each card.
+  - `M5.21` Remote pinned & active app icons: fix pinned app tiles showing a square placeholder instead of the app icon, and ensure the active app displays its actual logo instead of the default fallback icon (reuse `TVAppIconLoader` / `AppInfo.iconURL`).
+  - `M5.22` Remote pinned-apps cleanup: remove the `Pinned Apps` label and `Edit` button from the Remote tab and move pinned-app configuration into the Settings sheet.
+  - `M5.23` Remote `D-Pad` & `123` geometry fixes: increase `D-Pad` vertical height to eliminate empty space underneath, isolate `D-Pad` segments so pressing highlights only the tapped segment (not the whole `D-Pad` as a single element), and fix overlapping numeric buttons in the `123` keypad.
+  - `M5.24` Remote navigation row & Picture Mode menu: slightly enlarge icons in the 5-button navigation row (`Back`, `Home`, `Inputs`, `Menu`, `Info`), and add a popup/dropdown menu button directly beneath the vertical Brightness slider for switching TV picture presets (Cinema Mode, Standard, etc.).
 - **Dependencies:** M2, M3, M4.
 - **Risks & Mitigations:**
   - *Dynamic Type clipping compact deck* → Cap compact hardware button glyphs while keeping lists/sheets scalable to AX5 and full VoiceOver labels.
@@ -173,9 +186,9 @@ flowchart LR
 - **Tasks:**
   - `M7.1` Verify Developer Mode, device trust, and 7-day Personal Team signing workflow.
   - `M7.2` Verify Local Network permission prompt (app + extension), `wss://` (3001) self-signed TLS handshake, `ws://` (3000) fallback, and TOFU cert pinning/reset.
-  - `M7.3` Verify on-TV pairing prompt, Keychain persistence across restarts, reconnect backoff, and subscription recovery.
-  - `M7.4` Verify touchpad pointer socket latency, coalescing feel, scroll direction, flush-before-click, and UIKit/SwiftUI haptics.
-  - `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior) and TV-model quirks for `turnOffScreen`/`turnOnScreen`.
+  - `M7.3` Verify on-TV pairing prompt, Keychain persistence across restarts, reconnect backoff, subscription recovery, and live volume sync when changed from an external remote (`M1.7`).
+  - `M7.4` Verify touchpad pointer socket latency, coalescing feel, scroll direction, flush-before-click, `Info` button dispatch (`M3.5`), and UIKit/SwiftUI haptics.
+  - `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior), TV-model quirks for `turnOffScreen`/`turnOnScreen`, live TV brightness control, and picture mode preset switching (`M1.8`, `M5.24`).
   - `M7.6` Run full simulator & device UI/accessibility pass (VoiceOver walkthrough, Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, RTL, compact height, Dynamic Island).
 - **Dependencies:** M6.
 - **Risks & Mitigations:**

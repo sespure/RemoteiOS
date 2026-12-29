@@ -1,7 +1,7 @@
 # RemoteiOS — Progress Tracker
 
 > Live tracking document synchronized 1:1 with [PLAN.md](PLAN.md).
-> Last updated: 2026-12-29 (M5.13–M5.18 polish & UI fixes queued; M5.7–M5.12 verified on iPhone 17e, iOS 27.0 Simulator).
+> Last updated: 2026-12-29 (New QA fixes distributed across M1.7–M1.8, M3.5, M4.7–M4.10, M5.19–M5.24, and M7.3–M7.5; M5.13–M5.18 implemented & simulator-verified).
 
 ---
 
@@ -22,6 +22,8 @@
 - [x] `M1.4` Implement `IPAddressValidator` (strict RFC1918 + link-local IPv4 validation).
 - [x] `M1.5` Implement `ReconnectPolicy` (exponential backoff with full jitter, `0.5s`→`15s`) and `actor WebOSClient` core state machine (keepalive, `6s` command timeout, `60s` pairing timeout, re-subscribable URIs).
 - [x] `M1.6` Write comprehensive unit tests in `Packages/WebOSClient/Tests/WebOSClientTests` covering handshake, correlation, timeouts, errors, validation, subscriptions, and jittered backoff.
+- [x] `M1.7` Fix live volume state synchronization: ensure initial `ssap://audio/getVolume` fetch and persistent subscription immediately populate `tvState.volume` on launch/connect (instead of showing `0` until changed in-app) and react to changes from another remote.
+- [x] `M1.8` Fix & complete picture/power SSAP commands: fix `Screen Off` (`turnOffScreen`/`turnOnScreen`) so it actually turns off the TV screen, wire the brightness slider to live SSAP `setSystemSettings` (not visual-only), and add picture mode preset switching (Cinema Mode, Standard, etc.).
 
 ### M2 — Transport, TLS, Keychain & Wake-on-LAN
 - [x] `M2.1` Implement `URLSessionWebSocketTransport` (`wss://` 3001 + `ws://` 3000 fallback, ping/pong keepalive).
@@ -43,6 +45,7 @@
 - [x] `M3.2` Implement `actor PointerInputClient` with 30–60 Hz `move` delta coalescing.
 - [x] `M3.3` Enforce flush-before-`click`/`button` ordering and automatic socket re-fetch on SSAP reconnect.
 - [x] `M3.4` Write unit tests verifying message formatting, coalescing rate/accumulation, ordering guarantees, and reconnect teardown.
+- [x] `M3.5` Fix `Info` button (`i` in circle — 5th button in the Remote navigation row): verify pointer button name mapping and dispatch over `PointerInputClient` (with SSAP fallback if needed on webOS 25).
 - **M3 completion notes (2026-12-27):**
   - Verified via `swift test` in `Packages/WebOSClient`: **215 tests in 17 suites passed, 0 failures/warnings** (10 consecutive full-suite runs clean). Clean `swift build --build-tests` produces zero warnings/errors; `xcodebuild build -project RemoteiOS.xcodeproj -scheme RemoteiOS -destination 'generic/platform=iOS Simulator'` succeeds.
   - `M3.1`: `PointerMessage` + `PointerMessageCodec` encode/decode strict LF-only `key:value\n...\n\n` frames in canonical key order (`type`, `dx`, `dy`, `down` for `move`; `type`, `dx`, `dy` for `scroll`; `type`, `name` for `button`; `type` for `click`). Button names are strictly validated (`[A-Z0-9_]{1,64}`) to prevent frame injection; malformed frames and invalid button names throw `WebOSError.malformedMessage`.
@@ -58,6 +61,10 @@
 - [x] `M4.4` Implement `@Observable @MainActor WebOSStore` bridging `WebOSClient`, `PointerInputClient`, `TVProfileStore`, and app foreground/background lifecycle.
 - [x] `M4.5` Build 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`), `.tabBarMinimizeBehavior` rules, modal sheets, and `NSLocalNetworkUsageDescription` + `NSAllowsLocalNetworking` in `Info.plist`.
 - [x] `M4.6` Set up base English String Catalogs (`.xcstrings`) and verify `#Preview` builds across light/dark and key device sizes.
+- [x] `M4.7` Fix button press gradient/paint-spill feedback: trigger the gradient cleanly on normal tap (not only on long-press) and fix buggy rendering.
+- [x] `M4.8` Fix segmented control (`D-Pad | Media | 123`) drag behavior: prevent tab labels from moving along with the glass lens when pressed and dragged sideways.
+- [x] `M4.9` Rework top header controls: make the top-left connected TV button open a quick-switch dropdown menu first (with a bottom action to open detailed TV Manager settings), and fix the Settings button so it responds to a normal tap instead of only long-press.
+- [x] `M4.10` Refine Settings sheet layout & surfaces: disable unintended horizontal (left/right) scrolling and replace section block fills with more cohesive, restrained, tasteful surfaces.
 - **M4 completion notes (2026-12-28):**
   - Verified via `swift test` in `Packages/WebOSClient`: **238 tests in 18 suites passed** (23 new `WebOSStore` tests). `xcodebuild` Debug and Release simulator builds succeed with **0 compiler warnings/errors**. `xcodebuild test` on iPhone 18 Pro (iOS 27.0 Simulator) passed **10 tests**: `ShellPresentationTests` (7), `appLinksWebOSClient` (1), and `RemoteiOSUITests` (2: tabs/header controls; Settings and TV Manager sheets open/dismiss). `App/Resources/Localizable.xcstrings` (87 English keys) passes JSON validation, compiles with `xcstringstool`, and ships as `en.lproj/Localizable.strings` in the app bundle.
   - `M4.1`/`M4.2`: `App/DesignSystem` provides `RemoteiOSSpacing` (4pt grid), `RemoteiOSLayout` (44pt hit target, screen/card/cluster constants), `RemoteiOSShape` (`ConcentricRectangle` with minimum radii so standalone 44pt controls render as circles/capsules and cards keep a rounded silhouette), `RemoteiOSTypography` (monospaced-digit helpers for numeric text), `AccentChoice` (neutral + blue/violet/amber/green), `RemoteiOSSemanticColors`, `RemoteiOSTheme`, `RemoteiOSBackdrop`, named glass tokens (`glassControl`, `glassPrimary`, `glassTintedDestructive`, `glassTintedStandby`, `glassClearOverlay`), `GlassCluster`, `.remoteGlass`, and `.remoteCardSurface`. Tinted glass tokens use partial-alpha tints so refraction stays visible and labels remain legible on both backdrops (verified on simulator in dark/light). Reduce Transparency swaps in opaque semantic fills, a 1pt (2pt Increased Contrast) border, and `.glassEffect(.identity)`; Increased Contrast strengthens text, card borders, and glass borders; `RemoteMotion`/`.remoteAnimation`/`.remoteTransition` honor Reduce Motion with an opacity cross-fade.
@@ -86,6 +93,12 @@
 - [x] `M5.16` Mute icon & toggle fix (`Remote` + `Touchpad`): use `speaker.slash.fill` on both the Remote Mute button (below Volume slider) and Touchpad quick-action strip (`Back`, `Home`, `Mute`); fix mute toggle behavior on both tabs so pressing toggles mute on/off reliably even when live `tvState.volume?.isMuted` is stale or missing.
 - [x] `M5.17` Touchpad expansion & Accessible Controls removal: remove `"Accessible Controls"` header text and all 7 buttons (`TouchpadAccessibilityToolbar`) from the Touchpad tab; expand `TouchpadGestureSurface` to occupy nearly the entire tab area with the `Back / Home / Mute` quick-action strip in its own non-overlapping lane.
 - [x] `M5.18` Apps tab icons & polish verification: real TV app icon loading from `AppInfo.iconURL` (`TVAppIconLoader`, LAN/self-signed TLS aware with `app.fill` fallback), `WebOSStoreTests` (256/256), `M5FlowUITests` updates, and full `xcodebuild test` on iOS 27.0 Simulator passed (`** TEST SUCCEEDED **`).
+- [x] `M5.19` Touchpad hint cleanup: remove the `Drag to move • Tap to click • Two-finger drag to scroll` text from the Touchpad tab.
+- [x] `M5.20` Apps tab glass cards & centering: make app cards in the Apps tab Liquid Glass (non-nested) and center icons and text inside each card.
+- [x] `M5.21` Remote pinned & active app icons: fix pinned app tiles displaying a square placeholder instead of the app icon, and ensure the active app displays its own logo instead of the default icon.
+- [x] `M5.22` Remote pinned-apps cleanup: remove the `Pinned Apps` label and `Edit` button from the Remote tab and move pinned-app configuration to the Settings sheet.
+- [x] `M5.23` Remote `D-Pad` & `123` geometry fixes: give the `D-Pad` more vertical height to remove empty space below it, stop treating `D-Pad` as one unified element (pressing should light up only the individual segment, not the whole `D-Pad`), and fix slightly overlapping digit buttons in `123` mode.
+- [x] `M5.24` Remote navigation row & Picture Mode menu: slightly enlarge icons in the 5-button row (`Back`, `Home`, `Inputs`, `Menu`, `Info`), and add a popup/dropdown menu button below the brightness slider to switch TV picture presets (Cinema Mode, Standard, etc.).
 - **M5.13–M5.18 implementation notes (2026-12-29, uncommitted as requested):**
   - `M5.13`: `DPadArcSegmentShape` defaults to `cornerRadius = 0` with straight radial arrow edges. `CircularDPadView` uses `GlassCluster(spacing: 0)` and disables paint-spill bleed on overlapping arc segments while keeping strictly clipped per-button press gradients; standalone/color-key buttons (`RemoteColorKeyButton`, `OK`, `Play/Pause`) render a `~1.5×` blurred same-color paint-spill blot underneath while pressed (honoring Reduce Transparency / Reduce Motion).
   - `M5.14`: `dpadDiameter` enlarged to `204/236pt` and `sliderWidth` to `48/54pt`; the 5 navigation buttons and 4 color buttons expand full-width across their rows; `Screen Off` uses `.glassControl` when active and `.glassPrimary` only when screen is off.
@@ -120,9 +133,9 @@
 ### M7 — Real-Device Verification, Accessibility & Hardening
 - [ ] `M7.1` Verify Developer Mode, device trust, and 7-day Personal Team signing workflow.
 - [ ] `M7.2` Verify Local Network permission prompt (app + extension), `wss://` (3001) self-signed TLS handshake, `ws://` (3000) fallback, and TOFU cert pinning/reset.
-- [ ] `M7.3` Verify on-TV pairing prompt, Keychain persistence across restarts, reconnect backoff, and subscription recovery.
-- [ ] `M7.4` Verify touchpad pointer socket latency, coalescing feel, scroll direction, flush-before-click, and UIKit/SwiftUI haptics.
-- [ ] `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior) and TV-model quirks for `turnOffScreen`/`turnOnScreen`.
+- [ ] `M7.3` Verify on-TV pairing prompt, Keychain persistence across restarts, reconnect backoff, subscription recovery, and live volume sync from external remotes (`M1.7`).
+- [ ] `M7.4` Verify touchpad pointer socket latency, coalescing feel, scroll direction, flush-before-click, `Info` button dispatch (`M3.5`), and UIKit/SwiftUI haptics.
+- [ ] `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior), TV-model quirks for `turnOffScreen`/`turnOnScreen`, live brightness control, and picture mode preset switching (`M1.8`, `M5.24`).
 - [ ] `M7.6` Run full simulator & device UI/accessibility pass (VoiceOver walkthrough, Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, RTL, compact height, Dynamic Island).
 
 ### M8 — Open-Source Release & Documentation
@@ -180,4 +193,4 @@
 
 ## Next Step
 
-**Next milestone:** Proceed to **Milestone `M6`** (`M6.1`–`M6.6`: Widgets & Control Center Extensions). All `M5` items (`M5.1`–`M5.18`) are complete and verified on iOS 27.0 Simulator (uncommitted pending user instruction).
+**Next milestone:** Complete queued QA fixes distributed across **M1** (`M1.7`–`M1.8`), **M3** (`M3.5`), **M4** (`M4.7`–`M4.10`), and **M5** (`M5.19`–`M5.24`), then proceed to **Milestone `M6`** (`M6.1`–`M6.6`: Widgets & Control Center Extensions) and verify hardware-dependent fixes in **M7** (`M7.3`–`M7.5`).
