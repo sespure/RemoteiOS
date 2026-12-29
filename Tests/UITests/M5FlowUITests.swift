@@ -16,8 +16,38 @@ final class M5FlowUITests: XCTestCase {
 
         XCTAssertTrue(elementExists("remote.mode.dpad", in: app, timeout: 10), "Expected D-pad mode control")
         XCTAssertTrue(elementExists("remote.dpad.ok", in: app, timeout: 10), "Expected D-pad OK button")
-        XCTAssertTrue(elementExists("remote.volumeSlider", in: app, timeout: 10), "Expected volume slider")
-        XCTAssertTrue(elementExists("remote.powerButton", in: app, timeout: 10), "Expected remote power button")
+        XCTAssertTrue(elementExists("remote.dpad.up", in: app, timeout: 10), "Expected D-pad Up button")
+        XCTAssertTrue(elementExists("remote.pinnedAppsGrid", in: app, timeout: 10), "Expected pinned apps grid")
+        XCTAssertTrue(elementExists("remote.brightnessSlider", in: app, timeout: 10), "Expected vertical brightness slider")
+        XCTAssertTrue(elementExists("remote.volumeSlider", in: app, timeout: 10), "Expected vertical volume slider")
+        XCTAssertTrue(elementExists("remote.volume.mute", in: app, timeout: 10), "Expected mute button below volume slider")
+        XCTAssertTrue(elementExists("remote.channel.up", in: app, timeout: 10), "Expected Channel Up button")
+        XCTAssertTrue(elementExists("remote.channel.down", in: app, timeout: 10), "Expected Channel Down button")
+        XCTAssertTrue(elementExists("remote.screenOffButton", in: app, timeout: 10), "Expected Screen Off button between channels")
+
+        // Verify removed legacy Remote chrome/buttons are gone
+        XCTAssertFalse(element(withIdentifier: "remote.tvManagerButton", in: app).exists, "Duplicate TV Manager button should be removed")
+        XCTAssertFalse(element(withIdentifier: "remote.powerButton", in: app).exists, "Bottom Power Off button should be removed")
+        XCTAssertFalse(element(withIdentifier: "remote.disconnectButton", in: app).exists, "Bottom Disconnect button should be removed")
+        XCTAssertFalse(element(withIdentifier: "remote.volume.up", in: app).exists, "1-step Volume Up button should be removed")
+        XCTAssertFalse(element(withIdentifier: "remote.volume.down", in: app).exists, "1-step Volume Down button should be removed")
+        XCTAssertFalse(element(withIdentifier: "remote.statusCard", in: app).exists, "Connected TV summary card should be replaced by pinned apps")
+
+        // Verify brightness slider is left of D-pad and volume slider is right of D-pad
+        let brightnessFrame = element(withIdentifier: "remote.brightnessSlider", in: app).frame
+        let okFrame = element(withIdentifier: "remote.dpad.ok", in: app).frame
+        let volumeFrame = element(withIdentifier: "remote.volumeSlider", in: app).frame
+        let muteFrame = element(withIdentifier: "remote.volume.mute", in: app).frame
+        XCTAssertLessThan(brightnessFrame.midX, okFrame.midX, "Brightness slider should be left of main D-pad controls")
+        XCTAssertGreaterThan(volumeFrame.midX, okFrame.midX, "Volume slider should be right of main D-pad controls")
+        XCTAssertGreaterThanOrEqual(muteFrame.minY, volumeFrame.maxY - 2, "Mute button should sit below the volume slider")
+
+        // Verify Screen Off sits between Channel Down and Channel Up
+        let chDownFrame = ensureVisible("remote.channel.down", in: app).frame
+        let screenOffFrame = element(withIdentifier: "remote.screenOffButton", in: app).frame
+        let chUpFrame = element(withIdentifier: "remote.channel.up", in: app).frame
+        XCTAssertGreaterThan(screenOffFrame.midX, chDownFrame.midX, "Screen Off should be right of Channel Down")
+        XCTAssertLessThan(screenOffFrame.midX, chUpFrame.midX, "Screen Off should be left of Channel Up")
 
         tapElement("remote.mode.media", in: app)
         XCTAssertTrue(elementExists("remote.media.play", in: app, timeout: 10), "Expected media play button")
@@ -53,10 +83,16 @@ final class M5FlowUITests: XCTestCase {
             )
         }
 
+        let surfaceFrame = element(withIdentifier: "touchpad.surface", in: app).frame
         for identifier in ["touchpad.quick.back", "touchpad.quick.home", "touchpad.quick.mute"] {
+            let quickControl = element(withIdentifier: identifier, in: app)
             XCTAssertTrue(
-                elementExists(identifier, in: app, timeout: 10),
+                quickControl.waitForExistence(timeout: 10),
                 "Expected touchpad quick bar control \(identifier)"
+            )
+            XCTAssertFalse(
+                quickControl.frame.intersects(surfaceFrame),
+                "Expected \(identifier) not to overlap the touchpad surface"
             )
         }
 
@@ -83,8 +119,44 @@ final class M5FlowUITests: XCTestCase {
 
         XCTAssertTrue(elementExists("apps.searchField", in: app, timeout: 10), "Expected apps search field")
         XCTAssertTrue(elementExists("apps.refreshButton", in: app, timeout: 10), "Expected apps refresh button")
-        XCTAssertTrue(elementExists("apps.app.netflix", in: app, timeout: 10), "Expected Netflix app row")
-        XCTAssertTrue(elementExists("apps.input.HDMI_1", in: app, timeout: 10), "Expected HDMI 1 input row")
+        XCTAssertTrue(elementExists("apps.app.netflix", in: app, timeout: 10), "Expected Netflix app tile")
+        XCTAssertTrue(elementExists("apps.input.HDMI_1", in: app, timeout: 10), "Expected HDMI 1 input tile")
+
+        // Verify Inputs tiles render in a 2-column grid (sorted connected first, then label:
+        // row 0 = HDMI 1 + Component, row 1 = HDMI 2).
+        let hdmi1 = element(withIdentifier: "apps.input.HDMI_1", in: app)
+        let component = element(withIdentifier: "apps.input.COMP_1", in: app)
+        let hdmi2 = element(withIdentifier: "apps.input.HDMI_2", in: app)
+        if component.waitForExistence(timeout: 5) {
+            XCTAssertLessThan(
+                abs(hdmi1.frame.minY - component.frame.minY),
+                12,
+                "Expected HDMI 1 and Component tiles on the same row"
+            )
+            XCTAssertGreaterThan(
+                component.frame.minX,
+                hdmi1.frame.maxX - 2,
+                "Expected Component tile to the right of HDMI 1"
+            )
+        }
+        if hdmi2.waitForExistence(timeout: 5) {
+            XCTAssertGreaterThan(
+                hdmi2.frame.minY,
+                hdmi1.frame.maxY - 2,
+                "Expected HDMI 2 tile on the second row"
+            )
+        }
+
+        // Verify Apps tiles also render 2 per row (alphabetical: row 0 = Apple TV + Disney+).
+        let appleTV = element(withIdentifier: "apps.app.com.apple.appletv", in: app)
+        let disneyPlus = element(withIdentifier: "apps.app.com.disney.disneyplus-prod", in: app)
+        if appleTV.waitForExistence(timeout: 5), disneyPlus.waitForExistence(timeout: 5) {
+            XCTAssertLessThan(
+                abs(appleTV.frame.minY - disneyPlus.frame.minY),
+                12,
+                "Expected two app tiles on the same row"
+            )
+        }
 
         let searchField = ensureVisible("apps.searchField", in: app)
         XCTAssertTrue(searchField.exists)
@@ -307,6 +379,8 @@ final class M5FlowUITests: XCTestCase {
             "settings.transportPicker",
             "settings.wolRetriesPicker",
             "settings.screenOffToggle",
+            "settings.pinnedApps.tileCountPicker",
+            "settings.pinnedApps.manageButton",
             "settings.licenseText",
             "settings.privacyText"
         ]

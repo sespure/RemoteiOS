@@ -35,7 +35,7 @@ Priority order confirmed by user: **core physical remote functions first; second
   - D-pad (Up, Down, Left, Right), OK, Back, Home, Input, Settings, Info.
   - Volume rocker, Mute toggle, and compact Volume slider/readout.
   - Channel Up/Down rocker.
-  - Media playback (Rewind, Play, Pause, Stop, Fast-Forward).
+  - Media playback (Rewind, Play/Pause toggle, Stop, Fast-Forward).
   - Color buttons (Red, Green, Yellow, Blue) and Numpad (`0–9`).
   - Quick app shortcuts & HDMI inputs.
 - **Secondary v1 / Deferred Extras ("later" after core remote works end-to-end):**
@@ -117,16 +117,17 @@ Because the deployment target is iOS 27.0, the following rules are strictly enfo
 ### 3.1 Appearance, Backdrop & Accents
 
 - **Dark mode is primary** (suited to living-room TV viewing); **light mode is fully supported**.
-- **Backdrop canvas:** Subtle multi-stop vertical gradient tuned per color scheme so Liquid Glass refraction remains legible, following the clean, minimal **Apple TV Remote** dark-room aesthetic (generous breathing room, prominent centered clickpad/directional surface, crisp circular utility buttons, uncluttered layout).
-- **Accent palette:** Neutral monochrome default + 4 optional user-selectable accents (exact hex tokens TBD during M4).
+- **Backdrop canvas:** Solid single-color canvas on every tab and modal sheet — pure **black** in dark mode and pure **white** in light mode (following the system appearance). No backdrop gradients, glow, or accent-tinted background.
+- **Accent palette:** Neutral monochrome default + 4 optional user-selectable accents. Accent colors apply only to selected accent-bearing controls (for example the main remote controls, D-pad clickpad, active sliders/toggles, and primary actions). Accented controls keep their Liquid Glass material and refraction; neutral secondary controls stay monochrome.
+- **Pressed accent paint-spill glow:** Pressing or holding any color-bearing control illuminates **only the pressed button itself** (never sibling buttons in the same cluster) and reveals a soft same-color paint-spill blot beneath it sized to roughly **1.5× the button's size** (scaled conditionally by button placement and role to avoid awkward clipping). Disabled/simplified under Reduce Motion and Reduce Transparency.
 - **Haptics default:** **Full haptics enabled by default** (user toggleable in Settings).
 
 ### 3.2 Glass Tokens & Anti-Misuse Rules
 
 | Token | Usage |
 | --- | --- |
-| `glassControl` | Interactive buttons, rockers, segmented controls, utility chips |
-| `glassPrimary` | Primary confirmation/active action (e.g., OK center button, primary CTA) |
+| `glassControl` | Neutral interactive buttons, rockers, segmented controls, utility chips |
+| `glassPrimary` | Accent-tinted primary controls/actions (e.g., main D-pad controls, OK center button, primary CTA); retains Liquid Glass material |
 | `glassTintedDestructive` | Destructive / Power Off actions |
 | `glassTintedStandby` | Screen Off / Standby / Wake-on-LAN state actions |
 | `glassClearOverlay` | Floating chrome or overlays atop live interactive surfaces (e.g., touchpad hints) |
@@ -140,7 +141,7 @@ Because the deployment target is iOS 27.0, the following rules are strictly enfo
 
 ### 3.3 Color, Typography, Spacing & Geometry
 
-- **Semantic colors:** System semantic foreground/secondary/tertiary/fill colors adjusted for contrast over dark living-room gradients.
+- **Semantic colors:** System semantic foreground/secondary/tertiary/fill colors adjusted for contrast over solid black/white backdrops.
 - **Typography:** Dynamic Type–safe SF Pro text styles, `.monospacedDigit()` for volume levels, channel numbers, IP addresses, and port numbers, and SF Symbols for all hardware/remote glyphs.
 - **Grid & hit targets:** Strict `4pt` spacing grid; minimum interactive target `44×44pt`.
 - **Corners:** `ConcentricRectangle` / `.rect(corners: .concentric)` aligned to device bezel and container radii.
@@ -165,7 +166,7 @@ Because the deployment target is iOS 27.0, the following rules are strictly enfo
   - Explicit concise `accessibilityLabel` and `accessibilityHint` for every icon-only remote button.
   - Volume slider configured as `.adjustable` with increment/decrement actions announcing percentage/dB step.
   - Custom rotor or grouped navigation for rapid D-pad / media / color-key jumping.
-  - Touchpad supports **direct interaction** (`allowsDirectInteraction`) plus an **accessible toolbar fallback** (Move Up/Down/Left/Right, Click, Back, Home) for VoiceOver users.
+  - Touchpad supports **direct interaction** (`allowsDirectInteraction`) on the full canvas, paired with the non-overlapping quick-action strip (`Back`, `Home`, `Mute`). The previous visible "Accessible Controls" heading and 7-button toolbar on the Touchpad tab are removed so the gesture surface fills nearly the entire screen; directional button navigation remains available on the Remote `D-Pad` tab.
 - **Dynamic Type:** Lists, sheets, pairing prompts, and settings scale cleanly up to **AX5**. Compact hardware remote deck icons/labels are capped carefully to preserve physical ergonomics and prevent overlap while keeping VoiceOver labels full-text.
 - **RTL Support:** Standard navigation chrome, lists, headers, and settings mirror naturally in RTL locales. **Spatial hardware clusters remain LTR**: D-pad, Numpad (`1–9`/`0`), Media Playback (`⏮ ⏯ ⏭`), Color Keys (R/G/Y/B), and Touchpad axes.
 
@@ -203,23 +204,28 @@ Because the deployment target is iOS 27.0, the following rules are strictly enfo
 ### 4.3 Screen Specifications
 
 - **Remote:**
-  - Top bar: Active TV pill (status + opens TV Manager), Power / Screen Off button, Settings button.
+  - Shared top bar: Active TV pill (name + status + opens TV Manager), Power / Wake button, Settings button. No duplicate in-tab "Remote" title or duplicate TV Manager button.
+  - Pinned app tiles replace the old TV summary window (TV name/IP/status): a 2-column tile grid showing **4 or 6** pinned apps (2×2 or 2×3, user-selectable). Tiles launch the app; a picker lets the user pin chosen apps. Connection state remains visible in the header pill and status/error cards.
   - Mode selector: `D-Pad | Media | 123`.
-  - `D-Pad` mode: D-pad + OK, Back / Home / Input / Settings / Info cluster.
-  - `Media` mode: Rewind / Play / Pause / Stop / Fast-Forward, Color keys (R/G/Y/B).
-  - `123` mode: Numeric keypad `0–9` + channel/enter helper.
-  - Persistent lower deck: Volume rocker + Mute + compact slider/readout, Channel Up/Down rocker.
+  - `D-Pad` mode: slightly enlarged physical-remote-style circular clickpad — four arrow segments arranged in a ring with **sharp, unrounded edges** (no corner rounding on arrow wedges), small outer margins, and a large central OK button filling the interior circle with a small separation margin. Pressing any main control illuminates **only the pressed button** (not the whole cluster). Below it, the 5 navigation buttons (**Back / Home / Inputs / Menu / Info**) expand to fill the **full width of their row** without large side margins.
+  - `Media` mode: center cluster sized to match the **updated D-Pad** footprint — a large central **Play/Pause toggle** button (separate Pause button removed), **Rewind** and **Fast-Forward** flanking left and right, and **square controls above and below** (exact top-slot command to be confirmed during implementation alongside Stop). Below it, the **Color keys (R/G/Y/B)** expand to fill the **full width of their row**.
+  - `123` mode: Numeric keypad `0–9` + channel/enter helper sized proportionally to match the **updated D-Pad** and flanking Brightness/Volume sliders.
+  - Persistent control deck: slightly enlarged vertical **TV brightness** slider on the left of the main controls and vertical **Volume** slider on the right, with a single **Mute toggle** directly below the volume slider using SF Symbol `speaker.slash.fill` (always toggling mute on/off even when live volume state is missing or stale). No 1-step Volume Up/Down buttons.
+  - Channel row: Channel Up / Channel Down buttons with **Screen Off/On** placed between them (respecting the Settings visibility toggle). When the TV screen is **active**, Screen Off renders as **neutral clear glass** (no color tint); when the screen is **off**, it tints with the app's **active accent color** (not yellow/orange standby color).
+  - No bottom Power Off or Disconnect buttons on the Remote tab; Power/Wake stays in the shared header.
 - **Touchpad:**
-  - Full-height interactive gesture surface with subtle grid/corner ticks, `glassClearOverlay` quick-action strip (Back, Home, Keyboard-future placeholder hidden in v1, Mute), drag-to-move, tap-to-click, two-finger scroll, and accessible toolbar fallback.
+  - Maximized interactive gesture surface occupying **almost the entire tab area** on a solid black/white fill with a Freeform-style dot-grid texture (no separate list/card background), supporting drag-to-move, tap-to-click, and two-finger scroll.
+  - The visible **"Accessible Controls"** text header and all 7 of its buttons (Move Up/Down/Left/Right, Click, Back, Home) are **removed** to reclaim vertical space for the touchpad canvas.
+  - `glassClearOverlay` quick-action strip (**Back**, **Home**, **Mute**) sits in its own non-overlapping lane outside the gesture surface. The Mute button uses SF Symbol **`speaker.slash.fill`** and operates as a reliable **mute/unmute toggle** (same contract as the Remote Mute button). Keyboard-future placeholder hidden in v1.
 - **Apps & Inputs:**
-  - Searchable/grouped scrollable list of installed apps and HDMI inputs with icons/badges and active foreground indicator. Soft scroll edge effects.
+  - Searchable two-column tile grid (2 tiles per row) of installed apps and HDMI inputs with **actual app icons loaded from `AppInfo.iconURL`** (with LAN/self-signed TLS handling for TV-hosted icons and graceful SF Symbol `app.fill` fallback), input badges, and active foreground indicator; Liquid Glass search field; soft scroll edge effects.
 - **TV Manager & Pairing Flow:**
   - List of saved TV profiles (active indicator, static IP, port, TLS mode, WoL MAC badge).
   - Add/Edit form with RFC1918 / link-local IPv4 validation, port selection (`3001` `wss://` default, `3000` `ws://` fallback), optional MAC address for WoL, optional Bonjour scan button, and optional certificate fingerprint reset.
   - Guided pairing step showing live handshake progress and 60s on-TV confirmation countdown.
   - **Diagnostics view (privacy-safe):** Shows connection state, endpoint (`ip:port`), scheme, last error code, latency, reconnect attempt count, and certificate SHA-256 fingerprint. **MUST NEVER print, log, or export `client-key`.**
 - **Settings:**
-  - Appearance (System / Dark / Light, Accent choice), Haptics toggle, Touchpad sensitivity & scroll inversion, Default transport preference (`wss://` vs `ws://`), WoL retry count (2–3), Screen-Off button visibility, About / Open-Source License (AGPL-3.0) / Privacy statement (local-only, zero telemetry).
+  - Appearance (System / Dark / Light, Accent choice), Haptics toggle, Touchpad sensitivity & scroll inversion, Default transport preference (`wss://` vs `ws://`), WoL retry count (2–3), Screen-Off button visibility, pinned app tile count (4 or 6) and pinned app selection, About / Open-Source License (AGPL-3.0) / Privacy statement (local-only, zero telemetry).
 
 ### 4.4 Device, Layout & Localization Notes
 
@@ -318,6 +324,7 @@ RemoteiOS/
 | --- | --- | --- |
 | D-Pad (`UP`/`DOWN`/`LEFT`/`RIGHT`), `ENTER`/`OK`, `BACK`, `HOME`, `MENU`/`SETTINGS`, `INFO`, `CC`, `RED`/`GREEN`/`YELLOW`/`BLUE`, `0–9` | Pointer socket `type:button` | Low-latency hardware-key equivalents |
 | Volume Up/Down, Mute, Set Volume | `ssap://audio/volumeUp`, `volumeDown`, `setMute`, `setVolume` | Subscribe to `getVolume` for live state |
+| TV Brightness (best-effort) | `ssap://com.webos.service.settings/setSystemSettings` (`category: picture`, `settings.brightness`) | Model/firmware dependent on webOS < 26; verify per TV generation |
 | Channel Up/Down, Get Current Channel | `ssap://tv/channelUp`, `channelDown`, `getCurrentChannel` | Live channel state optional per tuner availability |
 | Media Playback | `ssap://media.controls/play`, `pause`, `stop`, `rewind`, `fastForward` | Active foreground media context |
 | Apps & Inputs | `ssap://com.webos.applicationManager/listLaunchPoints`, `launch`, `ssap://tv/getExternalInputList`, `switchInput` | Populate Apps & Inputs tab |
@@ -463,8 +470,11 @@ Because free Personal Teams lack App Groups (`group.*`) and shared Keychain acce
 
 ### UI, Liquid Glass & Accessibility
 - [x] 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`) + in-Remote `D-Pad | Media | 123` selector.
+- [x] Solid black/white backdrop on all tabs and sheets; accent-tinted main controls preserve Liquid Glass and show an accent gradient on press.
+- [ ] M5 polish (`M5.13`–`M5.18`): isolated single-button press glow (no cluster-wide illumination), ~1.5× conditional paint-spill blot under pressed/held colored buttons, unrounded sharp D-pad arrow edges, larger D-pad/sliders with proportional `123` keypad, redesigned `Media` cluster (large central Play/Pause toggle, no separate Pause, Rewind/Fast-Forward sides, square top/bottom controls matching updated D-pad size), full-width 5-button nav row and 4-button color row, neutral-glass Screen Off when active / app-accent tinted when screen off, `speaker.slash.fill` Mute toggle on both Remote and Touchpad, maximized Touchpad surface with "Accessible Controls" text/buttons removed, and real TV app icon rendering in Apps tab (`AppInfo.iconURL` with fallback).
+- [x] M5 revision: no in-tab Remote title/duplicate TV Manager button; pinned app tiles (4 or 6) replace TV summary; vertical brightness (left) and volume (right) sliders with Mute below volume; no 1-step volume buttons or bottom Power Off/Disconnect; Screen Off between channel buttons; circular clickpad D-pad; touchpad dot-grid surface with non-overlapping quick strip; 2-column Apps tiles and Liquid Glass search.
 - [x] No nested `.glassEffect`; static cards use grouped semantic fills; soft scroll edges on scrollable lists.
-- [ ] Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type (AX5 on lists/sheets), VoiceOver (including touchpad direct interaction + toolbar fallback), and RTL (hardware clusters LTR) all verified.
+- [ ] Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type (AX5 on lists/sheets), VoiceOver (including touchpad direct interaction + quick-action strip), and RTL (hardware clusters LTR) all verified.
 
 ### Extensions & Release
 - [ ] Home Screen widgets (`small`, `medium`, `large`) and Control Center `ControlWidgetButton` implement the Personal Team execution split (`Open` & `SSAP` foreground handoff, `WoL` background).
