@@ -1,7 +1,7 @@
 # RemoteiOS — Progress Tracker
 
 > Live tracking document synchronized 1:1 with [PLAN.md](PLAN.md).
-> Last updated: 2026-12-29 (New QA fixes distributed across M1.7–M1.8, M3.5, M4.7–M4.10, M5.19–M5.24, and M7.3–M7.5; M5.13–M5.18 implemented & simulator-verified).
+> Last updated: 2026-12-29 (Completed pre-M6 QA fixes: M1.9–M1.10, M4.11–M4.16, M5.25–M5.36; next milestone is M6).
 
 ---
 
@@ -24,6 +24,8 @@
 - [x] `M1.6` Write comprehensive unit tests in `Packages/WebOSClient/Tests/WebOSClientTests` covering handshake, correlation, timeouts, errors, validation, subscriptions, and jittered backoff.
 - [x] `M1.7` Fix live volume state synchronization: ensure initial `ssap://audio/getVolume` fetch and persistent subscription immediately populate `tvState.volume` on launch/connect (instead of showing `0` until changed in-app) and react to changes from another remote.
 - [x] `M1.8` Fix & complete picture/power SSAP commands: fix `Screen Off` (`turnOffScreen`/`turnOnScreen`) so it actually turns off the TV screen, wire the brightness slider to live SSAP `setSystemSettings` (not visual-only), and add picture mode preset switching (Cinema Mode, Standard, etc.).
+- [x] `M1.9` Fix `Screen Off` `401 insufficient permissions` error: expanded `RegistrationPayload.defaultPermissions` with `CONTROL_TV_SCREEN`, `CONTROL_TV_STANBY`, `READ_SETTINGS`, `WRITE_SETTINGS`, `UPDATE_NOTIFICATION_TOAST`, and `CONTROL_USER_INFO` (re-pairing on the TV is required so the issued `client-key` receives the new permissions).
+- [x] `M1.10` Fix Brightness `404 no such service or method` error: switched primary `SSAPURI.setSystemSettings` to `ssap://settings/setSystemSettings`, added `ssap://com.webos.service.settings/setSystemSettings` fallback on 404, and mapped final 404 responses to `WebOSError.unsupportedOnModel(command:)`.
 
 ### M2 — Transport, TLS, Keychain & Wake-on-LAN
 - [x] `M2.1` Implement `URLSessionWebSocketTransport` (`wss://` 3001 + `ws://` 3000 fallback, ping/pong keepalive).
@@ -65,6 +67,12 @@
 - [x] `M4.8` Fix segmented control (`D-Pad | Media | 123`) drag behavior: prevent tab labels from moving along with the glass lens when pressed and dragged sideways.
 - [x] `M4.9` Rework top header controls: make the top-left connected TV button open a quick-switch dropdown menu first (with a bottom action to open detailed TV Manager settings), and fix the Settings button so it responds to a normal tap instead of only long-press.
 - [x] `M4.10` Refine Settings sheet layout & surfaces: disable unintended horizontal (left/right) scrolling and replace section block fills with more cohesive, restrained, tasteful surfaces.
+- [x] `M4.11` Segmented control (`D-Pad | Media | 123`) Liquid Glass state: keep the neutral gray pill while untouched/at rest, and transition to true Liquid Glass when pressed or dragged.
+- [x] `M4.12` Top-left TV switcher morph transition: morph/expand the TV selector button smoothly into the quick-switch menu (and collapse back) instead of popping a separate menu overlay on top of the button.
+- [x] `M4.13` Header bar blur treatment: remove solid/tinted backing surfaces under the Power, Settings, and TV selector buttons and replace them with `.ultraThinMaterial` blur.
+- [x] `M4.14` Hardcoded color audit: moved `keyRed`, `keyGreen`, `keyYellow`, `keyBlue`, and `touchpadDot` into `RemoteiOSSemanticColors` and replaced hardcoded usages across features.
+- [x] `M4.15` Remove button press glow everywhere (temporary): disabled press glow and paint-spill overlays in `RemoteGlassButtonBody`.
+- [x] `M4.16` Persistent bottom error pill banner: mounted `ShellErrorPillBanner` above the tab bar in `RootShellView` with swipe-only dismissal and removed inline `ShellErrorCard` from main tabs.
 - **M4 completion notes (2026-12-28):**
   - Verified via `swift test` in `Packages/WebOSClient`: **238 tests in 18 suites passed** (23 new `WebOSStore` tests). `xcodebuild` Debug and Release simulator builds succeed with **0 compiler warnings/errors**. `xcodebuild test` on iPhone 18 Pro (iOS 27.0 Simulator) passed **10 tests**: `ShellPresentationTests` (7), `appLinksWebOSClient` (1), and `RemoteiOSUITests` (2: tabs/header controls; Settings and TV Manager sheets open/dismiss). `App/Resources/Localizable.xcstrings` (87 English keys) passes JSON validation, compiles with `xcstringstool`, and ships as `en.lproj/Localizable.strings` in the app bundle.
   - `M4.1`/`M4.2`: `App/DesignSystem` provides `RemoteiOSSpacing` (4pt grid), `RemoteiOSLayout` (44pt hit target, screen/card/cluster constants), `RemoteiOSShape` (`ConcentricRectangle` with minimum radii so standalone 44pt controls render as circles/capsules and cards keep a rounded silhouette), `RemoteiOSTypography` (monospaced-digit helpers for numeric text), `AccentChoice` (neutral + blue/violet/amber/green), `RemoteiOSSemanticColors`, `RemoteiOSTheme`, `RemoteiOSBackdrop`, named glass tokens (`glassControl`, `glassPrimary`, `glassTintedDestructive`, `glassTintedStandby`, `glassClearOverlay`), `GlassCluster`, `.remoteGlass`, and `.remoteCardSurface`. Tinted glass tokens use partial-alpha tints so refraction stays visible and labels remain legible on both backdrops (verified on simulator in dark/light). Reduce Transparency swaps in opaque semantic fills, a 1pt (2pt Increased Contrast) border, and `.glassEffect(.identity)`; Increased Contrast strengthens text, card borders, and glass borders; `RemoteMotion`/`.remoteAnimation`/`.remoteTransition` honor Reduce Motion with an opacity cross-fade.
@@ -99,6 +107,18 @@
 - [x] `M5.22` Remote pinned-apps cleanup: remove the `Pinned Apps` label and `Edit` button from the Remote tab and move pinned-app configuration to the Settings sheet.
 - [x] `M5.23` Remote `D-Pad` & `123` geometry fixes: give the `D-Pad` more vertical height to remove empty space below it, stop treating `D-Pad` as one unified element (pressing should light up only the individual segment, not the whole `D-Pad`), and fix slightly overlapping digit buttons in `123` mode.
 - [x] `M5.24` Remote navigation row & Picture Mode menu: slightly enlarge icons in the 5-button row (`Back`, `Home`, `Inputs`, `Menu`, `Info`), and add a popup/dropdown menu button below the brightness slider to switch TV picture presets (Cinema Mode, Standard, etc.).
+- [x] `M5.25` Apps card long-press artifact fix: added `.clipShape(shape)` and `.compositingGroup()` on `AppsInputTile`/`AppsAppTile` alongside disabled press glow.
+- [x] `M5.26` Remote non-scrollable fixed screen: replaced `ScrollView` with a fixed `VStack` filling the tab height.
+- [x] `M5.27` Settings grouped section surfaces: styled `SettingsSheet` and `SettingsSectionCard` with `systemGroupedBackground` / `secondarySystemGroupedBackground` (gray in dark, white in light).
+- [x] `M5.28` Light-theme slider rendering fix: added adaptive opaque track backing and hairline border to `RemoteVerticalSlider`.
+- [x] `M5.29` Screen-edge button inset spacing: increased `RemoteiOSLayout.screenHorizontalPadding` from `16` to `20`.
+- [x] `M5.30` `123` tab vertical stretch: stretched `keypadCluster` vertically across the available deck height.
+- [x] `M5.31` Live Settings sheet theme update: applied `.preferredColorScheme` and `.accentChoice` directly on `SettingsSheet`.
+- [x] `M5.32` Pinned apps fixed to 4: removed the 6-tile option from `AppSettings`, `SettingsSectionViews`, `PinnedAppsPickerSheet`, previews, and updated `AppSettingsTests`.
+- [x] `M5.33` `D-Pad` vertical stretch: wrapped the main deck in a flexible `GeometryReader` so `CircularDPadView` and flanking sliders expand vertically.
+- [x] `M5.34` Slider drag/readout overlap fix: isolated numeric readout above the clipped slider capsule with `zIndex`.
+- [x] `M5.35` Slider icon placement: moved Brightness and Volume icons to the top of each slider track.
+- [x] `M5.36` Media tab Green & Blue button fills: applied semantic `keyRed`/`keyGreen`/`keyYellow`/`keyBlue` swatches with matching translucent tinted backgrounds on all 4 color buttons.
 - **M5.13–M5.18 implementation notes (2026-12-29, uncommitted as requested):**
   - `M5.13`: `DPadArcSegmentShape` defaults to `cornerRadius = 0` with straight radial arrow edges. `CircularDPadView` uses `GlassCluster(spacing: 0)` and disables paint-spill bleed on overlapping arc segments while keeping strictly clipped per-button press gradients; standalone/color-key buttons (`RemoteColorKeyButton`, `OK`, `Play/Pause`) render a `~1.5×` blurred same-color paint-spill blot underneath while pressed (honoring Reduce Transparency / Reduce Motion).
   - `M5.14`: `dpadDiameter` enlarged to `204/236pt` and `sliderWidth` to `48/54pt`; the 5 navigation buttons and 4 color buttons expand full-width across their rows; `Screen Off` uses `.glassControl` when active and `.glassPrimary` only when screen is off.
@@ -135,7 +155,7 @@
 - [ ] `M7.2` Verify Local Network permission prompt (app + extension), `wss://` (3001) self-signed TLS handshake, `ws://` (3000) fallback, and TOFU cert pinning/reset.
 - [ ] `M7.3` Verify on-TV pairing prompt, Keychain persistence across restarts, reconnect backoff, subscription recovery, and live volume sync from external remotes (`M1.7`).
 - [ ] `M7.4` Verify touchpad pointer socket latency, coalescing feel, scroll direction, flush-before-click, `Info` button dispatch (`M3.5`), and UIKit/SwiftUI haptics.
-- [ ] `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior), TV-model quirks for `turnOffScreen`/`turnOnScreen`, live brightness control, and picture mode preset switching (`M1.8`, `M5.24`).
+- [ ] `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior), TV-model quirks for `turnOffScreen`/`turnOnScreen` (including `M1.9` 401 permission fix), live brightness control (including `M1.10` 404 method fix), and picture mode preset switching (`M1.8`, `M5.24`).
 - [ ] `M7.6` Run full simulator & device UI/accessibility pass (VoiceOver walkthrough, Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, RTL, compact height, Dynamic Island).
 
 ### M8 — Open-Source Release & Documentation
@@ -193,4 +213,4 @@
 
 ## Next Step
 
-**Next milestone:** Complete queued QA fixes distributed across **M1** (`M1.7`–`M1.8`), **M3** (`M3.5`), **M4** (`M4.7`–`M4.10`), and **M5** (`M5.19`–`M5.24`), then proceed to **Milestone `M6`** (`M6.1`–`M6.6`: Widgets & Control Center Extensions) and verify hardware-dependent fixes in **M7** (`M7.3`–`M7.5`).
+**Next milestone:** Proceed to **Milestone `M6`** (`M6.1`–`M6.6`: Widgets & Control Center Extensions), run a full `xcodebuild` Simulator build/UI test pass in Xcode (`DEVELOPER_DIR` in CLI only has Command Line Tools), and verify hardware-dependent fixes (`M1.9` re-pairing, `M1.10` brightness fallback) in **M7** (`M7.3`–`M7.5`).

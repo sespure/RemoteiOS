@@ -55,6 +55,8 @@ flowchart LR
   - `M1.6` Write comprehensive unit tests in `Packages/WebOSClient/Tests/WebOSClientTests` covering handshake, correlation, timeouts, errors, validation, subscriptions, and jittered backoff.
   - `M1.7` Fix live volume state synchronization: ensure initial `ssap://audio/getVolume` fetch and persistent subscription immediately populate `tvState.volume` on launch/connect (instead of defaulting to `0` until changed in-app) and reflect external remote changes.
   - `M1.8` Fix & complete picture/power SSAP commands: verify `turnOffScreen`/`turnOnScreen` actually turn off/on the TV panel, wire TV brightness slider writes to `ssap://com.webos.service.settings/setSystemSettings` (`category: picture`, `settings.brightness`), and add best-effort picture mode preset switching (e.g., Standard, Cinema Mode, etc.).
+  - `M1.9` Fix `Screen Off` `401 insufficient permissions` error: audit and update the SSAP registration permissions manifest (and document re-pairing if needed) so `turnOffScreen`/`turnOnScreen` are authorized on webOS 25.
+  - `M1.10` Fix Brightness `404 no such service or method` error: investigate the supported webOS 25 SSAP service/method for TV brightness control (replacing the failing URI/method) or gracefully handle unsupported firmware responses.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Flaky timing tests* → Inject deterministic clock/sleeper seam; zero real `Task.sleep` waits in tests.
@@ -112,6 +114,12 @@ flowchart LR
   - `M4.8` Fix segmented control (`D-Pad | Media | 123`) drag behavior: keep tab text labels stationary while only the Liquid Glass indicator moves when pressed and dragged sideways.
   - `M4.9` Rework top header controls: change the top-left connected TV button to open a quick-switch dropdown menu first (with a bottom action opening detailed TV Manager settings), and fix the Settings button so it responds to a normal tap instead of requiring a long-press.
   - `M4.10` Refine Settings sheet layout & surfaces: disable unintended horizontal (left/right) scrolling and replace section block fills with more cohesive, restrained, tasteful surfaces.
+  - `M4.11` Segmented control (`D-Pad | Media | 123`) Liquid Glass state: keep the neutral gray pill while untouched/at rest, and transition to true Liquid Glass when pressed or dragged.
+  - `M4.12` Top-left TV switcher morph transition: morph/expand the TV selector button smoothly into the quick-switch menu (and collapse back) instead of popping a separate menu overlay on top of the button.
+  - `M4.13` Header bar blur treatment: remove solid/tinted backing surfaces under the Power, Settings, and TV selector buttons and replace them with the same blur material used in Settings.
+  - `M4.14` Hardcoded color audit: scan the codebase for any hardcoded colors and replace them with adaptive semantic/theme tokens.
+  - `M4.15` Remove button press glow everywhere (temporary): disable/remove the press glow and paint-spill effect across all buttons for now.
+  - `M4.16` Persistent bottom error pill banner: present errors as a floating pill positioned above the tab bar at the bottom of the screen; do not auto-dismiss — dismiss only when swiped away by the user.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Nested `.glassEffect` visual artifacts* → Enforce single `GlassEffectContainer(spacing:)` per cluster and semantic fills on static cards.
@@ -148,6 +156,18 @@ flowchart LR
   - `M5.22` Remote pinned-apps cleanup: remove the `Pinned Apps` label and `Edit` button from the Remote tab and move pinned-app configuration into the Settings sheet.
   - `M5.23` Remote `D-Pad` & `123` geometry fixes: increase `D-Pad` vertical height to eliminate empty space underneath, isolate `D-Pad` segments so pressing highlights only the tapped segment (not the whole `D-Pad` as a single element), and fix overlapping numeric buttons in the `123` keypad.
   - `M5.24` Remote navigation row & Picture Mode menu: slightly enlarge icons in the 5-button navigation row (`Back`, `Home`, `Inputs`, `Menu`, `Info`), and add a popup/dropdown menu button directly beneath the vertical Brightness slider for switching TV picture presets (Cinema Mode, Standard, etc.).
+  - `M5.25` Apps card long-press artifact fix: eliminate the visual artifact appearing on Liquid Glass app cards when pressed and held.
+  - `M5.26` Remote non-scrollable fixed screen: disable scrolling on the `Remote` tab so it behaves as a single fixed, cohesive screen.
+  - `M5.27` Settings grouped section surfaces: style the backing behind Settings sections/rows like iOS Settings — gray in dark mode and white in light mode depending on the active theme.
+  - `M5.28` Light-theme slider rendering fix: fix the broken appearance of the vertical Volume and Brightness sliders when the app is in light theme.
+  - `M5.29` Screen-edge button inset spacing: nudge edge-adjacent buttons slightly inward so they never touch or clip past the screen edges, leaving visible breathing room.
+  - `M5.30` `123` tab vertical stretch: stretch all elements in the `123` mode downward to eliminate empty space below.
+  - `M5.31` Live Settings sheet theme update: ensure manually switching the theme inside Settings immediately updates the open Settings sheet itself without requiring close/reopen.
+  - `M5.32` Pinned apps fixed to 4: remove the option to add 6 pinned apps and all related UI/settings/code, leaving only the default 4 pinned apps.
+  - `M5.33` `D-Pad` vertical stretch: stretch the `D-Pad` downward so no empty space remains below it.
+  - `M5.34` Slider drag/readout overlap fix: fix both Volume and Brightness sliders so holding and dragging the control never overlaps the numeric value readout.
+  - `M5.35` Slider icon placement: move the icons inside the Volume and Brightness sliders to the top portion of each slider.
+  - `M5.36` Media tab Green & Blue button fills: fix missing fills on the Green and Blue circular color buttons in `Media` mode so each button is filled with its matching circle color.
 - **Dependencies:** M2, M3, M4.
 - **Risks & Mitigations:**
   - *Dynamic Type clipping compact deck* → Cap compact hardware button glyphs while keeping lists/sheets scalable to AX5 and full VoiceOver labels.
@@ -188,7 +208,7 @@ flowchart LR
   - `M7.2` Verify Local Network permission prompt (app + extension), `wss://` (3001) self-signed TLS handshake, `ws://` (3000) fallback, and TOFU cert pinning/reset.
   - `M7.3` Verify on-TV pairing prompt, Keychain persistence across restarts, reconnect backoff, subscription recovery, and live volume sync when changed from an external remote (`M1.7`).
   - `M7.4` Verify touchpad pointer socket latency, coalescing feel, scroll direction, flush-before-click, `Info` button dispatch (`M3.5`), and UIKit/SwiftUI haptics.
-  - `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior), TV-model quirks for `turnOffScreen`/`turnOnScreen`, live TV brightness control, and picture mode preset switching (`M1.8`, `M5.24`).
+  - `M7.5` Verify unicast UDP port 9 WoL retries (including sleep/ARP-aging behavior), TV-model quirks for `turnOffScreen`/`turnOnScreen` (including `M1.9` 401 permission fix), live TV brightness control (including `M1.10` 404 method fix), and picture mode preset switching (`M1.8`, `M5.24`).
   - `M7.6` Run full simulator & device UI/accessibility pass (VoiceOver walkthrough, Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, RTL, compact height, Dynamic Island).
 - **Dependencies:** M6.
 - **Risks & Mitigations:**
