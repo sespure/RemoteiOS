@@ -640,6 +640,9 @@
     "Choose 4 or 6 pinned app tiles for the Remote screen" : {
 
     },
+    "Choose a TV picture preset such as Cinema or Standard" : {
+
+    },
     "Choose System, Dark, or Light appearance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -650,9 +653,6 @@
           }
         }
       }
-    },
-    "Choose which apps appear in the Remote grid and switch between 4 or 6 tiles" : {
-
     },
     "Clear search" : {
       "extractionState" : "manual",
@@ -1093,6 +1093,9 @@
           }
         }
       }
+    },
+    "Default" : {
+
     },
     "Default connection transport" : {
       "extractionState" : "manual",
@@ -1864,6 +1867,9 @@
         }
       }
     },
+    "Manage TVs…" : {
+
+    },
     "Media" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2326,6 +2332,9 @@
         }
       }
     },
+    "Opens a quick-switch menu for saved TVs and TV Manager" : {
+
+    },
     "Opens Pinned Apps to add an app to slot %lld" : {
 
     },
@@ -2620,6 +2629,9 @@
           }
         }
       }
+    },
+    "Picture Mode" : {
+
     },
     "Pin an app to slot %lld" : {
       "extractionState" : "manual",

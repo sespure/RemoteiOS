@@ -428,19 +428,16 @@ struct PinnedAppsPickerSheet: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accentChoice) private var accentChoice
 
-    private var tileCountBinding: Binding<Int> {
-        Binding(
-            get: { appSettings.pinnedAppTileCount },
-            set: { appSettings.pinnedAppTileCount = $0 }
-        )
-    }
-
     private var appsByID: [String: AppInfo] {
         Dictionary(store.tvState.apps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    private var maxPinnedCount: Int {
+        AppSettings.defaultPinnedAppTileCount
+    }
+
     private var isAtCapacity: Bool {
-        appSettings.pinnedAppIDs.count >= appSettings.pinnedAppTileCount
+        appSettings.pinnedAppIDs.count >= maxPinnedCount
     }
 
     var body: some View {
@@ -452,19 +449,6 @@ struct PinnedAppsPickerSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Picker("Tile Count", selection: tileCountBinding) {
-                        Text("4 Tiles").tag(4)
-                        Text("6 Tiles").tag(6)
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("pinnedAppsPicker.tileCountPicker")
-                } header: {
-                    Text("Grid Size")
-                } footer: {
-                    Text("Shows a 2×2 or 2×3 quick-launch grid at the top of the Remote screen.")
-                }
-
-                Section {
                     if appSettings.pinnedAppIDs.isEmpty {
                         Text("No apps pinned yet. Select apps below to pin them.")
                             .font(RemoteiOSTypography.subheadline)
@@ -475,11 +459,7 @@ struct PinnedAppsPickerSheet: View {
                         }
                     }
                 } header: {
-                    Text("Pinned (\(appSettings.pinnedAppIDs.count) of \(appSettings.pinnedAppTileCount))")
-                } footer: {
-                    if appSettings.pinnedAppIDs.count > appSettings.pinnedAppTileCount {
-                        Text("Extra pinned apps stay saved and appear if you switch to 6 tiles.")
-                    }
+                    Text("Pinned (\(min(appSettings.pinnedAppIDs.count, maxPinnedCount)) of \(maxPinnedCount))")
                 }
 
                 Section {
@@ -496,7 +476,7 @@ struct PinnedAppsPickerSheet: View {
                     Text("Available Apps")
                 } footer: {
                     if !store.tvState.apps.isEmpty && isAtCapacity {
-                        Text("Unpin an app or switch to 6 tiles to add more.")
+                        Text("Unpin an app to add another.")
                     }
                 }
             }
@@ -522,7 +502,7 @@ struct PinnedAppsPickerSheet: View {
     private func pinnedRow(index: Int, appID: String, theme: RemoteiOSTheme) -> some View {
         let resolved = appsByID[appID]
         let title = resolved?.title ?? RemotePinnedAppsGrid.fallbackTitle(for: appID)
-        let isHiddenByCap = index >= appSettings.pinnedAppTileCount
+        let _ = index
         return HStack(spacing: RemoteiOSSpacing.md) {
             Image(systemName: resolved != nil ? "app.fill" : "app.dashed")
                 .foregroundStyle(resolved != nil ? theme.accentColor : theme.colors.tertiaryText)
@@ -533,10 +513,6 @@ struct PinnedAppsPickerSheet: View {
                     .foregroundStyle(theme.colors.primaryText)
                 if resolved == nil {
                     Text("Not in current TV app list")
-                        .font(RemoteiOSTypography.caption)
-                        .foregroundStyle(theme.colors.secondaryText)
-                } else if isHiddenByCap {
-                    Text("Hidden with \(appSettings.pinnedAppTileCount) tiles")
                         .font(RemoteiOSTypography.caption)
                         .foregroundStyle(theme.colors.secondaryText)
                 }

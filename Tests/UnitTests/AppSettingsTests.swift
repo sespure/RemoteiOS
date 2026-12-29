@@ -22,7 +22,7 @@ struct AppSettingsTests {
         #expect(settings.pinnedAppTileCount == 4)
         #expect(settings.pinnedAppIDs.isEmpty)
 
-        #expect(AppSettings.allowedPinnedAppTileCounts == [4, 6])
+        #expect(AppSettings.allowedPinnedAppTileCounts == [4])
         #expect(AppSettings.defaultPinnedAppTileCount == 4)
         #expect(AppSettings.sensitivityRange == 0.5...2.0)
         #expect(AppSettings.defaultTouchpadSensitivity == 1.0)
@@ -52,7 +52,7 @@ struct AppSettingsTests {
         #expect(AppSettings(wolRetries: 99).wolRetries == 3)
 
         #expect(AppSettings(pinnedAppTileCount: 4).pinnedAppTileCount == 4)
-        #expect(AppSettings(pinnedAppTileCount: 6).pinnedAppTileCount == 6)
+        #expect(AppSettings(pinnedAppTileCount: 6).pinnedAppTileCount == 4)
         #expect(AppSettings(pinnedAppTileCount: 0).pinnedAppTileCount == 4)
         #expect(AppSettings(pinnedAppTileCount: 5).pinnedAppTileCount == 4)
         #expect(AppSettings(pinnedAppTileCount: 8).pinnedAppTileCount == 4)
@@ -138,7 +138,7 @@ struct AppSettingsTests {
             prefersTLSByDefault: false,
             wolRetries: 2,
             showScreenOffButton: false,
-            pinnedAppTileCount: 6,
+            pinnedAppTileCount: 4,
             pinnedAppIDs: ["netflix", "youtube"]
         )
         let encoded = try JSONEncoder().encode(valid)
@@ -199,7 +199,7 @@ struct AppSettingsStoreTests {
         #expect(!reloaded.settings.prefersTLSByDefault)
         #expect(reloaded.settings.wolRetries == 2)
         #expect(!reloaded.settings.showScreenOffButton)
-        #expect(reloaded.settings.pinnedAppTileCount == 6)
+        #expect(reloaded.settings.pinnedAppTileCount == 4)
         #expect(reloaded.settings.pinnedAppIDs == ["netflix", "youtube"])
         #expect(reloaded.settings == first.settings)
     }
@@ -219,15 +219,16 @@ struct AppSettingsStoreTests {
         store.togglePinnedApp("app5")
         #expect(store.pinnedAppIDs == ["app1", "app2", "app3", "app4"])
 
-        // Switching to 6 allows adding more
+        // Tile count is fixed at 4 (M5.32); requesting 6 still caps at 4
         store.pinnedAppTileCount = 6
+        #expect(store.pinnedAppTileCount == 4)
         store.togglePinnedApp("app5")
-        #expect(store.pinnedAppIDs == ["app1", "app2", "app3", "app4", "app5"])
+        #expect(store.pinnedAppIDs == ["app1", "app2", "app3", "app4"])
 
         // Toggling an existing pin removes it
         store.togglePinnedApp("app2")
         #expect(!store.isAppPinned("app2"))
-        #expect(store.pinnedAppIDs == ["app1", "app3", "app4", "app5"])
+        #expect(store.pinnedAppIDs == ["app1", "app3", "app4"])
 
         // setPinnedApps normalizes duplicates and blanks
         store.setPinnedApps(["  a  ", "", "b", "a"])

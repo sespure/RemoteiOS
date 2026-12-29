@@ -45,11 +45,6 @@ struct AppsTabView: View {
                     connectionNote(theme: theme)
                 }
 
-                if let error = store.lastError {
-                    ShellErrorCard(error: error)
-                        .remoteTransition()
-                }
-
                 AppsSearchField(
                     text: $searchText,
                     theme: theme,

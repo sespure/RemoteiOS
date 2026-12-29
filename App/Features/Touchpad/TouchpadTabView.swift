@@ -41,10 +41,6 @@ struct TouchpadTabView: View {
                 alignment: .leading,
                 spacing: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
             ) {
-                if let error = store.lastError {
-                    ShellErrorCard(error: error)
-                }
-
                 TouchpadGestureSurface(
                     connectionState: store.connectionState,
                     onPointerDelta: { delta in

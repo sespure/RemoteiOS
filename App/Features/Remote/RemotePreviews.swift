@@ -64,7 +64,7 @@ private func remotePreviewView(
         accent: .amber,
         appSettings: AppSettings(
             accent: .amber,
-            pinnedAppTileCount: 6,
+            pinnedAppTileCount: 4,
             pinnedAppIDs: [
                 "netflix",
                 "youtube.leanback.v4",

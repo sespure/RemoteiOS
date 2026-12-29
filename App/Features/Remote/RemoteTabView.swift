@@ -104,34 +104,40 @@ struct RemoteTabView: View {
             contrast: colorSchemeContrast,
             accent: accentChoice
         )
-        ScrollView {
-            VStack(alignment: .leading, spacing: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.lg) {
-                if hasProfile {
-                    stateSection(theme: theme)
+        VStack(alignment: .leading, spacing: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md) {
+            if hasProfile {
+                stateSection(theme: theme)
 
-                    RemoteModeSelector(
-                        selection: $mode,
-                        theme: theme,
-                        isEnabled: isConnected
-                    )
+                RemoteModeSelector(
+                    selection: $mode,
+                    theme: theme,
+                    isEnabled: isConnected
+                )
 
-                    controlDeck(theme: theme)
-                        .remoteAnimation(RemoteMotion.standard, value: mode)
-
-                    secondaryRow(theme: theme)
-                        .remoteAnimation(RemoteMotion.standard, value: mode)
-
-                    channelCluster(theme: theme)
-                } else {
-                    emptySection(theme: theme)
+                // Stretch the main deck (D-Pad / Media / 123 & flanking sliders) vertically
+                // so the Remote screen stays fixed with no empty space below (M5.26, M5.30, M5.33).
+                GeometryReader { deckProxy in
+                    let availableHeight = max(dpadDiameter, deckProxy.size.height)
+                    controlDeck(theme: theme, deckHeight: availableHeight)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .layoutPriority(1)
+                .remoteAnimation(RemoteMotion.standard, value: mode)
+
+                secondaryRow(theme: theme)
+                    .remoteAnimation(RemoteMotion.standard, value: mode)
+
+                channelCluster(theme: theme)
+            } else {
+                emptySection(theme: theme)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)
-            .padding(.top, RemoteiOSSpacing.xs)
-            .padding(.bottom, isCompactHeight ? RemoteiOSSpacing.xxxl : RemoteiOSSpacing.huge)
         }
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)
+        .padding(.top, RemoteiOSSpacing.xs)
+        .padding(.bottom, isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md)
         .background {
             RemoteiOSBackdrop()
                 .ignoresSafeArea()
@@ -201,17 +207,11 @@ struct RemoteTabView: View {
     }
 
     private func connectedSection(theme: RemoteiOSTheme) -> some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.md) {
-            RemotePinnedAppsGrid(
-                theme: theme,
-                isConnected: isConnected,
-                onEditPinnedApps: { isShowingPinnedAppsPicker = true }
-            )
-            if let error = store.lastError {
-                ShellErrorCard(error: error)
-                    .accessibilityIdentifier("remote.errorCard")
-            }
-        }
+        RemotePinnedAppsGrid(
+            theme: theme,
+            isConnected: isConnected,
+            onEditPinnedApps: { isShowingPinnedAppsPicker = true }
+        )
     }
 
     private func disconnectedSection(profile: TVProfile, theme: RemoteiOSTheme) -> some View {
@@ -521,40 +521,48 @@ struct RemoteTabView: View {
 
     // MARK: - 3-column main control deck
 
-    private func controlDeck(theme: RemoteiOSTheme) -> some View {
-        HStack(alignment: .top, spacing: isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm) {
-            brightnessColumn(theme: theme)
+    private func controlDeck(theme: RemoteiOSTheme, deckHeight: CGFloat) -> some View {
+        let stretchedSliderHeight = max(dpadDiameter - 44, deckHeight - 68)
+        let stretchedDPadDiameter = min(
+            max(dpadDiameter, deckHeight - 8),
+            isCompactHeight ? 240 : 284
+        )
+        let keypadHeight = max(dpadDiameter, deckHeight - 8)
+
+        return HStack(alignment: .center, spacing: isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm) {
+            brightnessColumn(theme: theme, sliderHeight: stretchedSliderHeight)
 
             Spacer(minLength: 0)
 
-            centerModeContent(theme: theme)
-                .padding(.top, isCompactHeight ? 4 : 8)
+            centerModeContent(
+                theme: theme,
+                dpadSize: stretchedDPadDiameter,
+                keypadHeight: keypadHeight
+            )
 
             Spacer(minLength: 0)
 
-            volumeColumn(theme: theme)
+            volumeColumn(theme: theme, sliderHeight: stretchedSliderHeight)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .hardwareClusterLayout()
     }
 
-    private func brightnessColumn(theme: RemoteiOSTheme) -> some View {
+    private func brightnessColumn(theme: RemoteiOSTheme, sliderHeight: CGFloat) -> some View {
         VStack(spacing: RemoteiOSSpacing.sm) {
-            GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteVerticalSlider(
-                    title: "Brightness",
-                    systemImage: "sun.max.fill",
-                    value: $localBrightness,
-                    identifier: "remote.brightnessSlider",
-                    accessibilityHint: "Adjusts TV picture brightness in steps of 5 percent",
-                    theme: theme,
-                    isEnabled: isConnected,
-                    width: sliderWidth,
-                    height: sliderHeight,
-                    onEditingChanged: handleBrightnessEditing,
-                    onAdjust: { delta in adjustBrightness(by: delta) }
-                )
-            }
+            RemoteVerticalSlider(
+                title: "Brightness",
+                systemImage: "sun.max.fill",
+                value: $localBrightness,
+                identifier: "remote.brightnessSlider",
+                accessibilityHint: "Adjusts TV picture brightness in steps of 5 percent",
+                theme: theme,
+                isEnabled: isConnected,
+                width: sliderWidth,
+                height: sliderHeight,
+                onEditingChanged: handleBrightnessEditing,
+                onAdjust: { delta in adjustBrightness(by: delta) }
+            )
             pictureModeButton(theme: theme)
         }
         .remoteSensoryFeedback(.release, trigger: brightnessReleaseTick)
@@ -597,7 +605,7 @@ struct RemoteTabView: View {
         .accessibilityIdentifier("remote.pictureModeMenu")
     }
 
-    private func volumeColumn(theme: RemoteiOSTheme) -> some View {
+    private func volumeColumn(theme: RemoteiOSTheme, sliderHeight: CGFloat) -> some View {
         GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             VStack(spacing: RemoteiOSSpacing.sm) {
                 RemoteVerticalSlider(
@@ -633,22 +641,26 @@ struct RemoteTabView: View {
     }
 
     @ViewBuilder
-    private func centerModeContent(theme: RemoteiOSTheme) -> some View {
+    private func centerModeContent(
+        theme: RemoteiOSTheme,
+        dpadSize: CGFloat,
+        keypadHeight: CGFloat
+    ) -> some View {
         switch mode {
         case .dpad:
             CircularDPadView(
-                diameter: dpadDiameter,
+                diameter: dpadSize,
                 theme: theme,
                 isEnabled: isConnected
             )
             .remoteTransition()
         case .media:
             mediaCluster(theme: theme)
-                .frame(width: dpadDiameter, height: dpadDiameter)
+                .frame(width: dpadSize, height: dpadSize)
                 .remoteTransition()
         case .numeric:
-            keypadCluster(theme: theme)
-                .frame(width: dpadDiameter, height: dpadDiameter)
+            keypadCluster(theme: theme, keypadHeight: keypadHeight)
+                .frame(width: dpadDiameter, height: keypadHeight)
                 .remoteTransition()
         }
     }
@@ -849,9 +861,9 @@ struct RemoteTabView: View {
                     identifier: "remote.color.red",
                     label: "Red",
                     hint: "Presses the red color key on the TV",
-                    swatchColor: Color(hex: 0xE5484D),
+                    swatchColor: theme.colors.keyRed,
                     theme: theme,
-                    glass: .glassTintedDestructive,
+                    glass: .glassControl,
                     height: height,
                     width: nil,
                     isEnabled: isConnected
@@ -861,7 +873,7 @@ struct RemoteTabView: View {
                     identifier: "remote.color.green",
                     label: "Green",
                     hint: "Presses the green color key on the TV",
-                    swatchColor: Color(hex: 0x30A46C),
+                    swatchColor: theme.colors.keyGreen,
                     theme: theme,
                     glass: .glassControl,
                     height: height,
@@ -873,9 +885,9 @@ struct RemoteTabView: View {
                     identifier: "remote.color.yellow",
                     label: "Yellow",
                     hint: "Presses the yellow color key on the TV",
-                    swatchColor: Color(hex: 0xF5C542),
+                    swatchColor: theme.colors.keyYellow,
                     theme: theme,
-                    glass: .glassTintedStandby,
+                    glass: .glassControl,
                     height: height,
                     width: nil,
                     isEnabled: isConnected
@@ -885,7 +897,7 @@ struct RemoteTabView: View {
                     identifier: "remote.color.blue",
                     label: "Blue",
                     hint: "Presses the blue color key on the TV",
-                    swatchColor: Color(hex: 0x4C8DF6),
+                    swatchColor: theme.colors.keyBlue,
                     theme: theme,
                     glass: .glassControl,
                     height: height,
@@ -900,10 +912,10 @@ struct RemoteTabView: View {
         .accessibilityLabel(Text("Color Keys"))
     }
 
-    private func keypadCluster(theme: RemoteiOSTheme) -> some View {
+    private func keypadCluster(theme: RemoteiOSTheme, keypadHeight: CGFloat) -> some View {
         let spacing = RemoteiOSSpacing.sm
         let cellWidth = max(44, floor((dpadDiameter - spacing * 2) / 3))
-        let cellHeight = max(44, floor((dpadDiameter - spacing * 3) / 4))
+        let cellHeight = max(44, floor((keypadHeight - spacing * 3) / 4))
 
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             VStack(spacing: spacing) {
@@ -943,7 +955,7 @@ struct RemoteTabView: View {
                     )
                 }
             }
-            .frame(width: dpadDiameter, height: dpadDiameter)
+            .frame(width: dpadDiameter, height: keypadHeight)
         }
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)

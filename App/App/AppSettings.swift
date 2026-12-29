@@ -40,7 +40,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     static let minWoLRetries = 2
     static let maxWoLRetries = 3
     static let wolRetryRange: ClosedRange<Int> = minWoLRetries...maxWoLRetries
-    static let allowedPinnedAppTileCounts: [Int] = [4, 6]
+    static let allowedPinnedAppTileCounts: [Int] = [4]
     static let defaultPinnedAppTileCount = 4
 
     var appearance: AppAppearance
@@ -136,7 +136,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     }
 
     static func normalizePinnedAppTileCount(_ value: Int) -> Int {
-        value == 6 ? 6 : defaultPinnedAppTileCount
+        _ = value
+        return defaultPinnedAppTileCount
     }
 
     static func normalizePinnedAppIDs(_ ids: [String]) -> [String] {

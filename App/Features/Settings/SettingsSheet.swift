@@ -9,6 +9,7 @@ import WebOSClient
 /// All preferences are read from and written to `AppSettingsStore` in the
 /// environment; no TV or Keychain secrets are displayed here.
 struct SettingsSheet: View {
+    @Environment(AppSettingsStore.self) private var appSettings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -17,13 +18,13 @@ struct SettingsSheet: View {
 
     var body: some View {
         let theme = RemoteiOSTheme(
-            colorScheme: colorScheme,
+            colorScheme: appSettings.appearance.colorScheme ?? colorScheme,
             contrast: colorSchemeContrast,
-            accent: accentChoice
+            accent: appSettings.accent
         )
         NavigationStack {
             ZStack {
-                RemoteiOSBackdrop()
+                Color(uiColor: .systemGroupedBackground)
                     .ignoresSafeArea()
 
                 ScrollView(.vertical) {
@@ -61,6 +62,8 @@ struct SettingsSheet: View {
                 }
             }
         }
+        .preferredColorScheme(appSettings.appearance.colorScheme)
+        .accentChoice(appSettings.accent)
         .tint(theme.accentColor)
     }
 }
@@ -161,7 +164,7 @@ struct SettingsSheet: View {
             prefersTLSByDefault: false,
             wolRetries: 2,
             showScreenOffButton: false,
-            pinnedAppTileCount: 6,
+            pinnedAppTileCount: 4,
             pinnedAppIDs: ["netflix", "youtube.leanback.v4"]
         )
     )

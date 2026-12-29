@@ -176,7 +176,7 @@ private struct TouchpadSurfaceVisual: View {
         } else {
             dotOpacity = theme.contrast == .increased ? 0.30 : 0.16
         }
-        let dotColor = (theme.colorScheme == .dark ? Color.white : Color.black)
+        let dotColor = theme.colors.touchpadDot
             .opacity(dotOpacity)
 
         var dotsPath = Path()

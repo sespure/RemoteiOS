@@ -541,11 +541,14 @@ struct RemoteVerticalSlider: View {
                 .foregroundStyle(theme.colors.secondaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .frame(minWidth: width)
+                .frame(minWidth: width, height: 18)
+                .zIndex(2)
                 .accessibilityHidden(true)
 
             sliderTrack
                 .frame(width: width, height: height)
+                .clipShape(Capsule())
+                .zIndex(1)
         }
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
@@ -569,6 +572,11 @@ struct RemoteVerticalSlider: View {
 
     private var sliderTrack: some View {
         let trackShape = Capsule()
+        let isDark = theme.colorScheme == .dark
+        let trackBacking = theme.colors.elevatedFill.opacity(isDark ? 0.55 : 0.85)
+        let borderColor = theme.colors.separator.opacity(isDark ? 0.55 : 0.45)
+        let iconColor: Color = normalizedValue > 0.82 ? theme.colors.primaryText : (isDark ? theme.colors.primaryText : theme.colors.secondaryText)
+
         return GeometryReader { proxy in
             let trackHeight = proxy.size.height
             let fillHeight = max(0, trackHeight * normalizedValue)
@@ -580,16 +588,17 @@ struct RemoteVerticalSlider: View {
             )
 
             ZStack(alignment: .bottom) {
+                // Solid adaptive backing keeps light-mode sliders crisp and legible (M5.28).
                 trackShape
-                    .fill(Color.clear)
+                    .fill(trackBacking)
 
-                // Accent fill growing from the bottom inside the glass capsule.
+                // Accent fill growing from the bottom inside the capsule.
                 Rectangle()
                     .fill(
                         LinearGradient(
                             colors: [
-                                theme.accentColor.opacity(0.68),
-                                theme.accentColor.opacity(0.42)
+                                theme.accentColor.opacity(isDark ? 0.72 : 0.62),
+                                theme.accentColor.opacity(isDark ? 0.45 : 0.38)
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -600,19 +609,28 @@ struct RemoteVerticalSlider: View {
 
                 if normalizedValue > 0.08 {
                     Capsule()
-                        .fill(theme.colors.primaryText.opacity(0.75))
+                        .fill(theme.colors.primaryText.opacity(isDark ? 0.82 : 0.72))
                         .frame(width: thumbWidth, height: thumbHeight)
                         .padding(.bottom, thumbBottomInset)
                 }
 
-                Image(systemName: systemImage)
-                    .font(RemoteiOSTypography.subheadline.weight(.semibold))
-                    .foregroundStyle(theme.colors.primaryText)
-                    .padding(.bottom, RemoteiOSSpacing.md)
-                    .accessibilityHidden(true)
+                // Icon positioned in the top portion of the slider (M5.35).
+                VStack {
+                    Image(systemName: systemImage)
+                        .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(iconColor)
+                        .padding(.top, RemoteiOSSpacing.md)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .clipShape(trackShape)
+            .overlay {
+                trackShape
+                    .stroke(borderColor, lineWidth: theme.contrast == .increased ? 1.5 : 1)
+                    .allowsHitTesting(false)
+            }
             .contentShape(trackShape)
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -634,7 +652,6 @@ struct RemoteVerticalSlider: View {
                     }
             )
         }
-        .remoteGlass(.glassControl, in: trackShape)
     }
 }
 
@@ -668,7 +685,7 @@ struct RemoteColorKeyButton: View {
         } label: {
             Circle()
                 .fill(swatchColor)
-                .frame(width: height * 0.42, height: height * 0.42)
+                .frame(width: height * 0.44, height: height * 0.44)
                 .overlay {
                     Circle()
                         .stroke(
@@ -678,6 +695,10 @@ struct RemoteColorKeyButton: View {
                 }
                 .frame(maxWidth: width == nil ? .infinity : nil)
                 .frame(width: width, height: height)
+                .background {
+                    RemoteiOSShape.concentric
+                        .fill(swatchColor.opacity(theme.colorScheme == .dark ? 0.24 : 0.16))
+                }
                 .contentShape(RemoteiOSShape.concentric)
                 .accessibilityHidden(true)
         }
@@ -792,20 +813,24 @@ struct RemoteIconActionButton: View {
 
 // MARK: - Mode selector
 
-/// Segmented `D-Pad | Media | 123` selector with stationary text labels and a
-/// sliding glass selection indicator underneath so labels never drag sideways.
+/// Segmented `D-Pad | Media | 123` selector with stationary text labels.
+/// Keeps a neutral gray pill at rest and transitions to Liquid Glass while
+/// pressed or dragged (M4.11).
 struct RemoteModeSelector: View {
     @Binding var selection: RemoteMode
     let theme: RemoteiOSTheme
     let isEnabled: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @GestureState private var isInteracting = false
     @GestureState private var dragX: CGFloat? = nil
 
     private let modes = RemoteMode.allCases
 
     var body: some View {
         let trackShape = Capsule()
+        let isDark = theme.colorScheme == .dark
         GeometryReader { proxy in
             let inset: CGFloat = 4
             let innerWidth = max(1, proxy.size.width - inset * 2)
@@ -820,23 +845,41 @@ struct RemoteModeSelector: View {
 
             ZStack(alignment: .leading) {
                 trackShape
-                    .fill(Color.clear)
-                    .remoteGlass(.glassControl, in: trackShape)
-
-                // Sliding lens sits behind the stationary labels.
-                Capsule()
-                    .fill(theme.accentColor.opacity(0.32))
+                    .fill(theme.colors.elevatedFill.opacity(isDark ? 0.55 : 0.78))
                     .overlay {
-                        Capsule()
-                            .stroke(theme.accentColor.opacity(0.55), lineWidth: 1)
+                        trackShape
+                            .stroke(theme.colors.separator.opacity(0.4), lineWidth: 0.75)
                     }
-                    .frame(width: segmentWidth, height: max(0, proxy.size.height - inset * 2))
-                    .offset(x: inset + indicatorOffset)
-                    .animation(
-                        (dragX != nil || reduceMotion) ? nil : .spring(duration: 0.25, bounce: 0.15),
-                        value: indicatorOffset
-                    )
-                    .allowsHitTesting(false)
+
+                // Neutral gray pill while resting; true Liquid Glass when pressed/dragged (M4.11).
+                Group {
+                    if isInteracting && !reduceTransparency {
+                        Capsule()
+                            .fill(theme.accentColor.opacity(0.18))
+                            .glassEffect(.regular.interactive(), in: Capsule())
+                    } else {
+                        Capsule()
+                            .fill(isDark ? theme.colors.cardFill : Color(uiColor: .systemBackground))
+                            .overlay {
+                                Capsule()
+                                    .stroke(theme.colors.separator.opacity(isDark ? 0.55 : 0.35), lineWidth: 0.75)
+                            }
+                            .shadow(
+                                color: Color.black.opacity(isDark ? 0.32 : 0.10),
+                                radius: 4,
+                                x: 0,
+                                y: 1
+                            )
+                    }
+                }
+                .frame(width: segmentWidth, height: max(0, proxy.size.height - inset * 2))
+                .offset(x: inset + indicatorOffset)
+                .animation(
+                    (dragX != nil || reduceMotion) ? nil : .spring(duration: 0.25, bounce: 0.15),
+                    value: indicatorOffset
+                )
+                .animation(reduceMotion ? nil : RemoteMotion.quick, value: isInteracting)
+                .allowsHitTesting(false)
 
                 HStack(spacing: 0) {
                     ForEach(modes) { mode in
@@ -868,13 +911,17 @@ struct RemoteModeSelector: View {
             }
             .contentShape(trackShape)
             .simultaneousGesture(
-                DragGesture(minimumDistance: 6)
-                    .updating($dragX) { value, state, _ in
+                DragGesture(minimumDistance: 0)
+                    .updating($isInteracting) { _, state, _ in
                         guard isEnabled else { return }
+                        state = true
+                    }
+                    .updating($dragX) { value, state, _ in
+                        guard isEnabled, abs(value.translation.width) >= 6 else { return }
                         state = value.location.x
                     }
                     .onEnded { value in
-                        guard isEnabled else { return }
+                        guard isEnabled, abs(value.translation.width) >= 6 else { return }
                         let rawIndex = Int(((value.location.x - inset) / max(1, segmentWidth)).rounded(.down))
                         let clampedIndex = min(max(rawIndex, 0), modes.count - 1)
                         selection = modes[clampedIndex]

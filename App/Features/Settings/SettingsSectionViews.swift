@@ -57,12 +57,10 @@ struct SettingsSectionCard<Content: View>: View {
             contrast: colorSchemeContrast
         )
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        let fill = colorScheme == .dark
-            ? colors.elevatedFill.opacity(0.45)
-            : Color.black.opacity(0.035)
+        let fill = Color(uiColor: .secondarySystemGroupedBackground)
         let border = colorSchemeContrast == .increased
             ? colors.separator
-            : colors.separator.opacity(colorScheme == .dark ? 0.55 : 0.45)
+            : colors.separator.opacity(colorScheme == .dark ? 0.35 : 0.25)
 
         VStack(alignment: .leading, spacing: 0) {
             content
@@ -744,15 +742,6 @@ struct SettingsPinnedAppsSection: View {
 
     @State private var isShowingPicker = false
 
-    private var tileCountBinding: Binding<Int> {
-        Binding(
-            get: { appSettings.pinnedAppTileCount },
-            set: { newValue in
-                appSettings.pinnedAppTileCount = newValue
-            }
-        )
-    }
-
     var body: some View {
         let theme = RemoteiOSTheme(
             colorScheme: colorScheme,
@@ -765,39 +754,6 @@ struct SettingsPinnedAppsSection: View {
         ) {
             ShellSectionHeader(title: "Pinned Apps")
             SettingsSectionCard {
-                VStack(
-                    alignment: .leading,
-                    spacing: SettingsMetrics.controlSpacing(isCompactHeight: isCompactHeight)
-                ) {
-                    Text("Tile Count")
-                        .font(RemoteiOSTypography.body)
-                        .foregroundStyle(theme.colors.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    SettingsSegmentedChoice(
-                        title: "Pinned app tile count",
-                        options: AppSettings.allowedPinnedAppTileCounts.map { count in
-                            SettingsChoice(
-                                value: count,
-                                title: count == 6 ? "6 tiles" : "4 tiles",
-                                identifier: "settings.pinnedApps.tileCount.\(count)"
-                            )
-                        },
-                        selection: tileCountBinding,
-                        pickerIdentifier: "settings.pinnedApps.tileCountPicker",
-                        accessibilityLabel: "Pinned app tile count",
-                        accessibilityHint: "Choose 4 or 6 pinned app tiles for the Remote screen"
-                    )
-                    Text("Shows a 2×2 or 2×3 quick-launch grid at the top of the Remote screen.")
-                        .font(RemoteiOSTypography.footnote)
-                        .foregroundStyle(theme.colors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, SettingsMetrics.rowVerticalPadding(isCompactHeight: isCompactHeight))
-                .remoteSensoryFeedback(.selection, trigger: appSettings.pinnedAppTileCount)
-
-                SettingsSeparator()
-
                 Button {
                     isShowingPicker = true
                 } label: {
@@ -806,7 +762,7 @@ struct SettingsPinnedAppsSection: View {
                             Text("Manage Pinned Apps")
                                 .font(RemoteiOSTypography.body)
                                 .foregroundStyle(theme.colors.primaryText)
-                            Text("\(appSettings.pinnedAppIDs.count) of \(appSettings.pinnedAppTileCount) pinned")
+                            Text("\(appSettings.pinnedAppIDs.count) of \(AppSettings.defaultPinnedAppTileCount) pinned")
                                 .font(RemoteiOSTypography.footnote)
                                 .foregroundStyle(theme.colors.secondaryText)
                         }
@@ -828,7 +784,7 @@ struct SettingsPinnedAppsSection: View {
                 .accessibilityIdentifier("settings.pinnedApps.manageButton")
                 .accessibilityLabel(Text("Manage Pinned Apps"))
                 .accessibilityValue(
-                    Text("\(appSettings.pinnedAppIDs.count) of \(appSettings.pinnedAppTileCount) pinned")
+                    Text("\(appSettings.pinnedAppIDs.count) of \(AppSettings.defaultPinnedAppTileCount) pinned")
                 )
                 .accessibilityHint(Text("Opens the Pinned Apps picker"))
             }

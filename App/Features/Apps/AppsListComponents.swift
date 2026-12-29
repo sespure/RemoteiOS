@@ -263,6 +263,8 @@ struct AppsInputTile: View {
                 isEnabled: isEnabled
             )
         )
+        .clipShape(shape)
+        .compositingGroup()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(shape)
         .remoteHitTarget()
@@ -401,6 +403,8 @@ struct AppsAppTile: View {
                 isEnabled: isEnabled
             )
         )
+        .clipShape(shape)
+        .compositingGroup()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(shape)
         .remoteHitTarget()
