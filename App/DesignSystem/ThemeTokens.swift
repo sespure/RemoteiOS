@@ -32,7 +32,7 @@ enum RemoteiOSLayout {
     /// Baseline iPhone portrait viewport height.
     static let baselineHeight: CGFloat = 852
     /// Standard horizontal screen margin.
-    static let screenHorizontalPadding: CGFloat = 16
+    static let screenHorizontalPadding: CGFloat = 20
     /// Standard internal padding for static cards.
     static let cardPadding: CGFloat = 16
     /// Default spacing between glass controls inside one cluster.

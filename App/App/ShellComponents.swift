@@ -202,6 +202,102 @@ struct ShellErrorCard: View {
     }
 }
 
+/// Floating persistent error pill anchored above the tab bar (M4.16).
+/// Never auto-dismisses; dismiss only when the user swipes it away.
+struct ShellErrorPillBanner: View {
+    let error: WebOSError
+    let onDismiss: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accentChoice) private var accentChoice
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    @State private var dragOffset: CGSize = .zero
+
+    var body: some View {
+        let theme = RemoteiOSTheme(
+            colorScheme: colorScheme,
+            contrast: colorSchemeContrast,
+            accent: accentChoice
+        )
+        let shape = Capsule()
+        let borderOpacity: Double = colorSchemeContrast == .increased ? 0.9 : 0.45
+
+        HStack(spacing: RemoteiOSSpacing.sm) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                .foregroundStyle(theme.colors.error)
+                .accessibilityHidden(true)
+
+            Text(verbatim: error.shellSummary)
+                .font(RemoteiOSTypography.footnote.weight(.medium))
+                .foregroundStyle(theme.colors.primaryText)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, RemoteiOSSpacing.lg)
+        .padding(.vertical, RemoteiOSSpacing.sm + 2)
+        .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget, alignment: .leading)
+        .background {
+            if reduceTransparency {
+                shape.fill(theme.colors.cardFill)
+            } else {
+                shape.fill(.ultraThinMaterial)
+            }
+        }
+        .overlay {
+            shape.stroke(
+                theme.colors.error.opacity(borderOpacity),
+                lineWidth: colorSchemeContrast == .increased ? 2 : 1
+            )
+        }
+        .shadow(color: theme.colors.error.opacity(colorScheme == .dark ? 0.25 : 0.12), radius: 12, x: 0, y: 6)
+        .offset(x: dragOffset.width, y: max(0, dragOffset.height))
+        .opacity(dismissOpacity)
+        .gesture(
+            DragGesture(minimumDistance: 8)
+                .onChanged { value in
+                    dragOffset = value.translation
+                }
+                .onEnded { value in
+                    let shouldDismiss = abs(value.translation.width) > 90
+                        || value.translation.height > 44
+                        || abs(value.predictedEndTranslation.width) > 150
+                        || value.predictedEndTranslation.height > 90
+                    if shouldDismiss {
+                        withAnimation(reduceMotion ? nil : RemoteMotion.quick) {
+                            dragOffset = CGSize(
+                                width: abs(value.translation.width) > 40 ? (value.translation.width > 0 ? 400 : -400) : 0,
+                                height: value.translation.height > 20 ? 120 : 0
+                            )
+                        }
+                        onDismiss()
+                    } else {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.8)) {
+                            dragOffset = .zero
+                        }
+                    }
+                }
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: error.shellSummary))
+        .accessibilityHint(Text("Swipe to dismiss"))
+        .accessibilityAction(named: Text("Dismiss")) {
+            onDismiss()
+        }
+        .accessibilityIdentifier("shell.errorPillBanner")
+    }
+
+    private var dismissOpacity: Double {
+        let distance = max(abs(dragOffset.width) / 180, max(0, dragOffset.height) / 100)
+        return max(0.25, 1.0 - distance * 0.65)
+    }
+}
+
 /// Shared label for glass action buttons: localized title, SF Symbol icon or
 /// inline progress indicator, 44pt minimum height, and 4pt-grid padding.
 struct ShellGlassActionLabel: View {

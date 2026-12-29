@@ -22,20 +22,17 @@ enum ShellSheet: String, Identifiable {
 }
 
 /// 3-tab floating Liquid Glass shell: shared backdrop, shared header bar,
-/// and a system-styled `TabView` with per-tab minimize behavior.
-///
-/// The TabView keeps the default iOS 27 floating Liquid Glass tab bar; it is
-/// intentionally not restyled or wrapped in glass. Each placeholder tab root
-/// also applies its own `.tabBarMinimizeBehavior` so standalone previews and
-/// the tab content passed into `Tab` carry the same audited rule.
+/// a system-styled `TabView` with per-tab minimize behavior, and a persistent
+/// bottom error pill banner dismissed only by swipe (M4.16).
 struct RootShellView: View {
     @Environment(WebOSStore.self) private var store
     @Environment(AppSettingsStore.self) private var appSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTab: AppTab = .remote
     @State private var presentedSheet: ShellSheet?
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             RemoteiOSBackdrop()
                 .ignoresSafeArea()
 
@@ -47,6 +44,7 @@ struct RootShellView: View {
                 .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)
                 .padding(.top, RemoteiOSSpacing.sm)
                 .padding(.bottom, RemoteiOSSpacing.xs)
+                .zIndex(20)
 
                 TabView(selection: $selectedTab) {
                     Tab("Remote", systemImage: "av.remote", value: AppTab.remote) {
@@ -63,7 +61,24 @@ struct RootShellView: View {
                     }
                 }
             }
+
+            if let error = store.lastError {
+                ShellErrorPillBanner(error: error) {
+                    withAnimation(reduceMotion ? nil : RemoteMotion.quick) {
+                        store.clearLastError()
+                    }
+                }
+                .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)
+                .padding(.bottom, 76)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .move(edge: .bottom).combined(with: .opacity)
+                )
+                .zIndex(30)
+            }
         }
+        .animation(reduceMotion ? nil : RemoteMotion.standard, value: store.lastError != nil)
         .sheet(item: $presentedSheet) { sheet in
             switch sheet {
             case .tvManager:

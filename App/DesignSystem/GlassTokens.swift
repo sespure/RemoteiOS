@@ -197,60 +197,19 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
             contrast: colorSchemeContrast,
             accent: accentChoice
         )
-        let isDark = colorScheme == .dark
         let isPressed = configuration.isPressed && isEnabled && envIsEnabled
-        let isHighlighted = isPressed || isFlashing
-        let resolvedColor = paintSpillColor ?? theme.accentGradientColor(for: token)
-        let fadeOutAnimation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.24)
+
+        // Press glow and paint-spill effects are temporarily disabled globally (M4.15).
+        let _ = paintSpillColor
+        let _ = paintSpillScale
+        let _ = allowsPaintSpill
+        let _ = isFlashing
+        let _ = flashResetTask
 
         configuration.label
             .remoteGlass(token, in: shape)
             .overlay {
-                // Strictly clipped press gradient so even quick normal taps
-                // reveal a crisp highlight without bleeding into sibling buttons.
-                if let baseColor = resolvedColor, !reduceTransparency {
-                    shape
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    baseColor.opacity(isDark ? 0.50 : 0.36),
-                                    baseColor.opacity(isDark ? 0.26 : 0.16),
-                                    baseColor.opacity(isDark ? 0.44 : 0.28)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .opacity(isHighlighted ? 1.0 : 0.0)
-                        .animation(isPressed ? .none : fadeOutAnimation, value: isHighlighted)
-                        .allowsHitTesting(false)
-                }
-            }
-            .background {
-                if allowsPaintSpill, let baseColor = resolvedColor, !reduceTransparency {
-                    shape
-                        .fill(baseColor.opacity(isDark ? 0.55 : 0.38))
-                        .scaleEffect(isHighlighted ? paintSpillScale : (reduceMotion ? 1.0 : 0.90))
-                        .blur(radius: 10)
-                        .opacity(isHighlighted ? 1.0 : 0.0)
-                        .animation(isPressed ? .none : fadeOutAnimation, value: isHighlighted)
-                        .allowsHitTesting(false)
-                }
-            }
-            .overlay {
-                if let baseColor = resolvedColor {
-                    shape
-                        .stroke(
-                            baseColor.opacity(
-                                reduceTransparency
-                                    ? (isHighlighted ? 1.0 : 0.0)
-                                    : (isHighlighted ? (isDark ? 0.92 : 0.72) : 0.0)
-                            ),
-                            lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
-                        )
-                        .animation(isPressed ? .none : fadeOutAnimation, value: isHighlighted)
-                        .allowsHitTesting(false)
-                } else if isHighlighted && reduceTransparency {
+                if isPressed && reduceTransparency {
                     shape
                         .stroke(
                             theme.glassBorderColor(token),
@@ -259,26 +218,9 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
                         .allowsHitTesting(false)
                 }
             }
-            .opacity(reduceTransparency && isHighlighted ? 0.85 : 1.0)
+            .opacity(reduceTransparency && isPressed ? 0.85 : 1.0)
             .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
-            .zIndex(isHighlighted ? 1 : 0)
             .animation(reduceMotion ? nil : RemoteMotion.quick, value: isPressed)
-            .onChange(of: isPressed) { _, nowPressed in
-                flashResetTask?.cancel()
-                if nowPressed {
-                    isFlashing = true
-                } else {
-                    flashResetTask = Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(90))
-                        if !Task.isCancelled {
-                            isFlashing = false
-                        }
-                    }
-                }
-            }
-            .onDisappear {
-                flashResetTask?.cancel()
-            }
     }
 }
 

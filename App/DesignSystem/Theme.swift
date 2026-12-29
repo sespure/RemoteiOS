@@ -84,6 +84,26 @@ struct RemoteiOSSemanticColors: Sendable, Equatable {
         }
         return Color(hex: isIncreased ? 0x7D3D00 : 0xA85200)
     }
+
+    var keyRed: Color {
+        Color(hex: isDark ? 0xE5484D : 0xD93D42)
+    }
+
+    var keyGreen: Color {
+        Color(hex: isDark ? 0x30A46C : 0x268F5D)
+    }
+
+    var keyYellow: Color {
+        Color(hex: isDark ? 0xF5C542 : 0xD9A720)
+    }
+
+    var keyBlue: Color {
+        Color(hex: isDark ? 0x4C8DF6 : 0x2E70DE)
+    }
+
+    var touchpadDot: Color {
+        Color(hex: isDark ? 0xFFFFFF : 0x000000)
+    }
 }
 
 /// Visual theme composed from the active appearance, contrast, and accent.
