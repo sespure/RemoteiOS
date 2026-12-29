@@ -73,7 +73,7 @@ struct TouchpadGestureSurface: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Touchpad surface"))
-        .accessibilityHint(Text("Activate to control the pointer directly, or use the accessible controls below"))
+        .accessibilityHint(Text("Activate to control the pointer directly"))
         .accessibilityIdentifier("touchpad.surface")
         .accessibilityDirectTouch(true, options: .requiresActivation)
     }

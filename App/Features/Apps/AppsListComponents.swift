@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import SwiftUI
+import UIKit
 import WebOSClient
 
 // MARK: - Filtering and grouping
@@ -363,6 +364,7 @@ struct AppsAppTile: View {
     @Environment(WebOSStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tapTick = 0
+    @State private var loadedIcon: UIImage?
 
     private var isEnabled: Bool {
         isTVConnected
@@ -392,6 +394,14 @@ struct AppsAppTile: View {
         .accessibilityValue(Text(verbatim: isForeground ? String(localized: "Active") : ""))
         .accessibilityHint(Text("Launches \(app.title) on the TV"))
         .accessibilityIdentifier("apps.app.\(app.id)")
+        .task(id: app.iconURL) {
+            loadedIcon = nil
+            guard let rawURL = app.iconURL, let url = URL(string: rawURL) else { return }
+            let image = await TVAppIconLoader.shared.image(for: url)
+            if !Task.isCancelled {
+                loadedIcon = image
+            }
+        }
     }
 
     private var tileContent: some View {
@@ -435,12 +445,21 @@ struct AppsAppTile: View {
     }
 
     private var icon: some View {
-        Image(systemName: "app.fill")
-            .font(RemoteiOSTypography.headline)
-            .foregroundStyle(theme.accentColor)
-            .frame(width: 42, height: 42)
-            .background(theme.colors.elevatedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .accessibilityHidden(true)
+        Group {
+            if let loadedIcon {
+                Image(uiImage: loadedIcon)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "app.fill")
+                    .font(RemoteiOSTypography.headline)
+                    .foregroundStyle(theme.accentColor)
+            }
+        }
+        .frame(width: 42, height: 42)
+        .background(theme.colors.elevatedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityHidden(true)
     }
 
     private var foregroundBadge: some View {

@@ -36,6 +36,10 @@ public final class WebOSStore {
     public private(set) var isDiscoveringTVs = false
     public var wakeOnLANRetries: Int
     public var wakeOnLANRetryIntervalSeconds: Double
+    /// Best-known mute state across Remote and Touchpad, surviving stale or missing `getVolume` updates.
+    public private(set) var effectiveIsMuted: Bool = false
+    /// Local playback toggle state updated by `.play`, `.pause`, and `.stop` commands.
+    public private(set) var isPlaying: Bool = false
 
     // MARK: - Dependencies & internal state
 
@@ -50,6 +54,8 @@ public final class WebOSStore {
     @ObservationIgnored private var discoveryTask: Task<Void, Never>?
     @ObservationIgnored private var discoveryGeneration: UInt64 = 0
     @ObservationIgnored private var shouldReconnectOnForeground = false
+    @ObservationIgnored private var localMuteOverride: Bool?
+    @ObservationIgnored private var lastReportedMute: Bool?
 
     public init(
         transport: any WebSocketTransport = URLSessionWebSocketTransport(),
@@ -141,7 +147,7 @@ public final class WebOSStore {
             for await state in stream {
                 if Task.isCancelled { break }
                 guard let self else { break }
-                self.tvState = state
+                self.applyTVState(state)
             }
         }
     }
@@ -181,7 +187,22 @@ public final class WebOSStore {
         let state = await client.connectionState
         let stateTV = await client.tvState
         applyConnectionState(state)
-        tvState = stateTV
+        applyTVState(stateTV)
+    }
+
+    private func applyTVState(_ state: TVState) {
+        tvState = state
+        if let reported = state.volume?.isMuted {
+            if reported != lastReportedMute {
+                lastReportedMute = reported
+                localMuteOverride = nil
+                effectiveIsMuted = reported
+            } else if localMuteOverride == nil {
+                effectiveIsMuted = reported
+            }
+        } else if localMuteOverride == nil {
+            effectiveIsMuted = false
+        }
     }
 
     // MARK: - Profiles
@@ -301,12 +322,51 @@ public final class WebOSStore {
             } else {
                 _ = try await client.sendCommand(command)
             }
+            applyOptimisticState(for: command)
             await syncTVStateFromClient()
             lastError = nil
             return true
         } catch {
             lastError = Self.mapError(error)
             return false
+        }
+    }
+
+    /// Toggles mute reliably even if live `tvState.volume?.isMuted` is stale or missing.
+    @discardableResult
+    public func toggleMute() async -> Bool {
+        let previousOverride = localMuteOverride
+        let previousEffective = effectiveIsMuted
+        let target = !effectiveIsMuted
+        localMuteOverride = target
+        effectiveIsMuted = target
+        let succeeded = await sendCommand(.setMute(target))
+        if !succeeded {
+            localMuteOverride = previousOverride
+            effectiveIsMuted = previousEffective
+        }
+        return succeeded
+    }
+
+    /// Toggles media playback between `.play` and `.pause`.
+    @discardableResult
+    public func togglePlayPause() async -> Bool {
+        let target = !isPlaying
+        let command: RemoteCommand = target ? .play : .pause
+        return await sendCommand(command)
+    }
+
+    private func applyOptimisticState(for command: RemoteCommand) {
+        switch command {
+        case .setMute(let muted):
+            localMuteOverride = muted
+            effectiveIsMuted = muted
+        case .play:
+            isPlaying = true
+        case .pause, .stop:
+            isPlaying = false
+        default:
+            break
         }
     }
 
@@ -326,7 +386,8 @@ public final class WebOSStore {
     }
 
     private func syncTVStateFromClient() async {
-        tvState = await client.tvState
+        let state = await client.tvState
+        applyTVState(state)
     }
 
     // MARK: - Wake-on-LAN
@@ -474,7 +535,11 @@ public final class WebOSStore {
             self.activeProfile = profiles.first
         }
         self.connectionState = connectionState
+        self.localMuteOverride = nil
+        self.lastReportedMute = tvState.volume?.isMuted
         self.tvState = tvState
+        self.effectiveIsMuted = tvState.volume?.isMuted ?? false
+        self.isPlaying = false
         self.lastError = lastError
         self.isWakingTV = isWakingTV
         self.discoveredTVs = discoveredTVs

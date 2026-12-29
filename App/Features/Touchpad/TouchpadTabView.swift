@@ -4,9 +4,8 @@
 import SwiftUI
 import WebOSClient
 
-/// Touchpad tab: full-height gesture surface (drag to move, tap to click,
-/// two-finger drag to scroll), a dedicated non-overlapping quick-action strip,
-/// and an always-visible accessible fallback toolbar.
+/// Touchpad tab: expanded gesture surface (drag to move, tap to click,
+/// two-finger drag to scroll) and a dedicated non-overlapping quick-action strip.
 struct TouchpadTabView: View {
     @Environment(WebOSStore.self) private var store
     @Environment(AppSettingsStore.self) private var appSettings
@@ -25,11 +24,7 @@ struct TouchpadTabView: View {
     }
 
     private var isMuted: Bool {
-        store.tvState.volume?.isMuted ?? false
-    }
-
-    private var showsSubtitle: Bool {
-        !isCompactHeight && !dynamicTypeSize.isAccessibilitySize
+        store.effectiveIsMuted
     }
 
     var body: some View {
@@ -46,8 +41,6 @@ struct TouchpadTabView: View {
                 alignment: .leading,
                 spacing: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
             ) {
-                header(theme: theme)
-
                 if let error = store.lastError {
                     ShellErrorCard(error: error)
                 }
@@ -79,34 +72,10 @@ struct TouchpadTabView: View {
                     Text("Drag to move · Tap to click · Two-finger drag to scroll")
                         .font(RemoteiOSTypography.footnote)
                         .foregroundStyle(theme.colors.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("touchpad.hint")
                 }
-
-                TouchpadAccessibilityToolbar(
-                    isConnected: isConnected,
-                    onMoveUp: {
-                        sendCommand(.up)
-                    },
-                    onMoveDown: {
-                        sendCommand(.down)
-                    },
-                    onMoveLeft: {
-                        sendCommand(.left)
-                    },
-                    onMoveRight: {
-                        sendCommand(.right)
-                    },
-                    onClick: {
-                        handleToolbarClick()
-                    },
-                    onBack: {
-                        sendCommand(.back)
-                    },
-                    onHome: {
-                        sendCommand(.home)
-                    }
-                )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)
@@ -125,23 +94,6 @@ struct TouchpadTabView: View {
         }
         .onChange(of: appSettings.hapticsEnabled) { _, newValue in
             hapticEngine.isEnabled = newValue
-        }
-    }
-
-    // MARK: - Header
-
-    private func header(theme: RemoteiOSTheme) -> some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
-            Text("Touchpad")
-                .font(RemoteiOSTypography.title)
-                .foregroundStyle(theme.colors.primaryText)
-                .accessibilityAddTraits(.isHeader)
-            if showsSubtitle {
-                Text("Swipe to move, tap to click, and scroll with two fingers on the TV screen.")
-                    .font(RemoteiOSTypography.footnote)
-                    .foregroundStyle(theme.colors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 
@@ -185,7 +137,7 @@ struct TouchpadTabView: View {
                 }
 
                 quickStripButton(
-                    systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                    systemImage: "speaker.slash.fill",
                     title: muteLabel,
                     hint: muteHint,
                     identifier: "touchpad.quick.mute",
@@ -229,9 +181,13 @@ struct TouchpadTabView: View {
             .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: token,
+                isEnabled: isConnected
+            )
+        )
         .remoteHitTarget()
-        .remoteGlass(token)
         .disabled(!isConnected)
         .accessibilityLabel(Text(title))
         .accessibilityHint(Text(hint))
@@ -279,14 +235,6 @@ struct TouchpadTabView: View {
         }
     }
 
-    private func handleToolbarClick() {
-        guard store.connectionState == .connected else { return }
-        let webOSStore = store
-        Task { @MainActor in
-            _ = await webOSStore.clickTouchpad()
-        }
-    }
-
     private func handleScrollDelta(_ delta: CGPoint) {
         guard store.connectionState == .connected else { return }
         let sensitivity = appSettings.touchpadSensitivity
@@ -309,7 +257,10 @@ struct TouchpadTabView: View {
 
     private func handleToggleMute() {
         guard store.connectionState == .connected else { return }
-        sendCommand(.setMute(!isMuted))
+        let webOSStore = store
+        Task { @MainActor in
+            _ = await webOSStore.toggleMute()
+        }
     }
 
     private func sendCommand(_ command: RemoteCommand) {

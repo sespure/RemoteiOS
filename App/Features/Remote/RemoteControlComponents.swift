@@ -58,9 +58,12 @@ struct RemoteCommandButton<S: Shape>: View {
     let shape: S
     var systemImage: String?
     var text: LocalizedStringKey?
-    var width: CGFloat = 56
+    var width: CGFloat? = 56
     var height: CGFloat = 56
     var isEnabled: Bool = true
+    var paintSpillColor: Color? = nil
+    var paintSpillScale: CGFloat = 1.5
+    var allowsPaintSpill: Bool = true
 
     @State private var pressTick = 0
 
@@ -73,10 +76,20 @@ struct RemoteCommandButton<S: Shape>: View {
             }
         } label: {
             labelContent
+                .frame(maxWidth: width == nil ? .infinity : nil)
                 .frame(width: width, height: height)
                 .contentShape(shape)
         }
-        .buttonStyle(RemoteGlassButtonStyle(token: glass, shape: shape, isEnabled: isEnabled))
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: glass,
+                shape: shape,
+                isEnabled: isEnabled,
+                paintSpillColor: paintSpillColor,
+                paintSpillScale: paintSpillScale,
+                allowsPaintSpill: allowsPaintSpill
+            )
+        )
         .contentShape(shape)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
@@ -114,9 +127,12 @@ extension RemoteCommandButton where S == ConcentricRectangle {
         glass: GlassToken,
         systemImage: String? = nil,
         text: LocalizedStringKey? = nil,
-        width: CGFloat = 56,
+        width: CGFloat? = 56,
         height: CGFloat = 56,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        paintSpillColor: Color? = nil,
+        paintSpillScale: CGFloat = 1.5,
+        allowsPaintSpill: Bool = true
     ) {
         self.command = command
         self.identifier = identifier
@@ -130,12 +146,69 @@ extension RemoteCommandButton where S == ConcentricRectangle {
         self.width = width
         self.height = height
         self.isEnabled = isEnabled
+        self.paintSpillColor = paintSpillColor
+        self.paintSpillScale = paintSpillScale
+        self.allowsPaintSpill = allowsPaintSpill
+    }
+}
+
+/// Custom-action glass button for local toggle commands such as Mute and Play/Pause.
+struct RemoteToggleGlassButton<S: Shape>: View {
+    let identifier: String
+    let accessibilityLabel: LocalizedStringKey
+    let accessibilityHint: LocalizedStringKey
+    let theme: RemoteiOSTheme
+    let glass: GlassToken
+    let shape: S
+    let systemImage: String
+    var width: CGFloat? = 56
+    var height: CGFloat = 56
+    var isEnabled: Bool = true
+    var paintSpillColor: Color? = nil
+    var paintSpillScale: CGFloat = 1.5
+    var allowsPaintSpill: Bool = true
+    let action: () -> Void
+
+    @State private var pressTick = 0
+
+    var body: some View {
+        Button {
+            guard isEnabled else { return }
+            pressTick &+= 1
+            action()
+        } label: {
+            Image(systemName: systemImage)
+                .font(RemoteiOSTypography.headline)
+                .foregroundStyle(theme.colors.primaryText)
+                .frame(maxWidth: width == nil ? .infinity : nil)
+                .frame(width: width, height: height)
+                .contentShape(shape)
+                .accessibilityHidden(true)
+        }
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: glass,
+                shape: shape,
+                isEnabled: isEnabled,
+                paintSpillColor: paintSpillColor,
+                paintSpillScale: paintSpillScale,
+                allowsPaintSpill: allowsPaintSpill
+            )
+        )
+        .contentShape(shape)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
+        .accessibilityLabel(Text(accessibilityLabel))
+        .accessibilityHint(Text(accessibilityHint))
+        .accessibilityIdentifier(identifier)
+        .remoteSensoryFeedback(.press, trigger: pressTick)
     }
 }
 
 // MARK: - Circular real-remote D-Pad
 
 /// Annular-sector wedge shape for the 4 directional arrows of `CircularDPadView`.
+/// Uses crisp unrounded edges along the arrow boundaries (`cornerRadius = 0`).
 struct DPadArcSegmentShape: Shape {
     let centerAngle: Angle
     let innerRadiusRatio: CGFloat
@@ -148,7 +221,7 @@ struct DPadArcSegmentShape: Shape {
         innerRadiusRatio: CGFloat = 0.48,
         outerMargin: CGFloat = 2,
         halfGap: CGFloat = 2.5,
-        cornerRadius: CGFloat = 8
+        cornerRadius: CGFloat = 0
     ) {
         self.centerAngle = centerAngle
         self.innerRadiusRatio = innerRadiusRatio
@@ -175,17 +248,9 @@ struct DPadArcSegmentShape: Shape {
 
         let tOuter = sqrt(max(0, outerRadius * outerRadius - safeHalfGap * safeHalfGap))
         let tInner = sqrt(max(0, innerRadius * innerRadius - safeHalfGap * safeHalfGap))
-        let cr = min(cornerRadius, max(0, (tOuter - tInner) * 0.35))
 
         let outerAngleGap = asin(min(0.45, safeHalfGap / outerRadius))
         let innerAngleGap = asin(min(0.45, safeHalfGap / innerRadius))
-        let oPad = outerRadius > 0 ? cr / outerRadius : 0
-        let iPad = innerRadius > 0 ? cr / innerRadius : 0
-
-        let oStart = theta1 + outerAngleGap + oPad
-        let oEnd = theta2 - outerAngleGap - oPad
-        let iStart = theta1 + innerAngleGap + iPad
-        let iEnd = theta2 - innerAngleGap - iPad
 
         func pointOnCircle(_ radius: CGFloat, _ angle: Double) -> CGPoint {
             CGPoint(
@@ -207,6 +272,43 @@ struct DPadArcSegmentShape: Shape {
                 y: center.y + t * u2.y + safeHalfGap * n2.y
             )
         }
+
+        if cornerRadius <= 0 {
+            let oStart = theta1 + outerAngleGap
+            let oEnd = theta2 - outerAngleGap
+            let iStart = theta1 + innerAngleGap
+            let iEnd = theta2 - innerAngleGap
+
+            var path = Path()
+            path.move(to: pointOnEdge1(tInner))
+            path.addLine(to: pointOnEdge1(tOuter))
+            path.addArc(
+                center: center,
+                radius: outerRadius,
+                startAngle: .radians(oStart),
+                endAngle: .radians(oEnd),
+                clockwise: false
+            )
+            path.addLine(to: pointOnEdge2(tInner))
+            path.addArc(
+                center: center,
+                radius: innerRadius,
+                startAngle: .radians(iEnd),
+                endAngle: .radians(iStart),
+                clockwise: true
+            )
+            path.closeSubpath()
+            return path
+        }
+
+        let cr = min(cornerRadius, max(0, (tOuter - tInner) * 0.35))
+        let oPad = outerRadius > 0 ? cr / outerRadius : 0
+        let iPad = innerRadius > 0 ? cr / innerRadius : 0
+
+        let oStart = theta1 + outerAngleGap + oPad
+        let oEnd = theta2 - outerAngleGap - oPad
+        let iStart = theta1 + innerAngleGap + iPad
+        let iEnd = theta2 - innerAngleGap - iPad
 
         let cOuter1 = pointOnCircle(outerRadius, theta1 + outerAngleGap)
         let cOuter2 = pointOnCircle(outerRadius, theta2 - outerAngleGap)
@@ -243,7 +345,7 @@ struct DPadArcSegmentShape: Shape {
 }
 
 /// Real-remote circular clickpad: 4 accent-tinted annular-sector arrow buttons
-/// with angular gaps and a full circular OK button filling the interior.
+/// with sharp unrounded edges and a full circular OK button filling the interior.
 struct CircularDPadView: View {
     @Environment(WebOSStore.self) private var store
 
@@ -269,7 +371,8 @@ struct CircularDPadView: View {
     }
 
     var body: some View {
-        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+        // Use spacing: 0 so sibling segments do not merge press highlights.
+        GlassCluster(spacing: 0) {
             ZStack {
                 segmentButton(
                     command: .up,
@@ -324,7 +427,8 @@ struct CircularDPadView: View {
         let shape = DPadArcSegmentShape(
             centerAngle: angle,
             innerRadiusRatio: innerRadiusRatio,
-            outerMargin: outerMargin
+            outerMargin: outerMargin,
+            cornerRadius: 0
         )
         let offsetX = cos(angle.radians) * chevronRadius
         let offsetY = sin(angle.radians) * chevronRadius
@@ -347,7 +451,14 @@ struct CircularDPadView: View {
             .frame(width: diameter, height: diameter)
             .contentShape(shape)
         }
-        .buttonStyle(RemoteGlassButtonStyle(token: .glassPrimary, shape: shape, isEnabled: isEnabled))
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: .glassPrimary,
+                shape: shape,
+                isEnabled: isEnabled,
+                allowsPaintSpill: false
+            )
+        )
         .contentShape(shape)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
@@ -370,7 +481,15 @@ struct CircularDPadView: View {
                 .frame(width: centerButtonDiameter, height: centerButtonDiameter)
                 .contentShape(Circle())
         }
-        .buttonStyle(RemoteGlassButtonStyle(token: .glassPrimary, shape: Circle(), isEnabled: isEnabled))
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: .glassPrimary,
+                shape: Circle(),
+                isEnabled: isEnabled,
+                paintSpillScale: 1.45,
+                allowsPaintSpill: true
+            )
+        )
         .contentShape(Circle())
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
@@ -394,8 +513,8 @@ struct RemoteVerticalSlider: View {
     let accessibilityHint: LocalizedStringKey
     let theme: RemoteiOSTheme
     var isEnabled: Bool = true
-    var width: CGFloat = 48
-    var height: CGFloat = 216
+    var width: CGFloat = 52
+    var height: CGFloat = 236
     var onEditingChanged: (Bool) -> Void
     var onAdjust: (Int) -> Void
 
@@ -519,7 +638,8 @@ struct RemoteVerticalSlider: View {
 
 // MARK: - Color key button
 
-/// Color key with a semantic colored swatch inside its glass surface.
+/// Color key with a semantic colored swatch inside its glass surface and a
+/// matching ~1.5x paint-spill blot underneath while pressed.
 struct RemoteColorKeyButton: View {
     @Environment(WebOSStore.self) private var store
 
@@ -530,7 +650,8 @@ struct RemoteColorKeyButton: View {
     let swatchColor: Color
     let theme: RemoteiOSTheme
     let glass: GlassToken
-    let size: CGFloat
+    let height: CGFloat
+    var width: CGFloat? = nil
     let isEnabled: Bool
 
     @State private var pressTick = 0
@@ -545,7 +666,7 @@ struct RemoteColorKeyButton: View {
         } label: {
             Circle()
                 .fill(swatchColor)
-                .frame(width: size * 0.42, height: size * 0.42)
+                .frame(width: height * 0.42, height: height * 0.42)
                 .overlay {
                     Circle()
                         .stroke(
@@ -553,11 +674,20 @@ struct RemoteColorKeyButton: View {
                             lineWidth: 1
                         )
                 }
-                .frame(width: size, height: size)
+                .frame(maxWidth: width == nil ? .infinity : nil)
+                .frame(width: width, height: height)
                 .contentShape(RemoteiOSShape.concentric)
                 .accessibilityHidden(true)
         }
-        .buttonStyle(RemoteGlassButtonStyle(token: glass, isEnabled: isEnabled))
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: glass,
+                isEnabled: isEnabled,
+                paintSpillColor: swatchColor,
+                paintSpillScale: 1.5,
+                allowsPaintSpill: true
+            )
+        )
         .contentShape(RemoteiOSShape.concentric)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)

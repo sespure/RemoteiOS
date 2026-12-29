@@ -120,8 +120,14 @@ struct RemoteCardSurfaceModifier: ViewModifier {
     }
 }
 
-/// Glass button style that wraps a label in `.remoteGlass(_:in:)` and fades
-/// in a same-color accent gradient behind accented tokens while pressed.
+/// Glass button style that wraps a label in `.remoteGlass(_:in:)` and isolates
+/// press highlights strictly to the pressed button.
+///
+/// For colored buttons (either an explicit `paintSpillColor` or an accented
+/// token such as `.glassPrimary` / `.glassTintedDestructive` /
+/// `.glassTintedStandby`), pressing reveals a same-color gradient clipped to
+/// the button's shape and, when `allowsPaintSpill` is true, a soft paint-spill
+/// blot underneath scaled by `paintSpillScale` (default `1.5×`).
 ///
 /// Honors Reduce Transparency (border and opacity feedback without a
 /// translucent glow halo) and Reduce Motion (instant state changes without
@@ -130,20 +136,39 @@ struct RemoteGlassButtonStyle<S: Shape>: ButtonStyle {
     let token: GlassToken
     let shape: S
     var isEnabled: Bool = true
+    var paintSpillColor: Color? = nil
+    var paintSpillScale: CGFloat = 1.5
+    var allowsPaintSpill: Bool = true
 
     func makeBody(configuration: Configuration) -> some View {
         RemoteGlassButtonBody(
             configuration: configuration,
             token: token,
             shape: shape,
-            isEnabled: isEnabled
+            isEnabled: isEnabled,
+            paintSpillColor: paintSpillColor,
+            paintSpillScale: paintSpillScale,
+            allowsPaintSpill: allowsPaintSpill
         )
     }
 }
 
 extension RemoteGlassButtonStyle where S == ConcentricRectangle {
-    init(token: GlassToken, isEnabled: Bool = true) {
-        self.init(token: token, shape: RemoteiOSShape.concentric, isEnabled: isEnabled)
+    init(
+        token: GlassToken,
+        isEnabled: Bool = true,
+        paintSpillColor: Color? = nil,
+        paintSpillScale: CGFloat = 1.5,
+        allowsPaintSpill: Bool = true
+    ) {
+        self.init(
+            token: token,
+            shape: RemoteiOSShape.concentric,
+            isEnabled: isEnabled,
+            paintSpillColor: paintSpillColor,
+            paintSpillScale: paintSpillScale,
+            allowsPaintSpill: allowsPaintSpill
+        )
     }
 }
 
@@ -152,6 +177,9 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
     let token: GlassToken
     let shape: S
     let isEnabled: Bool
+    let paintSpillColor: Color?
+    let paintSpillScale: CGFloat
+    let allowsPaintSpill: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -168,57 +196,66 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
         )
         let isDark = colorScheme == .dark
         let isPressed = configuration.isPressed && isEnabled && envIsEnabled
-        let accentGradientColor = theme.accentGradientColor(for: token)
+        let resolvedColor = paintSpillColor ?? theme.accentGradientColor(for: token)
         let pressAnimation: Animation? = reduceMotion ? nil : RemoteMotion.quick
 
         configuration.label
             .remoteGlass(token, in: shape)
-            .background {
-                if let baseColor = accentGradientColor, !reduceTransparency {
-                    GeometryReader { proxy in
-                        let maxDimension = max(proxy.size.width, proxy.size.height)
-                        let gradientEndRadius = max(maxDimension * 0.65, 28)
-                        ZStack {
-                            shape
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            baseColor.opacity(isDark ? 0.55 : 0.38),
-                                            baseColor.opacity(isDark ? 0.28 : 0.18),
-                                            baseColor.opacity(isDark ? 0.45 : 0.30)
-                                        ],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                            shape
-                                .fill(
-                                    RadialGradient(
-                                        colors: [
-                                            baseColor.opacity(isDark ? 0.65 : 0.45),
-                                            baseColor.opacity(0.0)
-                                        ],
-                                        center: .center,
-                                        startRadius: 0,
-                                        endRadius: gradientEndRadius
-                                    )
-                                )
-                                .padding(-6)
-                                .blur(radius: 6)
-                        }
+            .overlay {
+                // Strictly clipped press highlight so overlapping shapes (such
+                // as D-Pad arc segments) never illuminate sibling buttons.
+                if let baseColor = resolvedColor, !reduceTransparency {
+                    shape
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    baseColor.opacity(isDark ? 0.42 : 0.30),
+                                    baseColor.opacity(isDark ? 0.22 : 0.14),
+                                    baseColor.opacity(isDark ? 0.36 : 0.24)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
                         .opacity(isPressed ? 1.0 : 0.0)
                         .allowsHitTesting(false)
+                }
+            }
+            .background {
+                if allowsPaintSpill, let baseColor = resolvedColor, !reduceTransparency {
+                    GeometryReader { proxy in
+                        let maxDimension = max(proxy.size.width, proxy.size.height)
+                        let blotDiameter = max(maxDimension * paintSpillScale, 48)
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        baseColor.opacity(isDark ? 0.72 : 0.52),
+                                        baseColor.opacity(isDark ? 0.32 : 0.22),
+                                        baseColor.opacity(0.0)
+                                    ],
+                                    center: .center,
+                                    startRadius: 0,
+                                    endRadius: blotDiameter / 2
+                                )
+                            )
+                            .frame(width: blotDiameter, height: blotDiameter)
+                            .blur(radius: 10)
+                            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                            .opacity(isPressed ? 1.0 : 0.0)
+                            .scaleEffect(isPressed ? 1.0 : (reduceMotion ? 1.0 : 0.72))
+                            .allowsHitTesting(false)
                     }
                 }
             }
             .overlay {
-                if let baseColor = accentGradientColor {
+                if let baseColor = resolvedColor {
                     shape
                         .stroke(
                             baseColor.opacity(
                                 reduceTransparency
                                     ? (isPressed ? 1.0 : 0.0)
-                                    : (isPressed ? (isDark ? 0.85 : 0.65) : 0.0)
+                                    : (isPressed ? (isDark ? 0.90 : 0.70) : 0.0)
                             ),
                             lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
                         )
@@ -234,6 +271,7 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
             }
             .opacity(reduceTransparency && isPressed ? 0.85 : 1.0)
             .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
+            .zIndex(isPressed ? 1 : 0)
             .animation(pressAnimation, value: isPressed)
     }
 }

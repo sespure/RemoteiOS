@@ -50,7 +50,12 @@ final class M5FlowUITests: XCTestCase {
         XCTAssertLessThan(screenOffFrame.midX, chUpFrame.midX, "Screen Off should be left of Channel Up")
 
         tapElement("remote.mode.media", in: app)
-        XCTAssertTrue(elementExists("remote.media.play", in: app, timeout: 10), "Expected media play button")
+        XCTAssertTrue(elementExists("remote.media.playPause", in: app, timeout: 10), "Expected media Play/Pause toggle button")
+        XCTAssertFalse(element(withIdentifier: "remote.media.pause", in: app).exists, "Separate Pause button should be removed")
+        XCTAssertTrue(elementExists("remote.media.menu", in: app, timeout: 10), "Expected Menu button in Media top slot")
+        XCTAssertTrue(elementExists("remote.media.stop", in: app, timeout: 10), "Expected Stop button in Media bottom slot")
+        XCTAssertTrue(elementExists("remote.media.rewind", in: app, timeout: 10), "Expected Rewind button in Media left slot")
+        XCTAssertTrue(elementExists("remote.media.fastForward", in: app, timeout: 10), "Expected Fast-Forward button in Media right slot")
         XCTAssertTrue(elementExists("remote.color.red", in: app, timeout: 10), "Expected red color button")
 
         tapElement("remote.mode.numeric", in: app)
@@ -64,7 +69,7 @@ final class M5FlowUITests: XCTestCase {
     // MARK: - Touchpad
 
     @MainActor
-    func testTouchpadSurfaceAndAccessibleToolbarInConnectedMock() {
+    func testTouchpadSurfaceAndQuickStripInConnectedMock() {
         let app = launchApp(scenario: "connected")
         XCTAssertTrue(element(withIdentifier: "remoteTabContent", in: app).waitForExistence(timeout: 10))
 
@@ -76,10 +81,20 @@ final class M5FlowUITests: XCTestCase {
 
         XCTAssertTrue(elementExists("touchpad.surface", in: app, timeout: 10), "Expected touchpad surface")
 
-        for identifier in ["touchpad.moveUp", "touchpad.click", "touchpad.back", "touchpad.home"] {
-            XCTAssertTrue(
-                elementExists(identifier, in: app, timeout: 10),
-                "Expected accessible touchpad toolbar control \(identifier)"
+        // Verify Accessible Controls header and all 7 toolbar buttons are removed
+        XCTAssertFalse(app.staticTexts["Accessible Controls"].exists, "Accessible Controls header should be removed")
+        for identifier in [
+            "touchpad.moveUp",
+            "touchpad.moveDown",
+            "touchpad.moveLeft",
+            "touchpad.moveRight",
+            "touchpad.click",
+            "touchpad.back",
+            "touchpad.home"
+        ] {
+            XCTAssertFalse(
+                element(withIdentifier: identifier, in: app).exists,
+                "Expected removed accessible touchpad control \(identifier) not to exist"
             )
         }
 
@@ -94,13 +109,6 @@ final class M5FlowUITests: XCTestCase {
                 quickControl.frame.intersects(surfaceFrame),
                 "Expected \(identifier) not to overlap the touchpad surface"
             )
-        }
-
-        let clickButton = ensureVisible("touchpad.click", in: app)
-        XCTAssertTrue(clickButton.exists, "Expected touchpad click control to exist")
-        if clickButton.isHittable {
-            clickButton.tap()
-            XCTAssertEqual(app.state, .runningForeground)
         }
     }
 

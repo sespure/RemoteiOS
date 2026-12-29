@@ -4,10 +4,11 @@
 import SwiftUI
 import WebOSClient
 
-/// M5.1 Remote screen: pinned app tiles, real-remote circular clickpad flanked
+/// Remote screen: pinned app tiles, real-remote circular clickpad flanked
 /// by vertical Brightness and Volume sliders, single Mute button, mode selector,
-/// navigation/media/color/numeric clusters, channel row with Screen Off between
-/// Up and Down, and actionable non-connected lifecycle states.
+/// full-width navigation/color rows, cross-layout Media cluster with Play/Pause
+/// toggle + Menu/Stop, proportional numeric keypad, channel row with Screen Off
+/// between Up and Down, and actionable non-connected lifecycle states.
 struct RemoteTabView: View {
     let onOpenTVManager: () -> Void
 
@@ -60,26 +61,26 @@ struct RemoteTabView: View {
     }
 
     private var isMuted: Bool {
-        store.tvState.volume?.isMuted ?? false
+        store.effectiveIsMuted
+    }
+
+    private var isPlaying: Bool {
+        store.isPlaying
     }
 
     private var dpadDiameter: CGFloat {
-        isCompactHeight ? 196 : 216
+        isCompactHeight ? 204 : 236
     }
 
     private var sliderWidth: CGFloat {
-        isCompactHeight ? 46 : 48
+        isCompactHeight ? 48 : 54
     }
 
     private var sliderHeight: CGFloat {
         dpadDiameter
     }
 
-    private var hardwareButtonSize: CGFloat {
-        isCompactHeight ? 44 : 52
-    }
-
-    private var mediaButtonSize: CGFloat {
+    private var hardwareButtonHeight: CGFloat {
         isCompactHeight ? 46 : 52
     }
 
@@ -88,14 +89,6 @@ struct RemoteTabView: View {
     }
 
     private var deckButtonHeight: CGFloat {
-        isCompactHeight ? 44 : 48
-    }
-
-    private var keypadButtonWidth: CGFloat {
-        isCompactHeight ? 52 : 60
-    }
-
-    private var keypadButtonHeight: CGFloat {
         isCompactHeight ? 44 : 48
     }
 
@@ -467,7 +460,7 @@ struct RemoteTabView: View {
             systemImage: isScreenOff ? "sun.max.fill" : "moon.fill",
             identifier: "remote.screenOffButton",
             hint: isScreenOff ? "Turns the TV screen on" : "Turns the TV screen off",
-            glass: .glassTintedStandby,
+            glass: isScreenOff ? .glassPrimary : .glassControl,
             theme: theme,
             isEnabled: isConnected,
             action: toggleScreen
@@ -512,10 +505,24 @@ struct RemoteTabView: View {
         }
     }
 
+    private func toggleMute() {
+        let webOSStore = store
+        Task {
+            _ = await webOSStore.toggleMute()
+        }
+    }
+
+    private func togglePlayPause() {
+        let webOSStore = store
+        Task {
+            _ = await webOSStore.togglePlayPause()
+        }
+    }
+
     // MARK: - 3-column main control deck
 
     private func controlDeck(theme: RemoteiOSTheme) -> some View {
-        HStack(alignment: .top, spacing: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md) {
+        HStack(alignment: .top, spacing: isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm) {
             brightnessColumn(theme: theme)
 
             Spacer(minLength: 0)
@@ -572,18 +579,18 @@ struct RemoteTabView: View {
                     onEditingChanged: handleVolumeEditing,
                     onAdjust: { delta in adjustVolume(by: delta) }
                 )
-                RemoteCommandButton(
-                    command: .setMute(!isMuted),
+                RemoteToggleGlassButton(
                     identifier: "remote.volume.mute",
                     accessibilityLabel: isMuted ? "Unmute" : "Mute",
                     accessibilityHint: isMuted ? "Unmutes the TV" : "Mutes the TV",
                     theme: theme,
                     glass: isMuted ? .glassPrimary : .glassControl,
                     shape: Circle(),
-                    systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                    systemImage: "speaker.slash.fill",
                     width: RemoteiOSLayout.minimumHitTarget,
                     height: RemoteiOSLayout.minimumHitTarget,
-                    isEnabled: isConnected
+                    isEnabled: isConnected,
+                    action: toggleMute
                 )
                 .hardwareGlyphDynamicTypeCap()
             }
@@ -617,11 +624,11 @@ struct RemoteTabView: View {
         switch mode {
         case .dpad:
             navigationCluster(theme: theme)
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity)
                 .remoteTransition()
         case .media:
             colorCluster(theme: theme)
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity)
                 .remoteTransition()
         case .numeric:
             EmptyView()
@@ -631,7 +638,7 @@ struct RemoteTabView: View {
     // MARK: - Clusters
 
     private func navigationCluster(theme: RemoteiOSTheme) -> some View {
-        let size = hardwareButtonSize
+        let height = hardwareButtonHeight
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
                 RemoteCommandButton(
@@ -642,8 +649,8 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "arrow.uturn.backward",
-                    width: size,
-                    height: size,
+                    width: nil,
+                    height: height,
                     isEnabled: isConnected
                 )
                 RemoteCommandButton(
@@ -654,8 +661,8 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "house",
-                    width: size,
-                    height: size,
+                    width: nil,
+                    height: height,
                     isEnabled: isConnected
                 )
                 RemoteCommandButton(
@@ -666,8 +673,8 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "cable.connector",
-                    width: size,
-                    height: size,
+                    width: nil,
+                    height: height,
                     isEnabled: isConnected
                 )
                 RemoteCommandButton(
@@ -678,8 +685,8 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "line.3.horizontal",
-                    width: size,
-                    height: size,
+                    width: nil,
+                    height: height,
                     isEnabled: isConnected
                 )
                 RemoteCommandButton(
@@ -690,22 +697,43 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "info.circle",
-                    width: size,
-                    height: size,
+                    width: nil,
+                    height: height,
                     isEnabled: isConnected
                 )
             }
+            .frame(maxWidth: .infinity)
         }
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("TV Controls"))
     }
 
+    /// Cross-layout Media cluster matching the updated D-Pad footprint:
+    /// top Menu square, bottom Stop square, left Rewind, right Fast-Forward,
+    /// and a large central Play/Pause toggle button.
     private func mediaCluster(theme: RemoteiOSTheme) -> some View {
-        let size = mediaButtonSize
-        return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+        let spacing = RemoteiOSLayout.glassClusterSpacing
+        let sideCell = max(56, (dpadDiameter - spacing * 2) * 0.28)
+        let centerSize = max(72, dpadDiameter - sideCell * 2 - spacing * 2)
+
+        return GlassCluster(spacing: spacing) {
+            VStack(spacing: spacing) {
+                RemoteCommandButton(
+                    command: .menu,
+                    identifier: "remote.media.menu",
+                    accessibilityLabel: "Menu",
+                    accessibilityHint: "Opens the TV menu",
+                    theme: theme,
+                    glass: .glassControl,
+                    shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
+                    systemImage: "line.3.horizontal",
+                    width: sideCell,
+                    height: sideCell,
+                    isEnabled: isConnected
+                )
+
+                HStack(spacing: spacing) {
                     RemoteCommandButton(
                         command: .rewind,
                         identifier: "remote.media.rewind",
@@ -713,49 +741,29 @@ struct RemoteTabView: View {
                         accessibilityHint: "Rewinds media on the TV",
                         theme: theme,
                         glass: .glassControl,
+                        shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
                         systemImage: "backward.fill",
-                        width: size,
-                        height: size,
+                        width: sideCell,
+                        height: sideCell,
                         isEnabled: isConnected
                     )
-                    RemoteCommandButton(
-                        command: .play,
-                        identifier: "remote.media.play",
-                        accessibilityLabel: "Play",
-                        accessibilityHint: "Plays media on the TV",
+
+                    RemoteToggleGlassButton(
+                        identifier: "remote.media.playPause",
+                        accessibilityLabel: isPlaying ? "Pause" : "Play",
+                        accessibilityHint: isPlaying ? "Pauses media on the TV" : "Plays media on the TV",
                         theme: theme,
                         glass: .glassPrimary,
-                        systemImage: "play.fill",
-                        width: size,
-                        height: size,
-                        isEnabled: isConnected
+                        shape: Circle(),
+                        systemImage: isPlaying ? "pause.fill" : "play.fill",
+                        width: centerSize,
+                        height: centerSize,
+                        isEnabled: isConnected,
+                        paintSpillScale: 1.4,
+                        allowsPaintSpill: true,
+                        action: togglePlayPause
                     )
-                    RemoteCommandButton(
-                        command: .pause,
-                        identifier: "remote.media.pause",
-                        accessibilityLabel: "Pause",
-                        accessibilityHint: "Pauses media on the TV",
-                        theme: theme,
-                        glass: .glassControl,
-                        systemImage: "pause.fill",
-                        width: size,
-                        height: size,
-                        isEnabled: isConnected
-                    )
-                }
-                HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                    RemoteCommandButton(
-                        command: .stop,
-                        identifier: "remote.media.stop",
-                        accessibilityLabel: "Stop",
-                        accessibilityHint: "Stops media on the TV",
-                        theme: theme,
-                        glass: .glassControl,
-                        systemImage: "stop.fill",
-                        width: size,
-                        height: size,
-                        isEnabled: isConnected
-                    )
+
                     RemoteCommandButton(
                         command: .fastForward,
                         identifier: "remote.media.fastForward",
@@ -763,13 +771,29 @@ struct RemoteTabView: View {
                         accessibilityHint: "Fast-forwards media on the TV",
                         theme: theme,
                         glass: .glassControl,
+                        shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
                         systemImage: "forward.fill",
-                        width: size,
-                        height: size,
+                        width: sideCell,
+                        height: sideCell,
                         isEnabled: isConnected
                     )
                 }
+
+                RemoteCommandButton(
+                    command: .stop,
+                    identifier: "remote.media.stop",
+                    accessibilityLabel: "Stop",
+                    accessibilityHint: "Stops media on the TV",
+                    theme: theme,
+                    glass: .glassControl,
+                    shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
+                    systemImage: "stop.fill",
+                    width: sideCell,
+                    height: sideCell,
+                    isEnabled: isConnected
+                )
             }
+            .frame(width: dpadDiameter, height: dpadDiameter)
         }
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)
@@ -777,7 +801,7 @@ struct RemoteTabView: View {
     }
 
     private func colorCluster(theme: RemoteiOSTheme) -> some View {
-        let size = hardwareButtonSize
+        let height = hardwareButtonHeight
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
                 RemoteColorKeyButton(
@@ -788,7 +812,8 @@ struct RemoteTabView: View {
                     swatchColor: Color(hex: 0xE5484D),
                     theme: theme,
                     glass: .glassTintedDestructive,
-                    size: size,
+                    height: height,
+                    width: nil,
                     isEnabled: isConnected
                 )
                 RemoteColorKeyButton(
@@ -799,7 +824,8 @@ struct RemoteTabView: View {
                     swatchColor: Color(hex: 0x30A46C),
                     theme: theme,
                     glass: .glassControl,
-                    size: size,
+                    height: height,
+                    width: nil,
                     isEnabled: isConnected
                 )
                 RemoteColorKeyButton(
@@ -810,7 +836,8 @@ struct RemoteTabView: View {
                     swatchColor: Color(hex: 0xF5C542),
                     theme: theme,
                     glass: .glassTintedStandby,
-                    size: size,
+                    height: height,
+                    width: nil,
                     isEnabled: isConnected
                 )
                 RemoteColorKeyButton(
@@ -821,10 +848,12 @@ struct RemoteTabView: View {
                     swatchColor: Color(hex: 0x4C8DF6),
                     theme: theme,
                     glass: .glassControl,
-                    size: size,
+                    height: height,
+                    width: nil,
                     isEnabled: isConnected
                 )
             }
+            .frame(maxWidth: .infinity)
         }
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)
@@ -832,19 +861,21 @@ struct RemoteTabView: View {
     }
 
     private func keypadCluster(theme: RemoteiOSTheme) -> some View {
-        let width = keypadButtonWidth
-        let height = keypadButtonHeight
+        let spacing = RemoteiOSSpacing.xs
+        let cellWidth = (dpadDiameter - spacing * 2) / 3
+        let cellHeight = (dpadDiameter - spacing * 3) / 4
+
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSSpacing.xs) {
+            VStack(spacing: spacing) {
                 ForEach(0..<3, id: \.self) { row in
-                    HStack(spacing: RemoteiOSSpacing.xs) {
+                    HStack(spacing: spacing) {
                         ForEach(1...3, id: \.self) { column in
                             let digit = row * 3 + column
-                            digitButton(digit: digit, theme: theme, width: width, height: height)
+                            digitButton(digit: digit, theme: theme, width: cellWidth, height: cellHeight)
                         }
                     }
                 }
-                HStack(spacing: RemoteiOSSpacing.xs) {
+                HStack(spacing: spacing) {
                     RemoteCommandButton(
                         command: .list,
                         identifier: "remote.numeric.list",
@@ -853,11 +884,11 @@ struct RemoteTabView: View {
                         theme: theme,
                         glass: .glassControl,
                         systemImage: "list.bullet",
-                        width: width,
-                        height: height,
+                        width: cellWidth,
+                        height: cellHeight,
                         isEnabled: isConnected
                     )
-                    digitButton(digit: 0, theme: theme, width: width, height: height)
+                    digitButton(digit: 0, theme: theme, width: cellWidth, height: cellHeight)
                     RemoteCommandButton(
                         command: .ok,
                         identifier: "remote.digit.enter",
@@ -866,12 +897,13 @@ struct RemoteTabView: View {
                         theme: theme,
                         glass: .glassPrimary,
                         systemImage: "return",
-                        width: width,
-                        height: height,
+                        width: cellWidth,
+                        height: cellHeight,
                         isEnabled: isConnected
                     )
                 }
             }
+            .frame(width: dpadDiameter, height: dpadDiameter)
         }
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)

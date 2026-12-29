@@ -979,4 +979,51 @@ struct WebOSStoreTests {
         #expect(await harness.store.connect(to: makeProfile()))
         return reference
     }
+
+    // MARK: - 11. Mute & play/pause toggles
+
+    @Test func toggleMuteAlternatesEvenWhenReportedMuteStateIsStale() async {
+        let harness = StoreHarness()
+        await harness.store.bootstrap()
+        #expect(await harness.store.connect(to: makeProfile()))
+        #expect(harness.store.effectiveIsMuted == false)
+        harness.primaryTransport.resetSentFrames()
+
+        // First press mutes even though canned volume payload always reports muted: false.
+        #expect(await harness.store.toggleMute())
+        #expect(harness.store.effectiveIsMuted == true)
+        #expect(harness.primaryTransport.lastSentEnvelope?.uri == SSAPURI.setMute)
+        #expect(harness.primaryTransport.lastSentEnvelope?.payload?["mute"] == .bool(true))
+
+        // Second press unmutes reliably without waiting for a live TV mute push.
+        #expect(await harness.store.toggleMute())
+        #expect(harness.store.effectiveIsMuted == false)
+        #expect(harness.primaryTransport.lastSentEnvelope?.uri == SSAPURI.setMute)
+        #expect(harness.primaryTransport.lastSentEnvelope?.payload?["mute"] == .bool(false))
+
+        await harness.store.shutdown()
+    }
+
+    @Test func togglePlayPauseTracksPlaybackAndResetsOnStop() async {
+        let harness = StoreHarness()
+        await harness.store.bootstrap()
+        #expect(await harness.store.connect(to: makeProfile()))
+        #expect(harness.store.isPlaying == false)
+        harness.primaryTransport.resetSentFrames()
+
+        #expect(await harness.store.togglePlayPause())
+        #expect(harness.store.isPlaying == true)
+        #expect(harness.primaryTransport.lastSentEnvelope?.uri == SSAPURI.mediaPlay)
+
+        #expect(await harness.store.togglePlayPause())
+        #expect(harness.store.isPlaying == false)
+        #expect(harness.primaryTransport.lastSentEnvelope?.uri == SSAPURI.mediaPause)
+
+        #expect(await harness.store.sendCommand(.play))
+        #expect(harness.store.isPlaying == true)
+        #expect(await harness.store.sendCommand(.stop))
+        #expect(harness.store.isPlaying == false)
+
+        await harness.store.shutdown()
+    }
 }
