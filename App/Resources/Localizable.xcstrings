@@ -1,6 +1,94 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@×": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×"
+          }
+        }
+      }
+    },
+    "123": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "123"
+          }
+        }
+      }
+    },
+    "192.168.1.42": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "192.168.1.42"
+          }
+        }
+      }
+    },
+    "1–65535": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1–65535"
+          }
+        }
+      }
+    },
+    "2 attempts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 attempts"
+          }
+        }
+      }
+    },
+    "3 attempts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 attempts"
+          }
+        }
+      }
+    },
+    "3001": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3001"
+          }
+        }
+      }
+    },
+    "AA:BB:CC:DD:EE:FF": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AA:BB:CC:DD:EE:FF"
+          }
+        }
+      }
+    },
     "About": {
       "extractionState": "manual",
       "localizations": {
@@ -12,6 +100,28 @@
         }
       }
     },
+    "Accent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accent"
+          }
+        }
+      }
+    },
+    "Accent Palette": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accent Palette"
+          }
+        }
+      }
+    },
     "Accept the pairing prompt on your TV to finish connecting.": {
       "extractionState": "manual",
       "localizations": {
@@ -19,6 +129,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Accept the pairing prompt on your TV to finish connecting."
+          }
+        }
+      }
+    },
+    "Accept the pairing request on your TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept the pairing request on your TV"
+          }
+        }
+      }
+    },
+    "Accessible Controls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessible Controls"
+          }
+        }
+      }
+    },
+    "Activate to control the pointer directly, or use the accessible controls below": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activate to control the pointer directly, or use the accessible controls below"
           }
         }
       }
@@ -41,6 +184,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Active TV"
+          }
+        }
+      }
+    },
+    "Add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Add %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@"
           }
         }
       }
@@ -78,17 +243,6 @@
         }
       }
     },
-    "Adding, editing, pairing, Bonjour scan, and diagnostics arrive in Milestone 5.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adding, editing, pairing, Bonjour scan, and diagnostics arrive in Milestone 5."
-          }
-        }
-      }
-    },
     "Address must be a private or link-local IPv4 address": {
       "extractionState": "manual",
       "localizations": {
@@ -96,6 +250,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Address must be a private or link-local IPv4 address"
+          }
+        }
+      }
+    },
+    "Address not resolved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address not resolved"
+          }
+        }
+      }
+    },
+    "Adjusts how far the pointer moves for a swipe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusts how far the pointer moves for a swipe"
+          }
+        }
+      }
+    },
+    "Adjusts the TV volume in steps of 5 percent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusts the TV volume in steps of 5 percent"
           }
         }
       }
@@ -111,24 +298,13 @@
         }
       }
     },
-    "App launching and input switching arrive in Milestone 5.": {
+    "Appearance": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "App launching and input switching arrive in Milestone 5."
-          }
-        }
-      }
-    },
-    "Appearance, accent color, haptics, touchpad tuning, Wake-on-LAN retries, and more About details arrive in Milestone 5.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appearance, accent color, haptics, touchpad tuning, Wake-on-LAN retries, and more About details arrive in Milestone 5."
+            "value": "Appearance"
           }
         }
       }
@@ -144,6 +320,28 @@
         }
       }
     },
+    "Back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Backdrop Gallery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backdrop Gallery"
+          }
+        }
+      }
+    },
     "Blue": {
       "extractionState": "manual",
       "localizations": {
@@ -151,6 +349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
           }
         }
       }
@@ -166,6 +375,292 @@
         }
       }
     },
+    "Cancels connecting to the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancels connecting to the TV"
+          }
+        }
+      }
+    },
+    "Cancels pairing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancels pairing"
+          }
+        }
+      }
+    },
+    "Cancels reconnecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancels reconnecting"
+          }
+        }
+      }
+    },
+    "Cancels the connection attempt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancels the connection attempt"
+          }
+        }
+      }
+    },
+    "Certificate Pin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate Pin"
+          }
+        }
+      }
+    },
+    "Certificate SHA-256 Fingerprint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate SHA-256 Fingerprint"
+          }
+        }
+      }
+    },
+    "Certificate pin reset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificate pin reset"
+          }
+        }
+      }
+    },
+    "Channel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel"
+          }
+        }
+      }
+    },
+    "Channel Controls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel Controls"
+          }
+        }
+      }
+    },
+    "Channel Down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel Down"
+          }
+        }
+      }
+    },
+    "Channel List": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel List"
+          }
+        }
+      }
+    },
+    "Channel Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel Up"
+          }
+        }
+      }
+    },
+    "Check the highlighted fields": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the highlighted fields"
+          }
+        }
+      }
+    },
+    "Choose System, Dark, or Light appearance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose System, Dark, or Light appearance"
+          }
+        }
+      }
+    },
+    "Clear search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear search"
+          }
+        }
+      }
+    },
+    "Clears the current error message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the current error message"
+          }
+        }
+      }
+    },
+    "Clears the current search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the current search"
+          }
+        }
+      }
+    },
+    "Clears the error and cancels the connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the error and cancels the connection"
+          }
+        }
+      }
+    },
+    "Clears the saved certificate fingerprint for this TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the saved certificate fingerprint for this TV"
+          }
+        }
+      }
+    },
+    "Clears the search and shows all apps and inputs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the search and shows all apps and inputs"
+          }
+        }
+      }
+    },
+    "Click": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click"
+          }
+        }
+      }
+    },
+    "Clicks at the pointer position": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clicks at the pointer position"
+          }
+        }
+      }
+    },
+    "Color Keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color Keys"
+          }
+        }
+      }
+    },
+    "Compare this fingerprint with the certificate presented by your TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare this fingerprint with the certificate presented by your TV."
+          }
+        }
+      }
+    },
+    "Confirm the pairing prompt on the TV screen to finish connecting.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm the pairing prompt on the TV screen to finish connecting."
+          }
+        }
+      }
+    },
+    "Confirms the entry on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirms the entry on the TV"
+          }
+        }
+      }
+    },
     "Connect": {
       "extractionState": "manual",
       "localizations": {
@@ -177,24 +672,35 @@
         }
       }
     },
-    "Connect to the TV to prepare for remote controls.": {
+    "Connect to the TV to use the remote controls.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to the TV to prepare for remote controls."
+            "value": "Connect to the TV to use the remote controls."
           }
         }
       }
     },
-    "Connect to your TV and refresh to see installed apps and inputs.": {
+    "Connect to your TV in Remote or TV Manager to use the touchpad.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to your TV and refresh to see installed apps and inputs."
+            "value": "Connect to your TV in Remote or TV Manager to use the touchpad."
+          }
+        }
+      }
+    },
+    "Connect to your TV to see installed apps and inputs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to your TV to see installed apps and inputs."
           }
         }
       }
@@ -210,6 +716,28 @@
         }
       }
     },
+    "Connected - 192.168.1.24:3001": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected - 192.168.1.24:3001"
+          }
+        }
+      }
+    },
+    "Connecting to %@…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to %@…"
+          }
+        }
+      }
+    },
     "Connecting to the TV. Controls unlock once the session is ready.": {
       "extractionState": "manual",
       "localizations": {
@@ -221,6 +749,17 @@
         }
       }
     },
+    "Connecting to the TV. Touchpad controls unlock once the session is ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to the TV. Touchpad controls unlock once the session is ready."
+          }
+        }
+      }
+    },
     "Connecting…": {
       "extractionState": "manual",
       "localizations": {
@@ -228,6 +767,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connecting…"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        }
+      }
+    },
+    "Connection & Wake-on-LAN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection & Wake-on-LAN"
+          }
+        }
+      }
+    },
+    "Connection State": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection State"
           }
         }
       }
@@ -254,13 +826,244 @@
         }
       }
     },
-    "D-pad, media, keypad, volume, and channel controls arrive in Milestone 5.": {
+    "Connects to this TV and starts pairing": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "D-pad, media, keypad, volume, and channel controls arrive in Milestone 5."
+            "value": "Connects to this TV and starts pairing"
+          }
+        }
+      }
+    },
+    "Controls are unavailable until the TV reconnects.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controls are unavailable until the TV reconnects."
+          }
+        }
+      }
+    },
+    "Controls return when reconnected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controls return when reconnected."
+          }
+        }
+      }
+    },
+    "Copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
+    "Copies the privacy-safe diagnostics summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies the privacy-safe diagnostics summary"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
+    "Copy Diagnostics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Diagnostics"
+          }
+        }
+      }
+    },
+    "Could not reset the certificate pin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reset the certificate pin"
+          }
+        }
+      }
+    },
+    "Could not save this TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save this TV"
+          }
+        }
+      }
+    },
+    "Current Channel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Channel"
+          }
+        }
+      }
+    },
+    "D-Pad": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D-Pad"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        }
+      }
+    },
+    "Default Transport": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default Transport"
+          }
+        }
+      }
+    },
+    "Default connection transport": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default connection transport"
+          }
+        }
+      }
+    },
+    "Default used when adding a new TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default used when adding a new TV"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Delete TV?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete TV?"
+          }
+        }
+      }
+    },
+    "Detail revealed with a subtle transition, or a cross-fade when Reduce Motion is enabled.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detail revealed with a subtle transition, or a cross-fade when Reduce Motion is enabled."
+          }
+        }
+      }
+    },
+    "Diagnostics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics"
+          }
+        }
+      }
+    },
+    "Diagnostics never include pairing keys.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics never include pairing keys."
+          }
+        }
+      }
+    },
+    "Digit %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digit %lld"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect"
           }
         }
       }
@@ -287,6 +1090,50 @@
         }
       }
     },
+    "Disconnects from the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnects from the TV"
+          }
+        }
+      }
+    },
+    "Disconnects from the active TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnects from the active TV"
+          }
+        }
+      }
+    },
+    "Disconnects from this TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnects from this TV"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        }
+      }
+    },
     "Done": {
       "extractionState": "manual",
       "localizations": {
@@ -294,6 +1141,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down"
+          }
+        }
+      }
+    },
+    "Drag to move · Tap to click · Two-finger drag to scroll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to move · Tap to click · Two-finger drag to scroll"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
+    "Edit TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit TV"
+          }
+        }
+      }
+    },
+    "Edits this TV profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edits this TV profile"
+          }
+        }
+      }
+    },
+    "Encrypted connections use wss:// on port 3001 by default. Plaintext uses ws:// on port 3000.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypted connections use wss:// on port 3001 by default. Plaintext uses ws:// on port 3000."
+          }
+        }
+      }
+    },
+    "Endpoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endpoint"
+          }
+        }
+      }
+    },
+    "Enter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter"
+          }
+        }
+      }
+    },
+    "Enter a name for this TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a name for this TV"
+          }
+        }
+      }
+    },
+    "Enter a port between 1 and 65535": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a port between 1 and 65535"
+          }
+        }
+      }
+    },
+    "Enter the TV's IPv4 address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the TV's IPv4 address"
+          }
+        }
+      }
+    },
+    "Enters %lld on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enters %lld on the TV"
           }
         }
       }
@@ -309,13 +1288,46 @@
         }
       }
     },
-    "Foreground": {
+    "Fast-Forward": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foreground"
+            "value": "Fast-Forward"
+          }
+        }
+      }
+    },
+    "Fast-forwards media on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast-forwards media on the TV"
+          }
+        }
+      }
+    },
+    "Faster": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faster"
+          }
+        }
+      }
+    },
+    "Full haptics enabled by default.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full haptics enabled by default."
           }
         }
       }
@@ -331,13 +1343,24 @@
         }
       }
     },
-    "Gesture Surface": {
+    "Glass Tokens": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesture Surface"
+            "value": "Glass Tokens"
+          }
+        }
+      }
+    },
+    "Goes back on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes back on the TV"
           }
         }
       }
@@ -349,6 +1372,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Green"
+          }
+        }
+      }
+    },
+    "Haptics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptics"
+          }
+        }
+      }
+    },
+    "Home": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "IPv4 Address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPv4 Address"
+          }
+        }
+      }
+    },
+    "Icon-only buttons enforce a 44x44pt hit target.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon-only buttons enforce a 44x44pt hit target."
+          }
+        }
+      }
+    },
+    "Info": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
           }
         }
       }
@@ -408,6 +1486,17 @@
         }
       }
     },
+    "Invert Scroll Direction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invert Scroll Direction"
+          }
+        }
+      }
+    },
     "Keychain error": {
       "extractionState": "manual",
       "localizations": {
@@ -430,6 +1519,61 @@
         }
       }
     },
+    "Last Error Code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last Error Code"
+          }
+        }
+      }
+    },
+    "Last connected %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last connected %@"
+          }
+        }
+      }
+    },
+    "Latency": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latency"
+          }
+        }
+      }
+    },
+    "Launches %@ on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launches %@ on the TV"
+          }
+        }
+      }
+    },
+    "Left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        }
+      }
+    },
     "License": {
       "extractionState": "manual",
       "localizations": {
@@ -441,6 +1585,39 @@
         }
       }
     },
+    "Light": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        }
+      }
+    },
+    "Living Room TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Living Room TV"
+          }
+        }
+      }
+    },
+    "Loading diagnostics…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading diagnostics…"
+          }
+        }
+      }
+    },
     "Local Network permission is required. Enable it in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -448,6 +1625,281 @@
           "stringUnit": {
             "state": "translated",
             "value": "Local Network permission is required. Enable it in Settings."
+          }
+        }
+      }
+    },
+    "Lowers the TV volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowers the TV volume"
+          }
+        }
+      }
+    },
+    "MAC Address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MAC Address"
+          }
+        }
+      }
+    },
+    "Make sure your iPhone and TV are on the same network, or add the TV manually with its IP address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make sure your iPhone and TV are on the same network, or add the TV manually with its IP address."
+          }
+        }
+      }
+    },
+    "Media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media"
+          }
+        }
+      }
+    },
+    "Media Playback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media Playback"
+          }
+        }
+      }
+    },
+    "Menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu"
+          }
+        }
+      }
+    },
+    "Motion & Haptics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motion & Haptics"
+          }
+        }
+      }
+    },
+    "Move Down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
+          }
+        }
+      }
+    },
+    "Move Left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Left"
+          }
+        }
+      }
+    },
+    "Move Right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Right"
+          }
+        }
+      }
+    },
+    "Move Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        }
+      }
+    },
+    "Moves focus down on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves focus down on the TV"
+          }
+        }
+      }
+    },
+    "Moves focus left on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves focus left on the TV"
+          }
+        }
+      }
+    },
+    "Moves focus right on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves focus right on the TV"
+          }
+        }
+      }
+    },
+    "Moves focus up on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves focus up on the TV"
+          }
+        }
+      }
+    },
+    "Moves the pointer down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves the pointer down"
+          }
+        }
+      }
+    },
+    "Moves the pointer left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves the pointer left"
+          }
+        }
+      }
+    },
+    "Moves the pointer right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves the pointer right"
+          }
+        }
+      }
+    },
+    "Moves the pointer up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves the pointer up"
+          }
+        }
+      }
+    },
+    "Multi-stop vertical gradients with a subtle accent glow for each accent choice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multi-stop vertical gradients with a subtle accent glow for each accent choice."
+          }
+        }
+      }
+    },
+    "Mute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute"
+          }
+        }
+      }
+    },
+    "Muted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muted"
+          }
+        }
+      }
+    },
+    "Mutes the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mutes the TV"
+          }
+        }
+      }
+    },
+    "Name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Nearby TVs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nearby TVs"
           }
         }
       }
@@ -485,6 +1937,28 @@
         }
       }
     },
+    "No TV connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No TV connection"
+          }
+        }
+      }
+    },
+    "No TVs found on the local network": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No TVs found on the local network"
+          }
+        }
+      }
+    },
     "No TVs saved": {
       "extractionState": "manual",
       "localizations": {
@@ -514,6 +1988,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "No inputs loaded"
+          }
+        }
+      }
+    },
+    "No matches": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matches"
+          }
+        }
+      }
+    },
+    "None": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "Not available": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not available"
           }
         }
       }
@@ -551,6 +2058,50 @@
         }
       }
     },
+    "Number of Wake-on-LAN attempts used when waking a TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Number of Wake-on-LAN attempts used when waking a TV"
+          }
+        }
+      }
+    },
+    "Numeric Keypad": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numeric Keypad"
+          }
+        }
+      }
+    },
+    "OK": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Opening a secure session with your TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening a secure session with your TV."
+          }
+        }
+      }
+    },
     "Opens Settings": {
       "extractionState": "manual",
       "localizations": {
@@ -573,6 +2124,39 @@
         }
       }
     },
+    "Opens TV Manager diagnostics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens TV Manager diagnostics"
+          }
+        }
+      }
+    },
+    "Opens TV Manager to choose another TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens TV Manager to choose another TV"
+          }
+        }
+      }
+    },
+    "Opens TV Manager to edit the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens TV Manager to edit the TV"
+          }
+        }
+      }
+    },
     "Opens TV Manager to manage or switch TVs": {
       "extractionState": "manual",
       "localizations": {
@@ -580,6 +2164,149 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens TV Manager to manage or switch TVs"
+          }
+        }
+      }
+    },
+    "Opens TV Manager to switch, edit, or diagnose TVs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens TV Manager to switch, edit, or diagnose TVs"
+          }
+        }
+      }
+    },
+    "Opens privacy-safe connection diagnostics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens privacy-safe connection diagnostics"
+          }
+        }
+      }
+    },
+    "Opens the TV home screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the TV home screen"
+          }
+        }
+      }
+    },
+    "Opens the TV menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the TV menu"
+          }
+        }
+      }
+    },
+    "Opens the add form prefilled with this TV's details": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the add form prefilled with this TV's details"
+          }
+        }
+      }
+    },
+    "Opens the add form with this TV's name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the add form with this TV's name"
+          }
+        }
+      }
+    },
+    "Opens the channel list on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the channel list on the TV"
+          }
+        }
+      }
+    },
+    "Opens the form to add a TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the form to add a TV"
+          }
+        }
+      }
+    },
+    "Opens the input list on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the input list on the TV"
+          }
+        }
+      }
+    },
+    "Optional, required for Wake-on-LAN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional, required for Wake-on-LAN"
+          }
+        }
+      }
+    },
+    "Pairing keys are never shown or exported.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing keys are never shown or exported."
+          }
+        }
+      }
+    },
+    "Pairing keys are stored only in this device's Keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing keys are stored only in this device's Keychain."
+          }
+        }
+      }
+    },
+    "Pairing time remaining": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing time remaining"
           }
         }
       }
@@ -617,13 +2344,57 @@
         }
       }
     },
-    "Placeholder": {
+    "Pause": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Placeholder"
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "Pauses media on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pauses media on the TV"
+          }
+        }
+      }
+    },
+    "Play": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "Play tactile feedback for remote controls, touchpad, and connection events": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play tactile feedback for remote controls, touchpad, and connection events"
+          }
+        }
+      }
+    },
+    "Plays media on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plays media on the TV"
           }
         }
       }
@@ -639,6 +2410,17 @@
         }
       }
     },
+    "Port": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port"
+          }
+        }
+      }
+    },
     "Power Off": {
       "extractionState": "manual",
       "localizations": {
@@ -646,6 +2428,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Power Off"
+          }
+        }
+      }
+    },
+    "Presses the blue color key on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presses the blue color key on the TV"
+          }
+        }
+      }
+    },
+    "Presses the green color key on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presses the green color key on the TV"
+          }
+        }
+      }
+    },
+    "Presses the red color key on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presses the red color key on the TV"
+          }
+        }
+      }
+    },
+    "Presses the yellow color key on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presses the yellow color key on the TV"
+          }
+        }
+      }
+    },
+    "Primary text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primary text"
           }
         }
       }
@@ -661,13 +2498,57 @@
         }
       }
     },
-    "Reconnecting to the TV. Controls return once the session is restored.": {
+    "Private or link-local IPv4 address only": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reconnecting to the TV. Controls return once the session is restored."
+            "value": "Private or link-local IPv4 address only"
+          }
+        }
+      }
+    },
+    "Raises the TV volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raises the TV volume"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        }
+      }
+    },
+    "Reconnect Attempt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect Attempt"
+          }
+        }
+      }
+    },
+    "Reconnecting to the TV. Touchpad controls return once the session is restored.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting to the TV. Touchpad controls return once the session is restored."
           }
         }
       }
@@ -679,6 +2560,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reconnecting…"
+          }
+        }
+      }
+    },
+    "Reconnecting… Attempt %lld, retrying in %@s": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting… Attempt %lld, retrying in %@s"
+          }
+        }
+      }
+    },
+    "Reconnects to the TV immediately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnects to the TV immediately"
+          }
+        }
+      }
+    },
+    "Red": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red"
           }
         }
       }
@@ -716,6 +2630,17 @@
         }
       }
     },
+    "Reloads the diagnostics snapshot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloads the diagnostics snapshot"
+          }
+        }
+      }
+    },
     "Remote": {
       "extractionState": "manual",
       "localizations": {
@@ -727,13 +2652,24 @@
         }
       }
     },
-    "Remote controls are coming in Milestone 5.": {
+    "Remote Mode": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remote controls are coming in Milestone 5."
+            "value": "Remote Mode"
+          }
+        }
+      }
+    },
+    "RemoteiOS Design System": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RemoteiOS Design System"
           }
         }
       }
@@ -745,6 +2681,204 @@
           "stringUnit": {
             "state": "translated",
             "value": "RemoteiOS talks directly to your TV on the local network. No accounts, analytics, tracking, or telemetry."
+          }
+        }
+      }
+    },
+    "Removes this TV from this device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes this TV from this device"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "Reset Certificate Pin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Certificate Pin"
+          }
+        }
+      }
+    },
+    "Reset Certificate Pin?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Certificate Pin?"
+          }
+        }
+      }
+    },
+    "Reset Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Settings"
+          }
+        }
+      }
+    },
+    "Reset Settings?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Settings?"
+          }
+        }
+      }
+    },
+    "Resetting forgets the trusted certificate fingerprint for this TV. The next connection will trust the TV's certificate again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resetting forgets the trusted certificate fingerprint for this TV. The next connection will trust the TV's certificate again."
+          }
+        }
+      }
+    },
+    "Restores all settings to their defaults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restores all settings to their defaults"
+          }
+        }
+      }
+    },
+    "Retries connecting to the active TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retries connecting to the active TV"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "Retry Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry Now"
+          }
+        }
+      }
+    },
+    "Reverses two-finger scroll direction on the touchpad": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverses two-finger scroll direction on the touchpad"
+          }
+        }
+      }
+    },
+    "Reverses two-finger scroll direction on the touchpad.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverses two-finger scroll direction on the touchpad."
+          }
+        }
+      }
+    },
+    "Rewind": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewind"
+          }
+        }
+      }
+    },
+    "Rewinds media on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewinds media on the TV"
+          }
+        }
+      }
+    },
+    "Right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        }
+      }
+    },
+    "Save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Save & Connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save & Connect"
           }
         }
       }
@@ -771,6 +2905,149 @@
         }
       }
     },
+    "Saves this TV and starts pairing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves this TV and starts pairing"
+          }
+        }
+      }
+    },
+    "Scan Local Network": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Local Network"
+          }
+        }
+      }
+    },
+    "Scanning local network…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning local network…"
+          }
+        }
+      }
+    },
+    "Scanning…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning…"
+          }
+        }
+      }
+    },
+    "Scheme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheme"
+          }
+        }
+      }
+    },
+    "Screen Off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Off"
+          }
+        }
+      }
+    },
+    "Screen On": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen On"
+          }
+        }
+      }
+    },
+    "Screen Saver": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Saver"
+          }
+        }
+      }
+    },
+    "Search apps and inputs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search apps and inputs"
+          }
+        }
+      }
+    },
+    "Searches the local network with Bonjour for LG TVs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searches the local network with Bonjour for LG TVs"
+          }
+        }
+      }
+    },
+    "Secondary text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secondary text"
+          }
+        }
+      }
+    },
+    "Selects the highlighted item on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selects the highlighted item on the TV"
+          }
+        }
+      }
+    },
+    "Semantic Status Colors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semantic Status Colors"
+          }
+        }
+      }
+    },
     "Sends a Wake-on-LAN magic packet to the active TV": {
       "extractionState": "manual",
       "localizations": {
@@ -778,6 +3055,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sends a Wake-on-LAN magic packet to the active TV"
+          }
+        }
+      }
+    },
+    "Sensitivity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensitivity"
+          }
+        }
+      }
+    },
+    "Sets the app accent color": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the app accent color"
           }
         }
       }
@@ -793,6 +3092,193 @@
         }
       }
     },
+    "Show Screen Off Button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Screen Off Button"
+          }
+        }
+      }
+    },
+    "Shows Screen Off and Screen On in the Remote controls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows Screen Off and Screen On in the Remote controls"
+          }
+        }
+      }
+    },
+    "Shows Screen Off and Screen On in the Remote controls.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows Screen Off and Screen On in the Remote controls."
+          }
+        }
+      }
+    },
+    "Shows directional navigation and TV controls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows directional navigation and TV controls"
+          }
+        }
+      }
+    },
+    "Shows media playback and color keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows media playback and color keys"
+          }
+        }
+      }
+    },
+    "Shows program information": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows program information"
+          }
+        }
+      }
+    },
+    "Shows the numeric keypad": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the numeric keypad"
+          }
+        }
+      }
+    },
+    "Signal 100%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal 100%"
+          }
+        }
+      }
+    },
+    "Slower": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slower"
+          }
+        }
+      }
+    },
+    "Standby": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standby"
+          }
+        }
+      }
+    },
+    "Starts pairing again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts pairing again"
+          }
+        }
+      }
+    },
+    "Static Cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Static Cards"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "Stop Scan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Scan"
+          }
+        }
+      }
+    },
+    "Stops media on the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops media on the TV"
+          }
+        }
+      }
+    },
+    "Stops searching the local network": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops searching the local network"
+          }
+        }
+      }
+    },
+    "Suspended": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suspended"
+          }
+        }
+      }
+    },
     "Swipe to move, tap to click, and scroll with two fingers on the TV screen.": {
       "extractionState": "manual",
       "localizations": {
@@ -804,6 +3290,61 @@
         }
       }
     },
+    "Switch TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch TV"
+          }
+        }
+      }
+    },
+    "Switches the TV to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switches the TV to %@"
+          }
+        }
+      }
+    },
+    "Switches to the next channel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switches to the next channel"
+          }
+        }
+      }
+    },
+    "Switches to the previous channel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switches to the previous channel"
+          }
+        }
+      }
+    },
+    "System": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      }
+    },
     "TLS validation failed": {
       "extractionState": "manual",
       "localizations": {
@@ -811,6 +3352,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "TLS validation failed"
+          }
+        }
+      }
+    },
+    "TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV"
+          }
+        }
+      }
+    },
+    "TV Controls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV Controls"
+          }
+        }
+      }
+    },
+    "TV Details": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV Details"
           }
         }
       }
@@ -837,6 +3411,50 @@
         }
       }
     },
+    "TV is not connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV is not connected"
+          }
+        }
+      }
+    },
+    "Tap Refresh to load installed apps and inputs from the TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Refresh to load installed apps and inputs from the TV."
+          }
+        }
+      }
+    },
+    "Tertiary text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tertiary text"
+          }
+        }
+      }
+    },
+    "The TV appears to be off or in standby. Wake it with Wake-on-LAN.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV appears to be off or in standby. Wake it with Wake-on-LAN."
+          }
+        }
+      }
+    },
     "The TV did not respond": {
       "extractionState": "manual",
       "localizations": {
@@ -844,6 +3462,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "The TV did not respond"
+          }
+        }
+      }
+    },
+    "The TV is in standby.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV is in standby."
+          }
+        }
+      }
+    },
+    "The TV is showing the screen saver.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV is showing the screen saver."
+          }
+        }
+      }
+    },
+    "The TV screen is off. Use Screen On to resume viewing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV screen is off. Use Screen On to resume viewing."
           }
         }
       }
@@ -859,13 +3510,68 @@
         }
       }
     },
-    "The pointer surface, quick-action strip, and accessible VoiceOver toolbar arrive in Milestone 5.": {
+    "The next connection will trust this TV's certificate again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pointer surface, quick-action strip, and accessible VoiceOver toolbar arrive in Milestone 5."
+            "value": "The next connection will trust this TV's certificate again."
+          }
+        }
+      }
+    },
+    "This removes %@ and its saved pairing from this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes %@ and its saved pairing from this device."
+          }
+        }
+      }
+    },
+    "This restores all settings to their defaults. Your saved TVs and pairing keys are not affected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This restores all settings to their defaults. Your saved TVs and pairing keys are not affected."
+          }
+        }
+      }
+    },
+    "Time remaining": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time remaining"
+          }
+        }
+      }
+    },
+    "Toggle State": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle State"
+          }
+        }
+      }
+    },
+    "Tokens, glass, typography, semantic surfaces, motion, and haptics.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens, glass, typography, semantic surfaces, motion, and haptics."
           }
         }
       }
@@ -881,6 +3587,50 @@
         }
       }
     },
+    "Touchpad sensitivity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchpad sensitivity"
+          }
+        }
+      }
+    },
+    "Touchpad surface": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchpad surface"
+          }
+        }
+      }
+    },
+    "Tries connecting to the active TV again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tries connecting to the active TV again"
+          }
+        }
+      }
+    },
+    "Try a different name or clear the search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a different name or clear the search"
+          }
+        }
+      }
+    },
     "Turns off the TV": {
       "extractionState": "manual",
       "localizations": {
@@ -892,6 +3642,50 @@
         }
       }
     },
+    "Turns the TV screen off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns the TV screen off"
+          }
+        }
+      }
+    },
+    "Turns the TV screen on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns the TV screen on"
+          }
+        }
+      }
+    },
+    "Typography": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typography"
+          }
+        }
+      }
+    },
+    "Unable to save TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to save TV"
+          }
+        }
+      }
+    },
     "Unexpected response from the TV": {
       "extractionState": "manual",
       "localizations": {
@@ -899,6 +3693,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unexpected response from the TV"
+          }
+        }
+      }
+    },
+    "Unicast UDP port 9, spaced 150–250 ms apart. Static IP and MAC address are required.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unicast UDP port 9, spaced 150–250 ms apart. Static IP and MAC address are required."
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmute"
+          }
+        }
+      }
+    },
+    "Unmutes the TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmutes the TV"
+          }
+        }
+      }
+    },
+    "Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up"
+          }
+        }
+      }
+    },
+    "Use TLS": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use TLS"
+          }
+        }
+      }
+    },
+    "Uses port 3001 for wss:// and port 3000 for ws:// by default": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses port 3001 for wss:// and port 3000 for ws:// by default"
           }
         }
       }
@@ -925,6 +3785,50 @@
         }
       }
     },
+    "Volume": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        }
+      }
+    },
+    "Volume Controls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume Controls"
+          }
+        }
+      }
+    },
+    "Volume Down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume Down"
+          }
+        }
+      }
+    },
+    "Volume Up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume Up"
+          }
+        }
+      }
+    },
     "Wake TV": {
       "extractionState": "manual",
       "localizations": {
@@ -947,6 +3851,17 @@
         }
       }
     },
+    "Wake-on-LAN Attempts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake-on-LAN Attempts"
+          }
+        }
+      }
+    },
     "Wake-on-LAN failed": {
       "extractionState": "manual",
       "localizations": {
@@ -954,6 +3869,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wake-on-LAN failed"
+          }
+        }
+      }
+    },
+    "Yellow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow"
+          }
+        }
+      }
+    },
+    "app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "app"
+          }
+        }
+      }
+    },
+    "input": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "input"
+          }
+        }
+      }
+    },
+    "standard / strong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "standard / strong"
+          }
+        }
+      }
+    },
+    "ws:// (3000)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ws:// (3000)"
+          }
+        }
+      }
+    },
+    "wss:// (3001)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wss:// (3001)"
+          }
+        }
+      }
+    },
+    "wss:// uses port 3001; ws:// uses port 3000 as a fallback for older TVs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wss:// uses port 3001; ws:// uses port 3000 as a fallback for older TVs."
           }
         }
       }

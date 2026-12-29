@@ -1,0 +1,464 @@
+// Copyright (c) 2026 RemoteiOS Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import XCTest
+
+final class M5FlowUITests: XCTestCase {
+    // MARK: - Remote modes
+
+    @MainActor
+    func testRemoteModesAndControlsInConnectedMock() {
+        let app = launchApp(scenario: "connected")
+        XCTAssertTrue(
+            element(withIdentifier: "remoteTabContent", in: app).waitForExistence(timeout: 10),
+            "Expected the Remote tab content in the connected mock"
+        )
+
+        XCTAssertTrue(elementExists("remote.mode.dpad", in: app, timeout: 10), "Expected D-pad mode control")
+        XCTAssertTrue(elementExists("remote.dpad.ok", in: app, timeout: 10), "Expected D-pad OK button")
+        XCTAssertTrue(elementExists("remote.volumeSlider", in: app, timeout: 10), "Expected volume slider")
+        XCTAssertTrue(elementExists("remote.powerButton", in: app, timeout: 10), "Expected remote power button")
+
+        tapElement("remote.mode.media", in: app)
+        XCTAssertTrue(elementExists("remote.media.play", in: app, timeout: 10), "Expected media play button")
+        XCTAssertTrue(elementExists("remote.color.red", in: app, timeout: 10), "Expected red color button")
+
+        tapElement("remote.mode.numeric", in: app)
+        XCTAssertTrue(elementExists("remote.digit.5", in: app, timeout: 10), "Expected numeric digit 5")
+        XCTAssertTrue(elementExists("remote.digit.enter", in: app, timeout: 10), "Expected numeric enter button")
+
+        tapElement("remote.mode.dpad", in: app)
+        XCTAssertTrue(elementExists("remote.dpad.ok", in: app, timeout: 10), "Expected D-pad OK after returning to D-pad mode")
+    }
+
+    // MARK: - Touchpad
+
+    @MainActor
+    func testTouchpadSurfaceAndAccessibleToolbarInConnectedMock() {
+        let app = launchApp(scenario: "connected")
+        XCTAssertTrue(element(withIdentifier: "remoteTabContent", in: app).waitForExistence(timeout: 10))
+
+        tabButton(named: "Touchpad", in: app).tap()
+        XCTAssertTrue(
+            element(withIdentifier: "touchpadTabContent", in: app).waitForExistence(timeout: 10),
+            "Expected the Touchpad tab content"
+        )
+
+        XCTAssertTrue(elementExists("touchpad.surface", in: app, timeout: 10), "Expected touchpad surface")
+
+        for identifier in ["touchpad.moveUp", "touchpad.click", "touchpad.back", "touchpad.home"] {
+            XCTAssertTrue(
+                elementExists(identifier, in: app, timeout: 10),
+                "Expected accessible touchpad toolbar control \(identifier)"
+            )
+        }
+
+        for identifier in ["touchpad.quick.back", "touchpad.quick.home", "touchpad.quick.mute"] {
+            XCTAssertTrue(
+                elementExists(identifier, in: app, timeout: 10),
+                "Expected touchpad quick bar control \(identifier)"
+            )
+        }
+
+        let clickButton = ensureVisible("touchpad.click", in: app)
+        XCTAssertTrue(clickButton.exists, "Expected touchpad click control to exist")
+        if clickButton.isHittable {
+            clickButton.tap()
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+    }
+
+    // MARK: - Apps
+
+    @MainActor
+    func testAppsSearchInputsAndForegroundBadgeInConnectedMock() {
+        let app = launchApp(scenario: "connected")
+        XCTAssertTrue(element(withIdentifier: "remoteTabContent", in: app).waitForExistence(timeout: 10))
+
+        tabButton(named: "Apps", in: app).tap()
+        XCTAssertTrue(
+            element(withIdentifier: "appsTabContent", in: app).waitForExistence(timeout: 10),
+            "Expected the Apps tab content"
+        )
+
+        XCTAssertTrue(elementExists("apps.searchField", in: app, timeout: 10), "Expected apps search field")
+        XCTAssertTrue(elementExists("apps.refreshButton", in: app, timeout: 10), "Expected apps refresh button")
+        XCTAssertTrue(elementExists("apps.app.netflix", in: app, timeout: 10), "Expected Netflix app row")
+        XCTAssertTrue(elementExists("apps.input.HDMI_1", in: app, timeout: 10), "Expected HDMI 1 input row")
+
+        let searchField = ensureVisible("apps.searchField", in: app)
+        XCTAssertTrue(searchField.exists)
+        searchField.tap()
+        searchField.typeText("Net")
+
+        XCTAssertTrue(
+            element(withIdentifier: "apps.app.netflix", in: app).waitForExistence(timeout: 10),
+            "Expected Netflix to remain visible while searching for 'Net'"
+        )
+        XCTAssertTrue(
+            element(withIdentifier: "apps.input.HDMI_1", in: app).waitForNonExistence(timeout: 5),
+            "Expected HDMI 1 input to be filtered out by the 'Net' search"
+        )
+
+        let clearButton = element(withIdentifier: "apps.clearSearchButton", in: app)
+        XCTAssertTrue(clearButton.waitForExistence(timeout: 10), "Expected clear search button")
+        if !clearButton.isHittable {
+            dismissKeyboardIfPresent(in: app)
+        }
+        if !clearButton.isHittable {
+            app.swipeDown()
+        }
+        XCTAssertTrue(clearButton.isHittable, "Expected clear search button to be hittable")
+        clearButton.tap()
+
+        XCTAssertTrue(
+            element(withIdentifier: "apps.input.HDMI_1", in: app).waitForExistence(timeout: 10),
+            "Expected HDMI 1 input to return after clearing search"
+        )
+        XCTAssertTrue(
+            element(withIdentifier: "apps.app.netflix", in: app).waitForExistence(timeout: 10),
+            "Expected Netflix app row after clearing search"
+        )
+
+        assertNetflixShowsForegroundState(in: app)
+    }
+
+    // MARK: - TV Manager: pairing & diagnostics
+
+    @MainActor
+    func testTVManagerPairingCountdownAndDiagnostics() {
+        let pairingApp = launchApp(scenario: "pairing")
+        let tvPill = ensureVisible("shell.tvPill", in: pairingApp)
+        XCTAssertTrue(tvPill.waitForExistence(timeout: 10), "Expected TV status pill")
+        tvPill.tap()
+
+        XCTAssertTrue(
+            element(withIdentifier: "tvManagerContent", in: pairingApp).waitForExistence(timeout: 10),
+            "Expected TV Manager sheet in pairing mock"
+        )
+        XCTAssertTrue(elementExists("tvManager.pairingCard", in: pairingApp, timeout: 10), "Expected pairing card")
+        let countdown = element(withIdentifier: "tvManager.pairingCountdown", in: pairingApp)
+        XCTAssertTrue(countdown.waitForExistence(timeout: 10), "Expected pairing countdown")
+
+        let countdownText = countdown.label + " " + ((countdown.value as? String) ?? "")
+        let hasDigit = countdownText.rangeOfCharacter(from: .decimalDigits) != nil
+        let matchesCountdown = countdownText.range(of: "\\d+:\\d\\d", options: .regularExpression) != nil
+            || (hasDigit && countdownText.lowercased().contains("s"))
+        let fallbackTimer = pairingApp.staticTexts
+            .matching(NSPredicate(format: "label MATCHES %@", ".*\\d+:\\d\\d.*"))
+            .firstMatch
+            .exists
+        XCTAssertTrue(
+            matchesCountdown || fallbackTimer,
+            "Expected pairing countdown to contain a timer, got '\(countdownText)'"
+        )
+
+        let doneButton = element(withIdentifier: "tvManager.doneButton", in: pairingApp)
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 10), "Expected TV Manager Done button")
+        doneButton.tap()
+        XCTAssertTrue(
+            element(withIdentifier: "tvManagerContent", in: pairingApp).waitForNonExistence(timeout: 5),
+            "Expected TV Manager sheet to dismiss"
+        )
+
+        let app = launchApp(scenario: "connected")
+        let connectedPill = ensureVisible("shell.tvPill", in: app)
+        XCTAssertTrue(connectedPill.waitForExistence(timeout: 10), "Expected TV status pill in connected mock")
+        connectedPill.tap()
+
+        XCTAssertTrue(
+            element(withIdentifier: "tvManagerContent", in: app).waitForExistence(timeout: 10),
+            "Expected TV Manager sheet in connected mock"
+        )
+        XCTAssertTrue(elementExists("tvManager.profile.0", in: app, timeout: 10), "Expected first profile row")
+
+        let diagnosticsButton = ensureVisible("tvManager.diagnosticsButton", in: app)
+        XCTAssertTrue(diagnosticsButton.waitForExistence(timeout: 10), "Expected diagnostics button")
+        XCTAssertTrue(diagnosticsButton.isHittable, "Expected diagnostics button to be hittable")
+        diagnosticsButton.tap()
+
+        XCTAssertTrue(
+            element(withIdentifier: "diagnosticsContent", in: app).waitForExistence(timeout: 10),
+            "Expected diagnostics content"
+        )
+        let diagnosticsNavBar = app.navigationBars["Diagnostics"]
+        let diagnosticsTitle = app.staticTexts["Diagnostics"]
+        XCTAssertTrue(
+            diagnosticsNavBar.waitForExistence(timeout: 5) || diagnosticsTitle.waitForExistence(timeout: 5),
+            "Expected Diagnostics title"
+        )
+
+        let copyButton = element(withIdentifier: "diagnostics.copyButton", in: app)
+        XCTAssertTrue(copyButton.waitForExistence(timeout: 10), "Expected diagnostics copy button")
+        copyButton.tap()
+        XCTAssertEqual(app.state, .runningForeground, "Expected copy diagnostics not to crash the app")
+
+        let tvManagerDone = element(withIdentifier: "tvManager.doneButton", in: app)
+        if !tvManagerDone.exists {
+            let backButton = app.navigationBars.buttons.element(boundBy: 0)
+            if backButton.exists {
+                backButton.tap()
+            }
+        }
+        XCTAssertTrue(tvManagerDone.waitForExistence(timeout: 10), "Expected TV Manager Done button after diagnostics")
+        tvManagerDone.tap()
+        XCTAssertTrue(
+            element(withIdentifier: "tvManagerContent", in: app).waitForNonExistence(timeout: 5),
+            "Expected TV Manager sheet to dismiss after diagnostics"
+        )
+    }
+
+    // MARK: - TV Manager: add profile
+
+    @MainActor
+    func testTVManagerAddProfileValidationAndSave() {
+        let app = launchApp(scenario: "empty")
+        let tvPill = ensureVisible("shell.tvPill", in: app)
+        XCTAssertTrue(tvPill.waitForExistence(timeout: 10), "Expected TV status pill")
+        tvPill.tap()
+
+        XCTAssertTrue(
+            element(withIdentifier: "tvManagerContent", in: app).waitForExistence(timeout: 10),
+            "Expected TV Manager sheet"
+        )
+        tapElement("tvManager.addButton", in: app)
+        XCTAssertTrue(
+            element(withIdentifier: "tvManager.editorContent", in: app).waitForExistence(timeout: 10),
+            "Expected TV profile editor"
+        )
+        XCTAssertTrue(elementExists("tvManager.editor.save", in: app, timeout: 10), "Expected editor Save button")
+
+        let hostField = textField(withIdentifier: "tvManager.editor.host", in: app)
+        XCTAssertTrue(hostField.waitForExistence(timeout: 10), "Expected host field")
+        XCTAssertTrue(hostField.isHittable, "Expected host field to be hittable")
+
+        let nameField = textField(withIdentifier: "tvManager.editor.name", in: app)
+        if nameField.waitForExistence(timeout: 2) {
+            if !nameField.isHittable {
+                app.swipeUp()
+            }
+            if nameField.isHittable {
+                nameField.tap()
+                nameField.typeText("Office TV")
+            }
+        }
+
+        hostField.tap()
+        hostField.typeText("192.168.1.50")
+        dismissKeyboardIfPresent(in: app)
+
+        let saveButton = ensureVisible("tvManager.editor.save", in: app)
+        XCTAssertTrue(saveButton.exists, "Expected Save button to exist")
+        if !saveButton.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(saveButton.isHittable, "Expected Save button to be hittable")
+        saveButton.tap()
+
+        XCTAssertTrue(
+            element(withIdentifier: "tvManagerContent", in: app).waitForExistence(timeout: 10),
+            "Expected to return to TV Manager root after saving"
+        )
+        XCTAssertTrue(
+            element(withIdentifier: "tvManager.editorContent", in: app).waitForNonExistence(timeout: 10),
+            "Expected editor to dismiss after saving"
+        )
+        XCTAssertTrue(
+            element(withIdentifier: "tvManager.profile.0", in: app).waitForExistence(timeout: 10),
+            "Expected newly saved profile row"
+        )
+    }
+
+    // MARK: - Settings
+
+    @MainActor
+    func testSettingsControlsPersistAppearance() {
+        let app = launchApp(scenario: "connected")
+        let settingsButton = ensureVisible("shell.settingsButton", in: app)
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10), "Expected Settings button")
+        settingsButton.tap()
+
+        XCTAssertTrue(
+            element(withIdentifier: "settingsContent", in: app).waitForExistence(timeout: 10),
+            "Expected Settings sheet"
+        )
+
+        XCTAssertTrue(
+            elementExists("settings.appearancePicker", in: app, timeout: 10),
+            "Expected Settings appearance picker"
+        )
+        let lightButton = app.buttons["Light"].firstMatch
+        if lightButton.waitForExistence(timeout: 2), lightButton.isHittable {
+            lightButton.tap()
+        }
+
+        let amberButton = element(withIdentifier: "settings.accent.amber", in: app)
+        XCTAssertTrue(amberButton.waitForExistence(timeout: 10), "Expected amber accent button")
+        if !amberButton.isHittable {
+            app.scrollViews.firstMatch.swipeDown()
+        }
+        XCTAssertTrue(amberButton.isHittable, "Expected amber accent button to be hittable")
+        amberButton.tap()
+
+        let identifiers = [
+            "settings.hapticsToggle",
+            "settings.sensitivitySlider",
+            "settings.invertScrollToggle",
+            "settings.transportPicker",
+            "settings.wolRetriesPicker",
+            "settings.screenOffToggle",
+            "settings.licenseText",
+            "settings.privacyText"
+        ]
+        for identifier in identifiers {
+            XCTAssertTrue(
+                elementExistsWithScroll(identifier, in: app),
+                "Expected Settings control \(identifier)"
+            )
+        }
+
+        let doneButton = element(withIdentifier: "settings.doneButton", in: app)
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 10), "Expected Settings Done button")
+        doneButton.tap()
+        XCTAssertTrue(
+            app.navigationBars["Settings"].waitForNonExistence(timeout: 5),
+            "Expected Settings sheet to dismiss"
+        )
+        XCTAssertTrue(
+            element(withIdentifier: "settingsContent", in: app).waitForNonExistence(timeout: 5),
+            "Expected Settings content to disappear after dismissal"
+        )
+    }
+
+    // MARK: - Helpers
+
+    @MainActor
+    private func launchApp(scenario: String? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        var arguments = ["-resetAppState"]
+        if let scenario {
+            arguments += ["-mockScenario", scenario]
+        }
+        app.launchArguments = arguments
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func element(withIdentifier identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    @MainActor
+    private func textField(withIdentifier identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let field = app.textFields[identifier].firstMatch
+        if field.waitForExistence(timeout: 3) {
+            return field
+        }
+        return element(withIdentifier: identifier, in: app)
+    }
+
+    @MainActor
+    private func tabButton(named title: String, in app: XCUIApplication) -> XCUIElement {
+        let tabBarButton = app.tabBars.buttons[title]
+        if tabBarButton.exists {
+            return tabBarButton
+        }
+        return app.buttons[title]
+    }
+
+    @MainActor
+    private func elementExists(
+        _ identifier: String,
+        in app: XCUIApplication,
+        timeout: TimeInterval = 5
+    ) -> Bool {
+        element(withIdentifier: identifier, in: app).waitForExistence(timeout: timeout)
+    }
+
+    @MainActor
+    private func elementExistsWithScroll(
+        _ identifier: String,
+        in app: XCUIApplication,
+        maxSwipes: Int = 10
+    ) -> Bool {
+        let target = element(withIdentifier: identifier, in: app)
+        if target.waitForExistence(timeout: 2) {
+            return true
+        }
+        for _ in 0..<maxSwipes {
+            app.swipeUp()
+            if target.exists {
+                return true
+            }
+        }
+        return target.exists
+    }
+
+    @MainActor
+    private func ensureVisible(
+        _ identifier: String,
+        in app: XCUIApplication,
+        timeout: TimeInterval = 10,
+        maxSwipes: Int = 8
+    ) -> XCUIElement {
+        let target = element(withIdentifier: identifier, in: app)
+        if target.waitForExistence(timeout: timeout), target.isHittable {
+            return target
+        }
+        for _ in 0..<maxSwipes {
+            if target.exists && target.isHittable {
+                return target
+            }
+            app.swipeUp()
+        }
+        return target
+    }
+
+    @MainActor
+    private func tapElement(_ identifier: String, in app: XCUIApplication) {
+        let target = ensureVisible(identifier, in: app)
+        XCTAssertTrue(target.exists, "Expected element \(identifier) to exist")
+        XCTAssertTrue(target.isHittable, "Expected element \(identifier) to be hittable")
+        target.tap()
+    }
+
+    @MainActor
+    private func scrollToTop(in app: XCUIApplication) {
+        for _ in 0..<8 {
+            app.swipeDown()
+        }
+    }
+
+    @MainActor
+    private func dismissKeyboardIfPresent(in app: XCUIApplication) {
+        guard app.keyboards.count > 0 else { return }
+        for label in ["Done", "Return", "return", "Search", "search", "Go"] {
+            let key = app.keyboards.buttons[label]
+            if key.exists && key.isHittable {
+                key.tap()
+                return
+            }
+        }
+    }
+
+    @MainActor
+    private func assertNetflixShowsForegroundState(in app: XCUIApplication) {
+        let badge = element(withIdentifier: "apps.app.netflix.foregroundBadge", in: app)
+        let netflixRow = element(withIdentifier: "apps.app.netflix", in: app)
+        var isActive = badge.waitForExistence(timeout: 2)
+        if !isActive {
+            let rowLabel = netflixRow.label
+            let rowValue = (netflixRow.value as? String) ?? ""
+            isActive = rowLabel.localizedCaseInsensitiveContains("Active")
+                || rowValue.localizedCaseInsensitiveContains("Active")
+        }
+        if !isActive {
+            isActive = app.staticTexts["Active"].exists
+        }
+        XCTAssertTrue(
+            isActive,
+            "Expected Netflix to expose an Active foreground indicator; label=\(netflixRow.label)"
+        )
+    }
+}

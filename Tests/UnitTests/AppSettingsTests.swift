@@ -1,0 +1,268 @@
+// Copyright (c) 2026 RemoteiOS Contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import Foundation
+import SwiftUI
+import Testing
+import WebOSClient
+@testable import RemoteiOS
+
+@Suite("App settings")
+struct AppSettingsTests {
+    @Test func defaultsMatchProductSpec() {
+        let settings = AppSettings()
+        #expect(settings.appearance == .system)
+        #expect(settings.accent == .neutral)
+        #expect(settings.hapticsEnabled)
+        #expect(settings.touchpadSensitivity == 1.0)
+        #expect(!settings.invertTouchpadScroll)
+        #expect(settings.prefersTLSByDefault)
+        #expect(settings.wolRetries == 3)
+        #expect(settings.showScreenOffButton)
+
+        #expect(AppSettings.sensitivityRange == 0.5...2.0)
+        #expect(AppSettings.defaultTouchpadSensitivity == 1.0)
+        #expect(AppSettings.minWoLRetries == 2)
+        #expect(AppSettings.maxWoLRetries == 3)
+        #expect(AppSettings.wolRetryRange == 2...3)
+        #expect(AppSettings().wolRetries == UnicastWoLClient.defaultRetries)
+    }
+
+    @Test func initClampsSensitivityAndWoLRetries() {
+        #expect(AppSettings(touchpadSensitivity: 0.1).touchpadSensitivity == 0.5)
+        #expect(AppSettings(touchpadSensitivity: 0.5).touchpadSensitivity == 0.5)
+        #expect(AppSettings(touchpadSensitivity: 1.75).touchpadSensitivity == 1.75)
+        #expect(AppSettings(touchpadSensitivity: 2.0).touchpadSensitivity == 2.0)
+        #expect(AppSettings(touchpadSensitivity: 9.0).touchpadSensitivity == 2.0)
+
+        #expect(AppSettings(touchpadSensitivity: .nan).touchpadSensitivity == 1.0)
+        #expect(AppSettings(touchpadSensitivity: .infinity).touchpadSensitivity == 1.0)
+        #expect(AppSettings(touchpadSensitivity: -.infinity).touchpadSensitivity == 1.0)
+
+        #expect(AppSettings(wolRetries: -5).wolRetries == 2)
+        #expect(AppSettings(wolRetries: 0).wolRetries == 2)
+        #expect(AppSettings(wolRetries: 1).wolRetries == 2)
+        #expect(AppSettings(wolRetries: 2).wolRetries == 2)
+        #expect(AppSettings(wolRetries: 3).wolRetries == 3)
+        #expect(AppSettings(wolRetries: 4).wolRetries == 3)
+        #expect(AppSettings(wolRetries: 99).wolRetries == 3)
+    }
+
+    @Test func normalizedEnforcesRangesAndPreservesValidFields() {
+        var settings = AppSettings()
+        settings.appearance = .dark
+        settings.accent = .amber
+        settings.hapticsEnabled = false
+        settings.touchpadSensitivity = 5.0
+        settings.invertTouchpadScroll = true
+        settings.prefersTLSByDefault = false
+        settings.wolRetries = 10
+        settings.showScreenOffButton = false
+
+        let normalized = settings.normalized()
+        #expect(normalized.appearance == .dark)
+        #expect(normalized.accent == .amber)
+        #expect(!normalized.hapticsEnabled)
+        #expect(normalized.touchpadSensitivity == 2.0)
+        #expect(normalized.invertTouchpadScroll)
+        #expect(!normalized.prefersTLSByDefault)
+        #expect(normalized.wolRetries == 3)
+        #expect(!normalized.showScreenOffButton)
+
+        settings.touchpadSensitivity = -3.0
+        settings.wolRetries = -1
+        let low = settings.normalized()
+        #expect(low.touchpadSensitivity == 0.5)
+        #expect(low.wolRetries == 2)
+
+        settings.touchpadSensitivity = .nan
+        let nonFinite = settings.normalized()
+        #expect(nonFinite.touchpadSensitivity == AppSettings.defaultTouchpadSensitivity)
+
+        let valid = AppSettings(
+            appearance: .light,
+            accent: .green,
+            hapticsEnabled: false,
+            touchpadSensitivity: 1.5,
+            invertTouchpadScroll: true,
+            prefersTLSByDefault: false,
+            wolRetries: 2,
+            showScreenOffButton: false
+        )
+        #expect(valid.normalized() == valid)
+    }
+
+    @Test func tolerantDecoderFallsBackToDefaultsForMissingKeys() throws {
+        let emptyJSON = Data("{}".utf8)
+        let decodedEmpty = try JSONDecoder().decode(AppSettings.self, from: emptyJSON)
+        #expect(decodedEmpty == AppSettings())
+
+        let partialJSON = Data("""
+        {
+          "appearance": "dark",
+          "hapticsEnabled": false,
+          "touchpadSensitivity": 9.0,
+          "wolRetries": 99
+        }
+        """.utf8)
+        let partial = try JSONDecoder().decode(AppSettings.self, from: partialJSON)
+        #expect(partial.appearance == .dark)
+        #expect(partial.accent == .neutral)
+        #expect(!partial.hapticsEnabled)
+        #expect(partial.touchpadSensitivity == 2.0)
+        #expect(!partial.invertTouchpadScroll)
+        #expect(partial.prefersTLSByDefault)
+        #expect(partial.wolRetries == 3)
+        #expect(partial.showScreenOffButton)
+
+        let valid = AppSettings(
+            appearance: .light,
+            accent: .violet,
+            hapticsEnabled: false,
+            touchpadSensitivity: 1.25,
+            invertTouchpadScroll: true,
+            prefersTLSByDefault: false,
+            wolRetries: 2,
+            showScreenOffButton: false
+        )
+        let encoded = try JSONEncoder().encode(valid)
+        let roundTripped = try JSONDecoder().decode(AppSettings.self, from: encoded)
+        #expect(roundTripped == valid)
+    }
+
+    @Test func appearanceCasesAndColorSchemes() {
+        #expect(AppAppearance.allCases == [.system, .dark, .light])
+        #expect(AppAppearance.system.colorScheme == nil)
+        #expect(AppAppearance.dark.colorScheme == .dark)
+        #expect(AppAppearance.light.colorScheme == .light)
+        #expect(AppAppearance.system.id == "system")
+        #expect(AppAppearance.dark.id == "dark")
+        #expect(AppAppearance.light.id == "light")
+    }
+
+    @Test func accentCasesMatchPalette() {
+        #expect(AccentChoice.allCases == [.neutral, .blue, .violet, .amber, .green])
+        #expect(AccentChoice.neutral.id == "neutral")
+        #expect(AccentChoice.amber.id == "amber")
+    }
+
+    @Test func compactHeightThresholdIs750() {
+        #expect(RemoteiOSLayout.compactHeightThreshold == 750)
+        #expect(!EnvironmentValues().isCompactHeight)
+    }
+}
+
+@Suite("App settings store")
+@MainActor
+struct AppSettingsStoreTests {
+    @Test func persistsEveryPropertyAcrossStoreInstances() {
+        let dataStore = InMemoryKeyValueDataStore()
+        let key = "test.settings.persist"
+        let first = AppSettingsStore(dataStore: dataStore, storageKey: key)
+
+        first.appearance = .dark
+        first.accent = .amber
+        first.hapticsEnabled = false
+        first.touchpadSensitivity = 1.5
+        first.invertTouchpadScroll = true
+        first.prefersTLSByDefault = false
+        first.wolRetries = 2
+        first.showScreenOffButton = false
+
+        let reloaded = AppSettingsStore(dataStore: dataStore, storageKey: key)
+        #expect(reloaded.settings.appearance == .dark)
+        #expect(reloaded.settings.accent == .amber)
+        #expect(!reloaded.settings.hapticsEnabled)
+        #expect(reloaded.settings.touchpadSensitivity == 1.5)
+        #expect(reloaded.settings.invertTouchpadScroll)
+        #expect(!reloaded.settings.prefersTLSByDefault)
+        #expect(reloaded.settings.wolRetries == 2)
+        #expect(!reloaded.settings.showScreenOffButton)
+        #expect(reloaded.settings == first.settings)
+    }
+
+    @Test func storeNormalizesValuesOnMutationAndOnLoad() throws {
+        let dataStore = InMemoryKeyValueDataStore()
+        let key = "test.settings.clamp"
+        let store = AppSettingsStore(dataStore: dataStore, storageKey: key)
+
+        store.touchpadSensitivity = 10.0
+        #expect(store.touchpadSensitivity == 2.0)
+        store.touchpadSensitivity = 0.0
+        #expect(store.touchpadSensitivity == 0.5)
+        store.touchpadSensitivity = .nan
+        #expect(store.touchpadSensitivity == 1.0)
+        store.wolRetries = 100
+        #expect(store.wolRetries == 3)
+        store.wolRetries = -100
+        #expect(store.wolRetries == 2)
+
+        let outOfRangeJSON = Data("""
+        {
+          "touchpadSensitivity": 42.0,
+          "wolRetries": 1,
+          "appearance": "light"
+        }
+        """.utf8)
+        dataStore.set(outOfRangeJSON, forKey: "test.settings.load")
+        let loaded = AppSettingsStore(dataStore: dataStore, storageKey: "test.settings.load")
+        #expect(loaded.appearance == .light)
+        #expect(loaded.touchpadSensitivity == 2.0)
+        #expect(loaded.wolRetries == 2)
+    }
+
+    @Test func corruptStoredDataFallsBackToDefaults() {
+        let dataStore = InMemoryKeyValueDataStore()
+        dataStore.set(Data("not-json".utf8), forKey: "test.settings.corrupt")
+        let store = AppSettingsStore(dataStore: dataStore, storageKey: "test.settings.corrupt")
+        #expect(store.settings == AppSettings())
+    }
+
+    @Test func resetToDefaultsResetsAndPersists() {
+        let dataStore = InMemoryKeyValueDataStore()
+        let key = "test.settings.reset"
+        let store = AppSettingsStore(dataStore: dataStore, storageKey: key)
+        store.appearance = .light
+        store.accent = .blue
+        store.hapticsEnabled = false
+        store.touchpadSensitivity = 1.9
+        store.invertTouchpadScroll = true
+        store.prefersTLSByDefault = false
+        store.wolRetries = 2
+        store.showScreenOffButton = false
+
+        store.resetToDefaults()
+        #expect(store.settings == AppSettings())
+
+        let reloaded = AppSettingsStore(dataStore: dataStore, storageKey: key)
+        #expect(reloaded.settings == AppSettings())
+    }
+
+    @Test func previewNormalizesAndDoesNotTouchSharedDefaults() {
+        let sharedKey = "remoteios.appSettings"
+        let before = UserDefaults.standard.data(forKey: sharedKey)
+
+        let preview = AppSettingsStore.preview(
+            AppSettings(
+                appearance: .dark,
+                accent: .green,
+                touchpadSensitivity: 99.0,
+                wolRetries: 0
+            )
+        )
+        #expect(preview.appearance == .dark)
+        #expect(preview.accent == .green)
+        #expect(preview.touchpadSensitivity == 2.0)
+        #expect(preview.wolRetries == 2)
+
+        preview.appearance = .light
+        preview.accent = .amber
+        preview.touchpadSensitivity = 1.25
+        preview.wolRetries = 3
+        let anotherPreview = AppSettingsStore.preview()
+        #expect(anotherPreview.appearance == .system)
+        #expect(anotherPreview.touchpadSensitivity == 1.0)
+        #expect(anotherPreview.wolRetries == 3)
+        #expect(UserDefaults.standard.data(forKey: sharedKey) == before)
+    }
+}

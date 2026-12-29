@@ -40,6 +40,8 @@ public actor WebOSClient {
     public private(set) var connectionState: ConnectionState = .disconnected
     public private(set) var tvState: TVState = TVState()
     public private(set) var activeProfile: TVProfile?
+    /// Measured duration of the most recent successful connect or reconnect, in seconds.
+    public private(set) var lastConnectLatencySeconds: Double?
 
     private var nextMessageSequence = 1
     private var pendingRequests: [String: CheckedContinuation<SSAPEnvelope, any Error>] = [:]
@@ -140,6 +142,7 @@ public actor WebOSClient {
         let generation = advanceGeneration()
         setConnectionState(.connecting)
 
+        let connectStart = ContinuousClock.now
         do {
             try await transport.connect(to: url, allowedLocalHost: validatedHost)
             try checkConnectAttemptCurrent(generation: generation)
@@ -147,6 +150,7 @@ public actor WebOSClient {
             try await performRegistration(for: profile)
             try checkConnectAttemptCurrent(generation: generation)
             setConnectionState(.connected)
+            lastConnectLatencySeconds = Self.seconds(connectStart.duration(to: ContinuousClock.now))
             startKeepaliveLoop(generation: generation)
             await restoreSubscriptions(generation: generation)
             try checkConnectAttemptCurrent(generation: generation)
@@ -836,12 +840,14 @@ public actor WebOSClient {
         }
         hasReceivedPairingResponse = false
         let generation = advanceGeneration()
+        let connectStart = ContinuousClock.now
         try await transport.connect(to: url, allowedLocalHost: validatedHost)
         try checkReconnectAttemptCurrent(token: token, generation: generation)
         startReceiveLoop(generation: generation)
         try await performRegistration(for: profile)
         try checkReconnectAttemptCurrent(token: token, generation: generation)
         setConnectionState(.connected)
+        lastConnectLatencySeconds = Self.seconds(connectStart.duration(to: ContinuousClock.now))
         startKeepaliveLoop(generation: generation)
         await restoreSubscriptions(generation: generation)
         try checkReconnectAttemptCurrent(token: token, generation: generation)
@@ -871,6 +877,11 @@ public actor WebOSClient {
     private func nextID() -> String {
         defer { nextMessageSequence += 1 }
         return "msg_\(nextMessageSequence)"
+    }
+
+    private static func seconds(_ duration: Duration) -> Double {
+        let components = duration.components
+        return Double(components.seconds) + Double(components.attoseconds) / 1_000_000_000_000_000_000
     }
 
     private func withTimeout<T: Sendable>(

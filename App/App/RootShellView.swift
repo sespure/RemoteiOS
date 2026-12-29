@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import SwiftUI
+import WebOSClient
 
 /// Primary navigation tabs in display order. Remote is the default tab.
 enum AppTab: String, CaseIterable, Hashable, Identifiable {
@@ -28,6 +29,8 @@ enum ShellSheet: String, Identifiable {
 /// also applies its own `.tabBarMinimizeBehavior` so standalone previews and
 /// the tab content passed into `Tab` carry the same audited rule.
 struct RootShellView: View {
+    @Environment(WebOSStore.self) private var store
+    @Environment(AppSettingsStore.self) private var appSettings
     @State private var selectedTab: AppTab = .remote
     @State private var presentedSheet: ShellSheet?
 
@@ -68,6 +71,16 @@ struct RootShellView: View {
             case .settings:
                 SettingsSheet()
             }
+        }
+        .preferredColorScheme(appSettings.appearance.colorScheme)
+        .accentChoice(appSettings.accent)
+        .hapticsEnabled(appSettings.hapticsEnabled)
+        .compactHeightLayout()
+        .onAppear {
+            store.wakeOnLANRetries = appSettings.wolRetries
+        }
+        .onChange(of: appSettings.wolRetries) { _, newValue in
+            store.wakeOnLANRetries = newValue
         }
     }
 }

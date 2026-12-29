@@ -447,23 +447,23 @@ Because free Personal Teams lack App Groups (`group.*`) and shared Keychain acce
 ## 10. Acceptance Criteria
 
 ### Architecture & Build
-- [ ] Builds cleanly with `Xcode 27.0` (`27A266a`) and `Swift 6.4` strict concurrency with zero warnings/errors.
-- [ ] Minimum target is `iOS 27.0` with **zero** `#available` checks and **zero** banned deprecated APIs.
-- [ ] Zero third-party dependencies.
-- [ ] All protocol/client seams (`WebSocketTransport`, `KeychainStoring`, `WakeOnLANSender`, `TVDiscovering`, clock) are mocked in tests.
+- [x] Builds cleanly with `Xcode 27.0` (`27A266a`) and `Swift 6.4` strict concurrency with zero warnings/errors.
+- [x] Minimum target is `iOS 27.0` with **zero** `#available` checks and **zero** banned deprecated APIs.
+- [x] Zero third-party dependencies.
+- [x] All protocol/client seams (`WebSocketTransport`, `KeychainStoring`, `WakeOnLANSender`, `TVDiscovering`, clock) are mocked in tests.
 
 ### Protocol & Networking
-- [ ] Manual RFC1918/link-local IPv4 validation rejects public/malformed inputs.
+- [x] Manual RFC1918/link-local IPv4 validation rejects public/malformed inputs.
 - [ ] `wss://` (3001) connects with constrained self-signed TLS rule; `ws://` (3000) fallback works.
 - [ ] Pairing prompt flow saves `client-key` in Keychain and reconnects silently on subsequent launches.
-- [ ] Diagnostics view never prints, logs, or exports `client-key`.
-- [ ] Pointer socket coalesces movement at 30–60 Hz and flushes pending moves before clicks/buttons.
+- [x] Diagnostics view never prints, logs, or exports `client-key`.
+- [x] Pointer socket coalesces movement at 30–60 Hz and flushes pending moves before clicks/buttons.
 - [ ] Wake-on-LAN sends 102-byte magic packet via unicast UDP port 9 with 2–3 retries.
 - [ ] Reconnect backoff uses exponential full jitter (`0.5s`–`15s`) and re-subscribes all 4 state URIs.
 
 ### UI, Liquid Glass & Accessibility
-- [ ] 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`) + in-Remote `D-Pad | Media | 123` selector.
-- [ ] No nested `.glassEffect`; static cards use grouped semantic fills; soft scroll edges on scrollable lists.
+- [x] 3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`) + in-Remote `D-Pad | Media | 123` selector.
+- [x] No nested `.glassEffect`; static cards use grouped semantic fills; soft scroll edges on scrollable lists.
 - [ ] Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type (AX5 on lists/sheets), VoiceOver (including touchpad direct interaction + toolbar fallback), and RTL (hardware clusters LTR) all verified.
 
 ### Extensions & Release

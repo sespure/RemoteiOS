@@ -26,6 +26,14 @@ public final class WebOSStore {
     public private(set) var lastWakeDate: Date?
     public private(set) var lifecycleState: LifecycleState = .active
     public private(set) var isObserving = false
+    /// Deadline for accepting the on-TV pairing prompt while in `.pairingPromptWaiting`.
+    public private(set) var pairingDeadline: Date?
+    /// Configured pairing confirmation timeout exposed for the countdown UI.
+    public let pairingTimeoutSeconds: Double
+    /// Deduplicated Bonjour results from the current optional local-network scan.
+    public private(set) var discoveredTVs: [DiscoveredTV] = []
+    /// Whether a Bonjour scan is currently consuming its discovery stream.
+    public private(set) var isDiscoveringTVs = false
     public var wakeOnLANRetries: Int
     public var wakeOnLANRetryIntervalSeconds: Double
 
@@ -34,9 +42,13 @@ public final class WebOSStore {
     @ObservationIgnored private let client: WebOSClient
     @ObservationIgnored private let pointerClient: PointerInputClient
     @ObservationIgnored private let profileStore: TVProfileStore
+    @ObservationIgnored private let keychain: any KeychainStoring
     @ObservationIgnored private let wakeOnLAN: any WakeOnLANSender
+    @ObservationIgnored private let discovery: any TVDiscovering
     @ObservationIgnored private var connectionObservationTask: Task<Void, Never>?
     @ObservationIgnored private var tvStateObservationTask: Task<Void, Never>?
+    @ObservationIgnored private var discoveryTask: Task<Void, Never>?
+    @ObservationIgnored private var discoveryGeneration: UInt64 = 0
     @ObservationIgnored private var shouldReconnectOnForeground = false
 
     public init(
@@ -48,7 +60,8 @@ public final class WebOSStore {
         sleeper: any TaskSleeper = ContinuousClockSleeper(),
         randomSource: any RandomUnitSource = SystemRandomUnitSource(),
         pointerConfiguration: PointerInputConfiguration = PointerInputConfiguration(),
-        clientConfiguration: WebOSClientConfiguration = WebOSClientConfiguration()
+        clientConfiguration: WebOSClientConfiguration = WebOSClientConfiguration(),
+        discovery: any TVDiscovering = BonjourTVBrowser()
     ) {
         let client = WebOSClient(
             transport: transport,
@@ -65,7 +78,10 @@ public final class WebOSStore {
             configuration: pointerConfiguration
         )
         self.profileStore = profileStore
+        self.keychain = keychain
         self.wakeOnLAN = wakeOnLAN
+        self.discovery = discovery
+        self.pairingTimeoutSeconds = clientConfiguration.pairingTimeoutSeconds
         self.wakeOnLANRetries = UnicastWoLClient.defaultRetries
         self.wakeOnLANRetryIntervalSeconds = UnicastWoLClient.defaultRetryIntervalSeconds
     }
@@ -73,6 +89,7 @@ public final class WebOSStore {
     deinit {
         connectionObservationTask?.cancel()
         tvStateObservationTask?.cancel()
+        discoveryTask?.cancel()
     }
 
     // MARK: - Observation lifecycle
@@ -94,6 +111,7 @@ public final class WebOSStore {
         stopObservationTasks()
         isObserving = false
         shouldReconnectOnForeground = false
+        await stopDiscovery()
         await client.disconnect()
         await pointerClient.stop()
         await syncSnapshotFromClient()
@@ -138,13 +156,25 @@ public final class WebOSStore {
     private func applyConnectionState(_ state: ConnectionState) {
         connectionState = state
         switch state {
+        case .pairingPromptWaiting:
+            if pairingDeadline == nil {
+                pairingDeadline = Date().addingTimeInterval(pairingTimeoutSeconds)
+            }
         case .failed(let error):
+            pairingDeadline = nil
             lastError = error
         case .connected:
+            pairingDeadline = nil
             lastError = nil
-        case .disconnected, .connecting, .pairingPromptWaiting, .reconnecting:
-            break
+        case .disconnected, .connecting, .reconnecting:
+            pairingDeadline = nil
         }
+    }
+
+    /// Seconds left to accept the on-TV pairing prompt, or `nil` when not pairing.
+    public func pairingSecondsRemaining(at date: Date = Date()) -> Double? {
+        guard let pairingDeadline else { return nil }
+        return max(0, pairingDeadline.timeIntervalSince(date))
     }
 
     private func syncSnapshotFromClient() async {
@@ -251,6 +281,11 @@ public final class WebOSStore {
         lastError = nil
     }
 
+    /// Cancels an in-flight connect or pairing prompt wait and clears the error surface.
+    public func cancelConnection() async {
+        await disconnect()
+    }
+
     @discardableResult
     public func reconnect() async -> Bool {
         await connect(to: activeProfile)
@@ -324,6 +359,130 @@ public final class WebOSStore {
         } catch {
             lastError = Self.mapWakeError(error)
             return false
+        }
+    }
+
+    // MARK: - Diagnostics & certificate pinning
+
+    /// Builds a privacy-safe diagnostics snapshot from the active session.
+    /// Never reads or exposes `client-key`; only the optional TLS pin account
+    /// (`tls-pin|<host>`) is inspected for the certificate fingerprint.
+    public func makeDiagnosticsSnapshot() async -> DiagnosticsSnapshot {
+        let sessionProfile = await client.activeProfile
+        let profile = sessionProfile ?? activeProfile
+        let latency = await client.lastConnectLatencySeconds
+
+        var errorCode = lastError?.diagnosticCode
+        var reconnectAttempt: Int?
+        switch connectionState {
+        case .reconnecting(let attempt, _):
+            reconnectAttempt = attempt
+        case .failed(let error):
+            errorCode = errorCode ?? error.diagnosticCode
+        case .disconnected, .connecting, .pairingPromptWaiting, .connected:
+            break
+        }
+
+        var fingerprint: String?
+        if let host = profile?.host {
+            let account = TLSPinning.pinAccount(prefix: TLSPinning.defaultAccountPrefix, host: host)
+            if let stored = try? keychain.readString(forAccount: account), !stored.isEmpty {
+                fingerprint = stored
+            }
+        }
+
+        return DiagnosticsSnapshot(
+            endpointHost: profile?.host,
+            endpointPort: profile?.port,
+            scheme: profile.map { $0.useTLS ? "wss" : "ws" },
+            connectionState: connectionState,
+            lastErrorCode: errorCode,
+            latencyMilliseconds: latency.map { Int(($0 * 1_000).rounded()) },
+            reconnectAttempt: reconnectAttempt,
+            certificateFingerprint: fingerprint
+        )
+    }
+
+    /// Removes any Trust-on-First-Use certificate fingerprint for the profile's host.
+    public func resetCertificatePin(for profile: TVProfile) async -> Bool {
+        let account = TLSPinning.pinAccount(prefix: TLSPinning.defaultAccountPrefix, host: profile.host)
+        do {
+            try keychain.deleteValue(forAccount: account)
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.mapError(error)
+            return false
+        }
+    }
+
+    // MARK: - Optional Bonjour discovery
+
+    /// Starts a fresh optional Bonjour scan, replacing any active scan.
+    public func startDiscovery() {
+        discoveryTask?.cancel()
+        discoveryGeneration &+= 1
+        let generation = discoveryGeneration
+        discoveredTVs = []
+        isDiscoveringTVs = true
+        let stream = discovery.discover()
+        discoveryTask = Task { [weak self] in
+            for await tv in stream {
+                if Task.isCancelled { break }
+                guard let self, self.discoveryGeneration == generation else { return }
+                if let index = self.discoveredTVs.firstIndex(where: { $0.id == tv.id }) {
+                    self.discoveredTVs[index] = tv
+                } else {
+                    self.discoveredTVs.append(tv)
+                }
+            }
+            guard let self, self.discoveryGeneration == generation else { return }
+            self.isDiscoveringTVs = false
+            self.discoveryTask = nil
+        }
+    }
+
+    /// Stops an active Bonjour scan and cancels its underlying browser session.
+    public func stopDiscovery() async {
+        discoveryTask?.cancel()
+        discoveryTask = nil
+        discoveryGeneration &+= 1
+        isDiscoveringTVs = false
+        await discovery.stop()
+    }
+
+    // MARK: - Preview & testing state seam
+
+    /// Deterministic state-injection seam for previews and UI tests.
+    ///
+    /// This never touches the network, Keychain, or persisted profiles. It is
+    /// intended for `#Preview` canvases and DEBUG launch-argument mock scenarios.
+    public func applyPreviewState(
+        profiles: [TVProfile],
+        activeProfileID: UUID? = nil,
+        connectionState: ConnectionState = .disconnected,
+        tvState: TVState = TVState(),
+        lastError: WebOSError? = nil,
+        isWakingTV: Bool = false,
+        discoveredTVs: [DiscoveredTV] = [],
+        isDiscoveringTVs: Bool = false
+    ) {
+        self.profiles = profiles
+        if let activeProfileID, let match = profiles.first(where: { $0.id == activeProfileID }) {
+            self.activeProfile = match
+        } else {
+            self.activeProfile = profiles.first
+        }
+        self.connectionState = connectionState
+        self.tvState = tvState
+        self.lastError = lastError
+        self.isWakingTV = isWakingTV
+        self.discoveredTVs = discoveredTVs
+        self.isDiscoveringTVs = isDiscoveringTVs
+        if connectionState == .pairingPromptWaiting {
+            self.pairingDeadline = Date().addingTimeInterval(pairingTimeoutSeconds)
+        } else {
+            self.pairingDeadline = nil
         }
     }
 

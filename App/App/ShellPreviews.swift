@@ -9,6 +9,7 @@ import WebOSClient
 // Preview environment helper. `WebOSStore()` is inert until `bootstrap()` is
 // called, so previews never start observation tasks or network connections.
 private extension View {
+    @MainActor
     func shellPreview(
         scheme: ColorScheme,
         accent: AccentChoice = .neutral,
@@ -16,8 +17,10 @@ private extension View {
         reduceTransparency: Bool = false,
         reduceMotion: Bool = false
     ) -> some View {
-        self
+        let settingsStore = AppSettingsStore.preview(AppSettings(accent: accent))
+        return self
             .environment(WebOSStore())
+            .environment(settingsStore)
             .environment(\.colorScheme, scheme)
             .environment(\.accentChoice, accent)
             .preferredColorScheme(scheme)

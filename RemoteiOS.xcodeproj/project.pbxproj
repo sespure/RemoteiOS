@@ -41,6 +41,8 @@
 				FF4DE2FAA2DD7788A30206C7 /* ShellComponents.swift */,
 				FE6A151802282103946C3607 /* ShellHeaderBar.swift */,
 				B001A9ED0C491B82329A3409 /* ShellPreviews.swift */,
+				F5D232AB97B5F41D9E7D2C8E /* AppSettings.swift */,
+				A09C4471811D87A0B351752B /* DebugMockState.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -164,6 +166,7 @@
 			isa = PBXGroup;
 			children = (
 				AE536D6E370BB30143145913 /* RemoteiOSUITests.swift */,
+				CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */,
 			);
 			path = UITests;
 			sourceTree = "<group>";
@@ -246,6 +249,7 @@
 			files = (
 				3E2753783D0059EE87335688 /* RemoteiOSUnitTests.swift in Sources */,
 				162A8CA7C42C9C97D610DB63 /* ShellPresentationTests.swift in Sources */,
+				A928B0D73D41EC95A5F4D335 /* AppSettingsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -338,6 +342,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E3D281F21A8E856D96C74CE9 /* RemoteiOSUITests.swift in Sources */,
+				C604050A846C6854F8BD6477 /* M5FlowUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -428,6 +433,21 @@
 				11712D19FE0684BE44C06F11 /* SettingsSheet.swift in Sources */,
 				19C57088FA48B26B73C3470F /* TVManagerSheet.swift in Sources */,
 				0A0782CE1644885F9595232B /* TouchpadTabView.swift in Sources */,
+				3BBF756068E8F0AA94AA71CF /* AppSettings.swift in Sources */,
+				F959B75A13E8720B1152116E /* DebugMockState.swift in Sources */,
+				3442F69D4697AF354F23C1AF /* HardwareLayout.swift in Sources */,
+				4712FDA16C954CDE5802B86A /* AppsListComponents.swift in Sources */,
+				01B0ACEE0A1BCFB027F98302 /* RemoteControlComponents.swift in Sources */,
+				6B5E3655479FA127CC0017F3 /* RemotePreviews.swift in Sources */,
+				437D32142CB9B19A860B712A /* RemoteStateViews.swift in Sources */,
+				D61C0494CEB1757C491FC9F8 /* SettingsSectionViews.swift in Sources */,
+				4E79BA16F7D03DC0BD2643A3 /* DiagnosticsView.swift in Sources */,
+				A253855FD619F5D7F974E95C /* PairingStatusCard.swift in Sources */,
+				750AB5AEFD3ECAED589F9A52 /* ProfileEditorView.swift in Sources */,
+				D908115B34D3F4C24841EA69 /* TVManagerComponents.swift in Sources */,
+				590BBC49EBD829A099840BE4 /* TVManagerPreviews.swift in Sources */,
+				D18F4397EE72FA178085AB5F /* TouchpadAccessibilityToolbar.swift in Sources */,
+				502EF86FFE9B44202491180C /* TouchpadGestureSurface.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -629,6 +649,7 @@
 			children = (
 				9E98448BBCAD387AFC0DF4A2 /* RemoteiOSUnitTests.swift */,
 				638631AE344FE7784DA798C8 /* ShellPresentationTests.swift */,
+				4BD321E576038C4617F2ED29 /* AppSettingsTests.swift */,
 			);
 			path = UnitTests;
 			sourceTree = "<group>";
@@ -685,6 +706,7 @@
 			isa = PBXGroup;
 			children = (
 				6548189626805C2474EA4A07 /* AppsTabView.swift */,
+				C3648DA126F81AEE2DEBE649 /* AppsListComponents.swift */,
 			);
 			path = Apps;
 			sourceTree = "<group>";
@@ -693,6 +715,9 @@
 			isa = PBXGroup;
 			children = (
 				B49CE1865707219D315C0DBC /* RemoteTabView.swift */,
+				369FDABB1B39F0559816D6C0 /* RemoteControlComponents.swift */,
+				FF5C51412070E2B4025D82F2 /* RemotePreviews.swift */,
+				1B1F375C8314C09A9DA2CE2B /* RemoteStateViews.swift */,
 			);
 			path = Remote;
 			sourceTree = "<group>";
@@ -701,6 +726,7 @@
 			isa = PBXGroup;
 			children = (
 				47937812DEEAECACD2C66DD9 /* SettingsSheet.swift */,
+				41D651821513BB6CEF4A3264 /* SettingsSectionViews.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -709,6 +735,11 @@
 			isa = PBXGroup;
 			children = (
 				3ACD2C84C48ABE3F77B8D92E /* TVManagerSheet.swift */,
+				DB811FEF7D459B84BA39801C /* DiagnosticsView.swift */,
+				D6204D048CA393362284793F /* PairingStatusCard.swift */,
+				F132D1304AAD4A33B8ABF214 /* ProfileEditorView.swift */,
+				585A4CB294E7EE720B63CB6F /* TVManagerComponents.swift */,
+				98EAE6DD0BA3CE16682AE8BC /* TVManagerPreviews.swift */,
 			);
 			path = TVManager;
 			sourceTree = "<group>";
@@ -717,6 +748,8 @@
 			isa = PBXGroup;
 			children = (
 				0B12F56D3DE02C982A7D4FA9 /* TouchpadTabView.swift */,
+				C501707CE2383690B3090E35 /* TouchpadAccessibilityToolbar.swift */,
+				24957767BDB6B31543F1F053 /* TouchpadGestureSurface.swift */,
 			);
 			path = Touchpad;
 			sourceTree = "<group>";
@@ -731,6 +764,7 @@
 				C28B788D85BAEA688A1F6AE0 /* Haptics.swift */,
 				800FDB35F5B8902A75088113 /* Theme.swift */,
 				A474E593080C3B07827AAC0B /* ThemeTokens.swift */,
+				7E5047C8D8CE78A0B9F7C985 /* HardwareLayout.swift */,
 			);
 			path = DesignSystem;
 			sourceTree = "<group>";
@@ -743,6 +777,40 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		F5D232AB97B5F41D9E7D2C8E /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		3BBF756068E8F0AA94AA71CF /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D232AB97B5F41D9E7D2C8E /* AppSettings.swift */; };
+		A09C4471811D87A0B351752B /* DebugMockState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugMockState.swift; sourceTree = "<group>"; };
+		F959B75A13E8720B1152116E /* DebugMockState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09C4471811D87A0B351752B /* DebugMockState.swift */; };
+		7E5047C8D8CE78A0B9F7C985 /* HardwareLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareLayout.swift; sourceTree = "<group>"; };
+		3442F69D4697AF354F23C1AF /* HardwareLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5047C8D8CE78A0B9F7C985 /* HardwareLayout.swift */; };
+		C3648DA126F81AEE2DEBE649 /* AppsListComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppsListComponents.swift; sourceTree = "<group>"; };
+		4712FDA16C954CDE5802B86A /* AppsListComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3648DA126F81AEE2DEBE649 /* AppsListComponents.swift */; };
+		369FDABB1B39F0559816D6C0 /* RemoteControlComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteControlComponents.swift; sourceTree = "<group>"; };
+		01B0ACEE0A1BCFB027F98302 /* RemoteControlComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369FDABB1B39F0559816D6C0 /* RemoteControlComponents.swift */; };
+		FF5C51412070E2B4025D82F2 /* RemotePreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemotePreviews.swift; sourceTree = "<group>"; };
+		6B5E3655479FA127CC0017F3 /* RemotePreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF5C51412070E2B4025D82F2 /* RemotePreviews.swift */; };
+		1B1F375C8314C09A9DA2CE2B /* RemoteStateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteStateViews.swift; sourceTree = "<group>"; };
+		437D32142CB9B19A860B712A /* RemoteStateViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1F375C8314C09A9DA2CE2B /* RemoteStateViews.swift */; };
+		41D651821513BB6CEF4A3264 /* SettingsSectionViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSectionViews.swift; sourceTree = "<group>"; };
+		D61C0494CEB1757C491FC9F8 /* SettingsSectionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41D651821513BB6CEF4A3264 /* SettingsSectionViews.swift */; };
+		DB811FEF7D459B84BA39801C /* DiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsView.swift; sourceTree = "<group>"; };
+		4E79BA16F7D03DC0BD2643A3 /* DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB811FEF7D459B84BA39801C /* DiagnosticsView.swift */; };
+		D6204D048CA393362284793F /* PairingStatusCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingStatusCard.swift; sourceTree = "<group>"; };
+		A253855FD619F5D7F974E95C /* PairingStatusCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6204D048CA393362284793F /* PairingStatusCard.swift */; };
+		F132D1304AAD4A33B8ABF214 /* ProfileEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditorView.swift; sourceTree = "<group>"; };
+		750AB5AEFD3ECAED589F9A52 /* ProfileEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F132D1304AAD4A33B8ABF214 /* ProfileEditorView.swift */; };
+		585A4CB294E7EE720B63CB6F /* TVManagerComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVManagerComponents.swift; sourceTree = "<group>"; };
+		D908115B34D3F4C24841EA69 /* TVManagerComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 585A4CB294E7EE720B63CB6F /* TVManagerComponents.swift */; };
+		98EAE6DD0BA3CE16682AE8BC /* TVManagerPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVManagerPreviews.swift; sourceTree = "<group>"; };
+		590BBC49EBD829A099840BE4 /* TVManagerPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98EAE6DD0BA3CE16682AE8BC /* TVManagerPreviews.swift */; };
+		C501707CE2383690B3090E35 /* TouchpadAccessibilityToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchpadAccessibilityToolbar.swift; sourceTree = "<group>"; };
+		D18F4397EE72FA178085AB5F /* TouchpadAccessibilityToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C501707CE2383690B3090E35 /* TouchpadAccessibilityToolbar.swift */; };
+		24957767BDB6B31543F1F053 /* TouchpadGestureSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchpadGestureSurface.swift; sourceTree = "<group>"; };
+		502EF86FFE9B44202491180C /* TouchpadGestureSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24957767BDB6B31543F1F053 /* TouchpadGestureSurface.swift */; };
+		4BD321E576038C4617F2ED29 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
+		A928B0D73D41EC95A5F4D335 /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BD321E576038C4617F2ED29 /* AppSettingsTests.swift */; };
+		CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M5FlowUITests.swift; sourceTree = "<group>"; };
+		C604050A846C6854F8BD6477 /* M5FlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */; };
 	};
 	rootObject = 2020B86BADA5CB5021CAC040 /* Project object */;
 }
