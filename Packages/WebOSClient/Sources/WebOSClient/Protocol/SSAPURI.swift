@@ -37,7 +37,9 @@ public enum SSAPURI {
     public static let turnOffScreen = "ssap://com.webos.service.tvpower/power/turnOffScreen"
     public static let turnOnScreen = "ssap://com.webos.service.tvpower/power/turnOnScreen"
     /// Sets picture settings (such as brightness) best-effort on webOS < 26; availability depends on model/firmware.
-    public static let setSystemSettings = "ssap://com.webos.service.settings/setSystemSettings"
+    public static let setSystemSettings = "ssap://settings/setSystemSettings"
+    /// Alternate settings service URI tried when `setSystemSettings` returns 404 on select firmware.
+    public static let setSystemSettingsFallback = "ssap://com.webos.service.settings/setSystemSettings"
 
     // Notifications & pointer input
     public static let createToast = "ssap://system.notifications/createToast"

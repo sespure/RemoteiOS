@@ -289,21 +289,15 @@ public actor WebOSClient {
             )
         case .setBrightness(let brightness):
             let clamped = max(0, min(100, brightness))
-            return try await sendRequest(
-                uri: SSAPURI.setSystemSettings,
-                payload: [
-                    "category": .string("picture"),
-                    "settings": .object(["brightness": .string(String(clamped))])
-                ]
-            )
+            return try await sendSettingsUpdate([
+                "category": .string("picture"),
+                "settings": .object(["brightness": .string(String(clamped))])
+            ])
         case .setPictureMode(let mode):
-            let response = try await sendRequest(
-                uri: SSAPURI.setSystemSettings,
-                payload: [
-                    "category": .string("picture"),
-                    "settings": .object(["pictureMode": .string(mode.rawValue)])
-                ]
-            )
+            let response = try await sendSettingsUpdate([
+                "category": .string("picture"),
+                "settings": .object(["pictureMode": .string(mode.rawValue)])
+            ])
             var updated = tvState
             updated.pictureMode = mode
             if updated != tvState {
@@ -317,6 +311,26 @@ public actor WebOSClient {
             return try await sendRequest(uri: SSAPURI.createToast, payload: ["message": .string(message)])
         default:
             throw WebOSError.pointerSocketUnavailable
+        }
+    }
+
+    private func sendSettingsUpdate(_ payload: [String: JSONValue]) async throws -> SSAPEnvelope {
+        do {
+            return try await sendRequest(uri: SSAPURI.setSystemSettings, payload: payload)
+        } catch let error as WebOSError {
+            guard case .tvError(let code, let message) = error,
+                  code == 404 || message.localizedCaseInsensitiveContains("no such service") else {
+                throw error
+            }
+            do {
+                return try await sendRequest(uri: SSAPURI.setSystemSettingsFallback, payload: payload)
+            } catch let fallbackError as WebOSError {
+                if case .tvError(let fallbackCode, let fallbackMessage) = fallbackError,
+                   fallbackCode == 404 || fallbackMessage.localizedCaseInsensitiveContains("no such service") {
+                    throw WebOSError.unsupportedOnModel(command: SSAPURI.setSystemSettings)
+                }
+                throw fallbackError
+            }
         }
     }
 

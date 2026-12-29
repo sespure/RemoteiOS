@@ -19,6 +19,8 @@ public enum RegistrationPayload {
         "CONTROL_POWER",
         "CONTROL_MOUSE_AND_KEYBOARD",
         "CONTROL_TV_CHANNEL",
+        "CONTROL_TV_SCREEN",
+        "CONTROL_TV_STANBY",
         "READ_APP_STATUS",
         "READ_CURRENT_CHANNEL",
         "READ_INPUT_DEVICE_LIST",
@@ -27,7 +29,11 @@ public enum RegistrationPayload {
         "READ_INSTALLED_APPS",
         "READ_TV_CHANNEL_LIST",
         "READ_POWER_STATE",
-        "WRITE_NOTIFICATION_TOAST"
+        "READ_SETTINGS",
+        "WRITE_SETTINGS",
+        "WRITE_NOTIFICATION_TOAST",
+        "UPDATE_NOTIFICATION_TOAST",
+        "CONTROL_USER_INFO"
     ]
 
     public static func makeRegisterEnvelope(
