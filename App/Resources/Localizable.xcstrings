@@ -637,9 +637,6 @@
         }
       }
     },
-    "Choose 4 or 6 pinned app tiles for the Remote screen" : {
-
-    },
     "Choose a TV picture preset such as Cinema or Standard" : {
 
     },
@@ -1768,6 +1765,9 @@
         }
       }
     },
+    "LG webOS TVs do not always advertise over Bonjour. Make sure both devices share the same network, or add the TV manually with its IPv4 address." : {
+
+    },
     "License" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2664,9 +2664,6 @@
           }
         }
       }
-    },
-    "Pinned app tile count" : {
-
     },
     "Pinned Apps" : {
       "extractionState" : "manual",
@@ -3642,6 +3639,9 @@
         }
       }
     },
+    "Swipe to dismiss" : {
+
+    },
     "Swipe to move, tap to click, and scroll with two fingers on the TV screen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4131,6 +4131,9 @@
           }
         }
       }
+    },
+    "Unpin an app to add another." : {
+
     },
     "Unpins %@" : {
 

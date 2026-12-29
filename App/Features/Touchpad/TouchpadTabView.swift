@@ -166,11 +166,12 @@ struct TouchpadTabView: View {
             .foregroundStyle(isConnected ? theme.colors.primaryText : theme.colors.tertiaryText)
             .padding(.horizontal, RemoteiOSSpacing.md)
             .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget)
-            .contentShape(Rectangle())
+            .contentShape(Capsule())
         }
         .buttonStyle(
             RemoteGlassButtonStyle(
                 token: token,
+                shape: Capsule(),
                 isEnabled: isConnected
             )
         )
@@ -180,8 +181,8 @@ struct TouchpadTabView: View {
         .accessibilityHint(Text(hint))
         .accessibilityIdentifier(identifier)
         .remoteSensoryFeedback(.press, trigger: feedbackTrigger)
+        .remoteAnimation(.smooth(duration: 0.25), value: isMuted)
         .remoteAnimation(RemoteMotion.quick, value: isConnected)
-        .remoteAnimation(RemoteMotion.quick, value: isMuted)
     }
 
     // MARK: - Gesture handling

@@ -541,7 +541,7 @@ struct RemoteVerticalSlider: View {
                 .foregroundStyle(theme.colors.secondaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .frame(minWidth: width, height: 18)
+                .frame(minWidth: width, minHeight: 18)
                 .zIndex(2)
                 .accessibilityHidden(true)
 
@@ -813,124 +813,35 @@ struct RemoteIconActionButton: View {
 
 // MARK: - Mode selector
 
-/// Segmented `D-Pad | Media | 123` selector with stationary text labels.
-/// Keeps a neutral gray pill at rest and transitions to Liquid Glass while
-/// pressed or dragged (M4.11).
+/// Native SwiftUI segmented `D-Pad | Media | 123` selector with Apple's default
+/// press/drag Liquid Glass behavior (matching the native tab bar) and the same
+/// default gray resting fill as Settings surfaces (M4.19).
 struct RemoteModeSelector: View {
     @Binding var selection: RemoteMode
     let theme: RemoteiOSTheme
     let isEnabled: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @GestureState private var isInteracting = false
-    @GestureState private var dragX: CGFloat? = nil
-
     private let modes = RemoteMode.allCases
 
     var body: some View {
-        let trackShape = Capsule()
-        let isDark = theme.colorScheme == .dark
-        GeometryReader { proxy in
-            let inset: CGFloat = 4
-            let innerWidth = max(1, proxy.size.width - inset * 2)
-            let segmentWidth = innerWidth / CGFloat(modes.count)
-            let selectedIndex = modes.firstIndex(of: selection) ?? 0
-            let baseOffset = CGFloat(selectedIndex) * segmentWidth
-            let indicatorOffset: CGFloat = {
-                guard let dragX else { return baseOffset }
-                let clamped = min(max(dragX - inset - segmentWidth / 2, 0), innerWidth - segmentWidth)
-                return clamped
-            }()
-
-            ZStack(alignment: .leading) {
-                trackShape
-                    .fill(theme.colors.elevatedFill.opacity(isDark ? 0.55 : 0.78))
-                    .overlay {
-                        trackShape
-                            .stroke(theme.colors.separator.opacity(0.4), lineWidth: 0.75)
-                    }
-
-                // Neutral gray pill while resting; true Liquid Glass when pressed/dragged (M4.11).
-                Group {
-                    if isInteracting && !reduceTransparency {
-                        Capsule()
-                            .fill(theme.accentColor.opacity(0.18))
-                            .glassEffect(.regular.interactive(), in: Capsule())
-                    } else {
-                        Capsule()
-                            .fill(isDark ? theme.colors.cardFill : Color(uiColor: .systemBackground))
-                            .overlay {
-                                Capsule()
-                                    .stroke(theme.colors.separator.opacity(isDark ? 0.55 : 0.35), lineWidth: 0.75)
-                            }
-                            .shadow(
-                                color: Color.black.opacity(isDark ? 0.32 : 0.10),
-                                radius: 4,
-                                x: 0,
-                                y: 1
-                            )
-                    }
-                }
-                .frame(width: segmentWidth, height: max(0, proxy.size.height - inset * 2))
-                .offset(x: inset + indicatorOffset)
-                .animation(
-                    (dragX != nil || reduceMotion) ? nil : .spring(duration: 0.25, bounce: 0.15),
-                    value: indicatorOffset
-                )
-                .animation(reduceMotion ? nil : RemoteMotion.quick, value: isInteracting)
-                .allowsHitTesting(false)
-
-                HStack(spacing: 0) {
-                    ForEach(modes) { mode in
-                        let isSelected = selection == mode
-                        Button {
-                            guard isEnabled else { return }
-                            selection = mode
-                        } label: {
-                            Text(mode.title)
-                                .font(RemoteiOSTypography.headline)
-                                .foregroundStyle(
-                                    isSelected ? theme.colors.primaryText : theme.colors.secondaryText
-                                )
-                                .multilineTextAlignment(.center)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!isEnabled)
-                        .accessibilityLabel(Text(mode.accessibilityLabel))
-                        .accessibilityHint(Text(mode.accessibilityHint))
-                        .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .accessibilityIdentifier(mode.identifier)
-                    }
-                }
-                .padding(.horizontal, inset)
+        let _ = theme
+        Picker("Remote Mode", selection: $selection) {
+            ForEach(modes) { mode in
+                Text(mode.title)
+                    .tag(mode)
+                    .accessibilityLabel(Text(mode.accessibilityLabel))
+                    .accessibilityHint(Text(mode.accessibilityHint))
+                    .accessibilityIdentifier(mode.identifier)
             }
-            .contentShape(trackShape)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .updating($isInteracting) { _, state, _ in
-                        guard isEnabled else { return }
-                        state = true
-                    }
-                    .updating($dragX) { value, state, _ in
-                        guard isEnabled, abs(value.translation.width) >= 6 else { return }
-                        state = value.location.x
-                    }
-                    .onEnded { value in
-                        guard isEnabled, abs(value.translation.width) >= 6 else { return }
-                        let rawIndex = Int(((value.location.x - inset) / max(1, segmentWidth)).rounded(.down))
-                        let clampedIndex = min(max(rawIndex, 0), modes.count - 1)
-                        selection = modes[clampedIndex]
-                    }
-            )
         }
-        .frame(height: RemoteiOSLayout.minimumHitTarget)
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+        .background(
+            Color(uiColor: .secondarySystemGroupedBackground),
+            in: Capsule()
+        )
+        .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
-        .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Remote Mode"))
     }
 }

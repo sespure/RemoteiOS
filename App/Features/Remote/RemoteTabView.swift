@@ -117,9 +117,13 @@ struct RemoteTabView: View {
                 // Stretch the main deck (D-Pad / Media / 123 & flanking sliders) vertically
                 // so the Remote screen stays fixed with no empty space below (M5.26, M5.30, M5.33).
                 GeometryReader { deckProxy in
-                    let availableHeight = max(dpadDiameter, deckProxy.size.height)
-                    controlDeck(theme: theme, deckHeight: availableHeight)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    let availableHeight = max(160, deckProxy.size.height)
+                    controlDeck(
+                        theme: theme,
+                        deckWidth: deckProxy.size.width,
+                        deckHeight: availableHeight
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .layoutPriority(1)
@@ -521,22 +525,25 @@ struct RemoteTabView: View {
 
     // MARK: - 3-column main control deck
 
-    private func controlDeck(theme: RemoteiOSTheme, deckHeight: CGFloat) -> some View {
-        let stretchedSliderHeight = max(dpadDiameter - 44, deckHeight - 68)
-        let stretchedDPadDiameter = min(
-            max(dpadDiameter, deckHeight - 8),
-            isCompactHeight ? 240 : 284
+    private func controlDeck(theme: RemoteiOSTheme, deckWidth: CGFloat, deckHeight: CGFloat) -> some View {
+        let horizontalGap: CGFloat = isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm
+        let maxCenterWidth = max(160, deckWidth - (sliderWidth * 2) - (horizontalGap * 2))
+        let stretchedSliderHeight = max(140, deckHeight - 68)
+        let centerSize = min(
+            max(160, deckHeight - 8),
+            maxCenterWidth,
+            isCompactHeight ? 240 : 264
         )
-        let keypadHeight = max(dpadDiameter, deckHeight - 8)
+        let keypadHeight = max(160, deckHeight - 8)
 
-        return HStack(alignment: .center, spacing: isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm) {
+        return HStack(alignment: .center, spacing: horizontalGap) {
             brightnessColumn(theme: theme, sliderHeight: stretchedSliderHeight)
 
             Spacer(minLength: 0)
 
             centerModeContent(
                 theme: theme,
-                dpadSize: stretchedDPadDiameter,
+                centerSize: centerSize,
                 keypadHeight: keypadHeight
             )
 
@@ -544,7 +551,7 @@ struct RemoteTabView: View {
 
             volumeColumn(theme: theme, sliderHeight: stretchedSliderHeight)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .frame(width: deckWidth, height: deckHeight, alignment: .center)
         .hardwareClusterLayout()
     }
 
@@ -643,24 +650,24 @@ struct RemoteTabView: View {
     @ViewBuilder
     private func centerModeContent(
         theme: RemoteiOSTheme,
-        dpadSize: CGFloat,
+        centerSize: CGFloat,
         keypadHeight: CGFloat
     ) -> some View {
         switch mode {
         case .dpad:
             CircularDPadView(
-                diameter: dpadSize,
+                diameter: centerSize,
                 theme: theme,
                 isEnabled: isConnected
             )
             .remoteTransition()
         case .media:
-            mediaCluster(theme: theme)
-                .frame(width: dpadSize, height: dpadSize)
+            mediaCluster(theme: theme, clusterSize: centerSize)
+                .frame(width: centerSize, height: centerSize)
                 .remoteTransition()
         case .numeric:
-            keypadCluster(theme: theme, keypadHeight: keypadHeight)
-                .frame(width: dpadDiameter, height: keypadHeight)
+            keypadCluster(theme: theme, keypadWidth: centerSize, keypadHeight: keypadHeight)
+                .frame(width: centerSize, height: keypadHeight)
                 .remoteTransition()
         }
     }
@@ -764,10 +771,10 @@ struct RemoteTabView: View {
     /// Cross-layout Media cluster matching the updated D-Pad footprint:
     /// top Menu square, bottom Stop square, left Rewind, right Fast-Forward,
     /// and a large central Play/Pause toggle button.
-    private func mediaCluster(theme: RemoteiOSTheme) -> some View {
+    private func mediaCluster(theme: RemoteiOSTheme, clusterSize: CGFloat) -> some View {
         let spacing = RemoteiOSLayout.glassClusterSpacing
-        let sideCell = max(56, (dpadDiameter - spacing * 2) * 0.28)
-        let centerSize = max(72, dpadDiameter - sideCell * 2 - spacing * 2)
+        let sideCell = max(48, (clusterSize - spacing * 2) * 0.28)
+        let centerSize = max(64, clusterSize - sideCell * 2 - spacing * 2)
 
         return GlassCluster(spacing: spacing) {
             VStack(spacing: spacing) {
@@ -845,7 +852,7 @@ struct RemoteTabView: View {
                     isEnabled: isConnected
                 )
             }
-            .frame(width: dpadDiameter, height: dpadDiameter)
+            .frame(width: clusterSize, height: clusterSize)
         }
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)
@@ -912,9 +919,9 @@ struct RemoteTabView: View {
         .accessibilityLabel(Text("Color Keys"))
     }
 
-    private func keypadCluster(theme: RemoteiOSTheme, keypadHeight: CGFloat) -> some View {
+    private func keypadCluster(theme: RemoteiOSTheme, keypadWidth: CGFloat, keypadHeight: CGFloat) -> some View {
         let spacing = RemoteiOSSpacing.sm
-        let cellWidth = max(44, floor((dpadDiameter - spacing * 2) / 3))
+        let cellWidth = max(44, floor((keypadWidth - spacing * 2) / 3))
         let cellHeight = max(44, floor((keypadHeight - spacing * 3) / 4))
 
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
@@ -955,7 +962,7 @@ struct RemoteTabView: View {
                     )
                 }
             }
-            .frame(width: dpadDiameter, height: keypadHeight)
+            .frame(width: keypadWidth, height: keypadHeight)
         }
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)

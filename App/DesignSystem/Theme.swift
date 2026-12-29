@@ -39,10 +39,7 @@ struct RemoteiOSSemanticColors: Sendable, Equatable {
     }
 
     var cardFill: Color {
-        if isDark {
-            return Color(hex: isIncreased ? 0x0F1115 : 0x16181D)
-        }
-        return Color(hex: isIncreased ? 0xFFFFFF : 0xF4F5F8)
+        Color(uiColor: .secondarySystemGroupedBackground)
     }
 
     var elevatedFill: Color {

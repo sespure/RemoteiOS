@@ -94,7 +94,7 @@ struct ProfileEditorView: View {
             accent: accentChoice
         )
         ZStack {
-            RemoteiOSBackdrop()
+            Color(uiColor: .systemGroupedBackground)
                 .ignoresSafeArea()
 
             ScrollView {
@@ -120,6 +120,7 @@ struct ProfileEditorView: View {
         }
         .navigationTitle(existingProfile == nil ? "Add TV" : "Edit TV")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(existingProfile == nil)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {

@@ -199,15 +199,31 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
         )
         let isPressed = configuration.isPressed && isEnabled && envIsEnabled
 
-        // Press glow and paint-spill effects are temporarily disabled globally (M4.15).
+        // Press glow and paint-spill bleed remain disabled globally (M4.15);
+        // keep a crisp, strictly clipped per-button glass press highlight for M5.39–M5.41.
         let _ = paintSpillColor
         let _ = paintSpillScale
         let _ = allowsPaintSpill
         let _ = isFlashing
         let _ = flashResetTask
 
+        let pressTint: Color? = {
+            guard isPressed, !reduceTransparency else { return nil }
+            if let accent = theme.accentGradientColor(for: token) {
+                return accent.opacity(theme.colorScheme == .dark ? 0.24 : 0.16)
+            }
+            return theme.colors.primaryText.opacity(theme.colorScheme == .dark ? 0.12 : 0.08)
+        }()
+
         configuration.label
             .remoteGlass(token, in: shape)
+            .overlay {
+                if let pressTint {
+                    shape
+                        .fill(pressTint)
+                        .allowsHitTesting(false)
+                }
+            }
             .overlay {
                 if isPressed && reduceTransparency {
                     shape

@@ -39,8 +39,6 @@ struct AppsTabView: View {
                 alignment: .leading,
                 spacing: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.lg
             ) {
-                header(theme: theme)
-
                 if !isConnected {
                     connectionNote(theme: theme)
                 }
@@ -93,22 +91,7 @@ struct AppsTabView: View {
             : "apps.emptyState"
     }
 
-    // MARK: - Header and status
-
-    private func header(theme: RemoteiOSTheme) -> some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
-            Text("Apps")
-                .font(RemoteiOSTypography.title)
-                .foregroundStyle(theme.colors.primaryText)
-                .accessibilityAddTraits(.isHeader)
-            if !isCompactHeight {
-                Text("Installed apps and HDMI inputs reported by the active TV.")
-                    .font(RemoteiOSTypography.footnote)
-                    .foregroundStyle(theme.colors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
+    // MARK: - Connection status
 
     private func connectionNote(theme: RemoteiOSTheme) -> some View {
         let status = ShellConnectionStatus(connectionState: store.connectionState)

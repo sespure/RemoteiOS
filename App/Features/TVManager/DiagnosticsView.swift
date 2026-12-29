@@ -25,7 +25,7 @@ struct DiagnosticsView: View {
             accent: accentChoice
         )
         ZStack {
-            RemoteiOSBackdrop()
+            Color(uiColor: .systemGroupedBackground)
                 .ignoresSafeArea()
 
             if let snapshot {
@@ -116,7 +116,7 @@ struct DiagnosticsContentView: View {
             accent: accentChoice
         )
         ZStack {
-            RemoteiOSBackdrop()
+            Color(uiColor: .systemGroupedBackground)
                 .ignoresSafeArea()
 
             ScrollView {
