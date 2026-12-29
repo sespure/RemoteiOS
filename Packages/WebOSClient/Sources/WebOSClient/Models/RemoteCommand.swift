@@ -52,6 +52,8 @@ public enum RemoteCommand: Sendable, Equatable, Hashable {
     case powerOff
     case screenOff
     case screenOn
+    /// Sets picture brightness (0...100). Best-effort; support depends on TV model and firmware.
+    case setBrightness(Int)
 
     // Notifications
     case showToast(message: String)

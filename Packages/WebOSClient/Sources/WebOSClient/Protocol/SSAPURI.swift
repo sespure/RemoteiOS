@@ -36,6 +36,8 @@ public enum SSAPURI {
     public static let getPowerState = "ssap://com.webos.service.tvpower/power/getPowerState"
     public static let turnOffScreen = "ssap://com.webos.service.tvpower/power/turnOffScreen"
     public static let turnOnScreen = "ssap://com.webos.service.tvpower/power/turnOnScreen"
+    /// Sets picture settings (such as brightness) best-effort on webOS < 26; availability depends on model/firmware.
+    public static let setSystemSettings = "ssap://com.webos.service.settings/setSystemSettings"
 
     // Notifications & pointer input
     public static let createToast = "ssap://system.notifications/createToast"

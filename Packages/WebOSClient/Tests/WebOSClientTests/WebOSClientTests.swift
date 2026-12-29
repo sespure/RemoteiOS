@@ -230,6 +230,31 @@ struct WebOSClientTests {
         await client.disconnect()
     }
 
+    @Test func setBrightnessSendsClampedPictureSettings() async throws {
+        let transport = MockWebSocketTransport()
+        autoRespondRegistered(transport: transport)
+        let client = WebOSClient(transport: transport, keychain: InMemoryKeychainStore(), sleeper: RecordingSleeper())
+        try await client.connect(to: profile)
+        transport.resetSentFrames()
+
+        _ = try await client.sendCommand(.setBrightness(150))
+        #expect(transport.lastSentEnvelope?.uri == SSAPURI.setSystemSettings)
+        #expect(transport.lastSentEnvelope?.payload?["category"] == .string("picture"))
+        #expect(transport.lastSentEnvelope?.payload?["settings"]?.objectValue?["brightness"] == .string("100"))
+
+        _ = try await client.sendCommand(.setBrightness(-5))
+        #expect(transport.lastSentEnvelope?.uri == SSAPURI.setSystemSettings)
+        #expect(transport.lastSentEnvelope?.payload?["settings"]?.objectValue?["brightness"] == .string("0"))
+
+        _ = try await client.sendCommand(.setBrightness(42))
+        #expect(transport.lastSentEnvelope?.uri == SSAPURI.setSystemSettings)
+        #expect(transport.lastSentEnvelope?.payload?["category"] == .string("picture"))
+        #expect(transport.lastSentEnvelope?.payload?["settings"]?.objectValue?["brightness"] == .string("42"))
+
+        #expect(RemoteCommand.setBrightness(42).pointerButtonName == nil)
+        await client.disconnect()
+    }
+
     @Test func keepaliveFailureTriggersReconnectAndResubscribes() async throws {
         let transport = MockWebSocketTransport()
         let keychain = InMemoryKeychainStore()

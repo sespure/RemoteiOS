@@ -277,6 +277,15 @@ public actor WebOSClient {
             return try await sendRequest(uri: SSAPURI.turnOffScreen)
         case .screenOn:
             return try await sendRequest(uri: SSAPURI.turnOnScreen)
+        case .setBrightness(let brightness):
+            let clamped = max(0, min(100, brightness))
+            return try await sendRequest(
+                uri: SSAPURI.setSystemSettings,
+                payload: [
+                    "category": .string("picture"),
+                    "settings": .object(["brightness": .string(String(clamped))])
+                ]
+            )
         case .showToast(let message):
             return try await sendRequest(uri: SSAPURI.createToast, payload: ["message": .string(message)])
         default:
