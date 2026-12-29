@@ -60,6 +60,7 @@ struct TVManagerSheet: View {
                     .padding(.top, isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md)
                     .padding(.bottom, RemoteiOSSpacing.huge)
                 }
+                .scrollContentBackground(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
                 .accessibilityIdentifier("tvManagerContent")
             }
@@ -131,6 +132,9 @@ struct TVManagerSheet: View {
             Task { @MainActor in
                 await store.stopDiscovery()
             }
+        }
+        .presentationBackground {
+            RemoteiOSBackdrop()
         }
         .remoteSensoryFeedback(
             .release,

@@ -44,7 +44,35 @@ private func remotePreviewView(
     "Remote - Dark - Connected",
     traits: .fixedLayout(width: 393, height: 852)
 ) {
-    remotePreviewView(scenario: .connected, scheme: .dark)
+    remotePreviewView(
+        scenario: .connected,
+        scheme: .dark,
+        appSettings: AppSettings(
+            pinnedAppTileCount: 4,
+            pinnedAppIDs: ["netflix", "youtube.leanback.v4"]
+        )
+    )
+}
+
+#Preview(
+    "Remote - Dark - 6 Pinned Accent",
+    traits: .fixedLayout(width: 393, height: 852)
+) {
+    remotePreviewView(
+        scenario: .connected,
+        scheme: .dark,
+        accent: .amber,
+        appSettings: AppSettings(
+            accent: .amber,
+            pinnedAppTileCount: 6,
+            pinnedAppIDs: [
+                "netflix",
+                "youtube.leanback.v4",
+                "com.disney.disneyplus-prod",
+                "com.webos.app.primevideo"
+            ]
+        )
+    )
 }
 
 #Preview(
@@ -56,7 +84,11 @@ private func remotePreviewView(
         scheme: .light,
         increasedContrast: true,
         reduceTransparency: true,
-        reduceMotion: true
+        reduceMotion: true,
+        appSettings: AppSettings(
+            pinnedAppTileCount: 4,
+            pinnedAppIDs: ["netflix", "youtube.leanback.v4"]
+        )
     )
 }
 
@@ -64,7 +96,14 @@ private func remotePreviewView(
     "Remote - Dark - Compact 375x667",
     traits: .fixedLayout(width: 375, height: 667)
 ) {
-    remotePreviewView(scenario: .connected, scheme: .dark)
+    remotePreviewView(
+        scenario: .connected,
+        scheme: .dark,
+        appSettings: AppSettings(
+            pinnedAppTileCount: 4,
+            pinnedAppIDs: ["netflix", "youtube.leanback.v4"]
+        )
+    )
 }
 
 #Preview(

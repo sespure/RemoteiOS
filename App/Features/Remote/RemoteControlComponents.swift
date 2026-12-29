@@ -46,7 +46,7 @@ enum RemoteMode: String, CaseIterable, Identifiable, Sendable {
 // MARK: - Hardware command button
 
 /// Circular or rounded glass hardware key that sends a single `RemoteCommand`.
-struct RemoteCommandButton: View {
+struct RemoteCommandButton<S: Shape>: View {
     @Environment(WebOSStore.self) private var store
 
     let command: RemoteCommand
@@ -55,6 +55,7 @@ struct RemoteCommandButton: View {
     let accessibilityHint: LocalizedStringKey
     let theme: RemoteiOSTheme
     let glass: GlassToken
+    let shape: S
     var systemImage: String?
     var text: LocalizedStringKey?
     var width: CGFloat = 56
@@ -73,10 +74,10 @@ struct RemoteCommandButton: View {
         } label: {
             labelContent
                 .frame(width: width, height: height)
-                .contentShape(Rectangle())
+                .contentShape(shape)
         }
-        .buttonStyle(.plain)
-        .remoteGlass(glass)
+        .buttonStyle(RemoteGlassButtonStyle(token: glass, shape: shape, isEnabled: isEnabled))
+        .contentShape(shape)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityLabel(Text(accessibilityLabel))
@@ -100,6 +101,419 @@ struct RemoteCommandButton: View {
                 .minimumScaleFactor(0.7)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+extension RemoteCommandButton where S == ConcentricRectangle {
+    init(
+        command: RemoteCommand,
+        identifier: String,
+        accessibilityLabel: LocalizedStringKey,
+        accessibilityHint: LocalizedStringKey,
+        theme: RemoteiOSTheme,
+        glass: GlassToken,
+        systemImage: String? = nil,
+        text: LocalizedStringKey? = nil,
+        width: CGFloat = 56,
+        height: CGFloat = 56,
+        isEnabled: Bool = true
+    ) {
+        self.command = command
+        self.identifier = identifier
+        self.accessibilityLabel = accessibilityLabel
+        self.accessibilityHint = accessibilityHint
+        self.theme = theme
+        self.glass = glass
+        self.shape = RemoteiOSShape.concentric
+        self.systemImage = systemImage
+        self.text = text
+        self.width = width
+        self.height = height
+        self.isEnabled = isEnabled
+    }
+}
+
+// MARK: - Circular real-remote D-Pad
+
+/// Annular-sector wedge shape for the 4 directional arrows of `CircularDPadView`.
+struct DPadArcSegmentShape: Shape {
+    let centerAngle: Angle
+    let innerRadiusRatio: CGFloat
+    let outerMargin: CGFloat
+    let halfGap: CGFloat
+    let cornerRadius: CGFloat
+
+    init(
+        centerAngle: Angle,
+        innerRadiusRatio: CGFloat = 0.48,
+        outerMargin: CGFloat = 2,
+        halfGap: CGFloat = 2.5,
+        cornerRadius: CGFloat = 8
+    ) {
+        self.centerAngle = centerAngle
+        self.innerRadiusRatio = innerRadiusRatio
+        self.outerMargin = outerMargin
+        self.halfGap = halfGap
+        self.cornerRadius = cornerRadius
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let maxRadius = min(rect.width, rect.height) / 2
+        let outerRadius = max(0, maxRadius - outerMargin)
+        let innerRadius = max(0, min(outerRadius - 12, maxRadius * innerRadiusRatio))
+        guard outerRadius > innerRadius else { return Path() }
+
+        let safeHalfGap = min(halfGap, innerRadius * 0.45)
+        let theta1 = centerAngle.radians - (.pi / 4)
+        let theta2 = centerAngle.radians + (.pi / 4)
+
+        let u1 = CGPoint(x: cos(theta1), y: sin(theta1))
+        let n1 = CGPoint(x: -sin(theta1), y: cos(theta1))
+        let u2 = CGPoint(x: cos(theta2), y: sin(theta2))
+        let n2 = CGPoint(x: sin(theta2), y: -cos(theta2))
+
+        let tOuter = sqrt(max(0, outerRadius * outerRadius - safeHalfGap * safeHalfGap))
+        let tInner = sqrt(max(0, innerRadius * innerRadius - safeHalfGap * safeHalfGap))
+        let cr = min(cornerRadius, max(0, (tOuter - tInner) * 0.35))
+
+        let outerAngleGap = asin(min(0.45, safeHalfGap / outerRadius))
+        let innerAngleGap = asin(min(0.45, safeHalfGap / innerRadius))
+        let oPad = outerRadius > 0 ? cr / outerRadius : 0
+        let iPad = innerRadius > 0 ? cr / innerRadius : 0
+
+        let oStart = theta1 + outerAngleGap + oPad
+        let oEnd = theta2 - outerAngleGap - oPad
+        let iStart = theta1 + innerAngleGap + iPad
+        let iEnd = theta2 - innerAngleGap - iPad
+
+        func pointOnCircle(_ radius: CGFloat, _ angle: Double) -> CGPoint {
+            CGPoint(
+                x: center.x + radius * cos(angle),
+                y: center.y + radius * sin(angle)
+            )
+        }
+
+        func pointOnEdge1(_ t: CGFloat) -> CGPoint {
+            CGPoint(
+                x: center.x + t * u1.x + safeHalfGap * n1.x,
+                y: center.y + t * u1.y + safeHalfGap * n1.y
+            )
+        }
+
+        func pointOnEdge2(_ t: CGFloat) -> CGPoint {
+            CGPoint(
+                x: center.x + t * u2.x + safeHalfGap * n2.x,
+                y: center.y + t * u2.y + safeHalfGap * n2.y
+            )
+        }
+
+        let cOuter1 = pointOnCircle(outerRadius, theta1 + outerAngleGap)
+        let cOuter2 = pointOnCircle(outerRadius, theta2 - outerAngleGap)
+        let cInner2 = pointOnCircle(innerRadius, theta2 - innerAngleGap)
+        let cInner1 = pointOnCircle(innerRadius, theta1 + innerAngleGap)
+
+        let startPoint = pointOnEdge1(tInner + cr)
+
+        var path = Path()
+        path.move(to: startPoint)
+        path.addLine(to: pointOnEdge1(tOuter - cr))
+        path.addQuadCurve(to: pointOnCircle(outerRadius, oStart), control: cOuter1)
+        path.addArc(
+            center: center,
+            radius: outerRadius,
+            startAngle: .radians(oStart),
+            endAngle: .radians(oEnd),
+            clockwise: false
+        )
+        path.addQuadCurve(to: pointOnEdge2(tOuter - cr), control: cOuter2)
+        path.addLine(to: pointOnEdge2(tInner + cr))
+        path.addQuadCurve(to: pointOnCircle(innerRadius, iEnd), control: cInner2)
+        path.addArc(
+            center: center,
+            radius: innerRadius,
+            startAngle: .radians(iEnd),
+            endAngle: .radians(iStart),
+            clockwise: true
+        )
+        path.addQuadCurve(to: startPoint, control: cInner1)
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Real-remote circular clickpad: 4 accent-tinted annular-sector arrow buttons
+/// with angular gaps and a full circular OK button filling the interior.
+struct CircularDPadView: View {
+    @Environment(WebOSStore.self) private var store
+
+    let diameter: CGFloat
+    let theme: RemoteiOSTheme
+    let isEnabled: Bool
+
+    @State private var pressTick = 0
+
+    private let innerRadiusRatio: CGFloat = 0.48
+    private let outerMargin: CGFloat = 2
+    private let centerGap: CGFloat = 6
+
+    private var centerButtonDiameter: CGFloat {
+        let innerRadius = (diameter / 2) * innerRadiusRatio
+        return max(44, (innerRadius - centerGap) * 2)
+    }
+
+    private var chevronRadius: CGFloat {
+        let outerRadius = (diameter / 2) - outerMargin
+        let innerRadius = (diameter / 2) * innerRadiusRatio
+        return (outerRadius + innerRadius) / 2
+    }
+
+    var body: some View {
+        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+            ZStack {
+                segmentButton(
+                    command: .up,
+                    angle: .degrees(-90),
+                    systemImage: "chevron.up",
+                    identifier: "remote.dpad.up",
+                    accessibilityLabel: "Up",
+                    accessibilityHint: "Moves focus up on the TV"
+                )
+                segmentButton(
+                    command: .right,
+                    angle: .degrees(0),
+                    systemImage: "chevron.right",
+                    identifier: "remote.dpad.right",
+                    accessibilityLabel: "Right",
+                    accessibilityHint: "Moves focus right on the TV"
+                )
+                segmentButton(
+                    command: .down,
+                    angle: .degrees(90),
+                    systemImage: "chevron.down",
+                    identifier: "remote.dpad.down",
+                    accessibilityLabel: "Down",
+                    accessibilityHint: "Moves focus down on the TV"
+                )
+                segmentButton(
+                    command: .left,
+                    angle: .degrees(180),
+                    systemImage: "chevron.left",
+                    identifier: "remote.dpad.left",
+                    accessibilityLabel: "Left",
+                    accessibilityHint: "Moves focus left on the TV"
+                )
+                centerOKButton
+            }
+            .frame(width: diameter, height: diameter)
+        }
+        .hardwareClusterLayout()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("D-Pad"))
+        .remoteSensoryFeedback(.press, trigger: pressTick)
+    }
+
+    private func segmentButton(
+        command: RemoteCommand,
+        angle: Angle,
+        systemImage: String,
+        identifier: String,
+        accessibilityLabel: LocalizedStringKey,
+        accessibilityHint: LocalizedStringKey
+    ) -> some View {
+        let shape = DPadArcSegmentShape(
+            centerAngle: angle,
+            innerRadiusRatio: innerRadiusRatio,
+            outerMargin: outerMargin
+        )
+        let offsetX = cos(angle.radians) * chevronRadius
+        let offsetY = sin(angle.radians) * chevronRadius
+
+        return Button {
+            guard isEnabled else { return }
+            pressTick &+= 1
+            Task {
+                _ = await store.sendCommand(command)
+            }
+        } label: {
+            ZStack {
+                Color.clear
+                Image(systemName: systemImage)
+                    .font(RemoteiOSTypography.headline.weight(.bold))
+                    .foregroundStyle(theme.colors.primaryText)
+                    .offset(x: offsetX, y: offsetY)
+                    .accessibilityHidden(true)
+            }
+            .frame(width: diameter, height: diameter)
+            .contentShape(shape)
+        }
+        .buttonStyle(RemoteGlassButtonStyle(token: .glassPrimary, shape: shape, isEnabled: isEnabled))
+        .contentShape(shape)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
+        .accessibilityLabel(Text(accessibilityLabel))
+        .accessibilityHint(Text(accessibilityHint))
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var centerOKButton: some View {
+        Button {
+            guard isEnabled else { return }
+            pressTick &+= 1
+            Task {
+                _ = await store.sendCommand(.ok)
+            }
+        } label: {
+            Text("OK")
+                .font(RemoteiOSTypography.headline.weight(.bold))
+                .foregroundStyle(theme.colors.primaryText)
+                .frame(width: centerButtonDiameter, height: centerButtonDiameter)
+                .contentShape(Circle())
+        }
+        .buttonStyle(RemoteGlassButtonStyle(token: .glassPrimary, shape: Circle(), isEnabled: isEnabled))
+        .contentShape(Circle())
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
+        .accessibilityLabel(Text("OK"))
+        .accessibilityHint(Text("Selects the highlighted item on the TV"))
+        .accessibilityIdentifier("remote.dpad.ok")
+    }
+}
+
+// MARK: - Vertical capsule slider
+
+/// Custom vertical capsule slider for Brightness and Volume with Liquid Glass
+/// track, bottom-anchored accent fill, crisp thumb indicator, and VoiceOver
+/// +/- 5% adjustment.
+struct RemoteVerticalSlider: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    @Binding var value: Double
+    var range: ClosedRange<Double> = 0...100
+    let identifier: String
+    let accessibilityHint: LocalizedStringKey
+    let theme: RemoteiOSTheme
+    var isEnabled: Bool = true
+    var width: CGFloat = 48
+    var height: CGFloat = 216
+    var onEditingChanged: (Bool) -> Void
+    var onAdjust: (Int) -> Void
+
+    @State private var isDragging = false
+
+    private var span: Double {
+        max(1, range.upperBound - range.lowerBound)
+    }
+
+    private var normalizedValue: CGFloat {
+        CGFloat(min(max((value - range.lowerBound) / span, 0), 1))
+    }
+
+    private var displayValue: Int {
+        Int(min(max(value.rounded(), range.lowerBound), range.upperBound))
+    }
+
+    var body: some View {
+        VStack(spacing: RemoteiOSSpacing.xs) {
+            Text(verbatim: "\(displayValue)")
+                .font(RemoteiOSTypography.numericCaption)
+                .foregroundStyle(theme.colors.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(minWidth: width)
+                .accessibilityHidden(true)
+
+            sliderTrack
+                .frame(width: width, height: height)
+        }
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(verbatim: "\(displayValue)%"))
+        .accessibilityHint(Text(accessibilityHint))
+        .accessibilityIdentifier(identifier)
+        .accessibilityAdjustableAction { direction in
+            guard isEnabled else { return }
+            switch direction {
+            case .increment:
+                onAdjust(5)
+            case .decrement:
+                onAdjust(-5)
+            @unknown default:
+                break
+            }
+        }
+    }
+
+    private var sliderTrack: some View {
+        let trackShape = Capsule()
+        return GeometryReader { proxy in
+            let trackHeight = proxy.size.height
+            let fillHeight = max(0, trackHeight * normalizedValue)
+            let thumbHeight: CGFloat = 4
+            let thumbWidth = max(16, proxy.size.width * 0.44)
+            let thumbBottomInset = min(
+                max(fillHeight - 10, 8),
+                max(8, trackHeight - thumbHeight - 8)
+            )
+
+            ZStack(alignment: .bottom) {
+                trackShape
+                    .fill(Color.clear)
+
+                // Accent fill growing from the bottom inside the glass capsule.
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                theme.accentColor.opacity(0.68),
+                                theme.accentColor.opacity(0.42)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(height: fillHeight)
+                    .animation(isDragging ? nil : .smooth(duration: 0.16), value: normalizedValue)
+
+                if normalizedValue > 0.08 {
+                    Capsule()
+                        .fill(theme.colors.primaryText.opacity(0.75))
+                        .frame(width: thumbWidth, height: thumbHeight)
+                        .padding(.bottom, thumbBottomInset)
+                }
+
+                Image(systemName: systemImage)
+                    .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.colors.primaryText)
+                    .padding(.bottom, RemoteiOSSpacing.md)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .clipShape(trackShape)
+            .contentShape(trackShape)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        guard isEnabled else { return }
+                        if !isDragging {
+                            isDragging = true
+                            onEditingChanged(true)
+                        }
+                        let fraction = 1 - min(max(gesture.location.y / max(1, trackHeight), 0), 1)
+                        value = (range.lowerBound + Double(fraction) * span).rounded()
+                    }
+                    .onEnded { gesture in
+                        guard isEnabled else { return }
+                        let fraction = 1 - min(max(gesture.location.y / max(1, trackHeight), 0), 1)
+                        value = (range.lowerBound + Double(fraction) * span).rounded()
+                        isDragging = false
+                        onEditingChanged(false)
+                    }
+            )
+        }
+        .remoteGlass(.glassControl, in: trackShape)
     }
 }
 
@@ -140,11 +554,11 @@ struct RemoteColorKeyButton: View {
                         )
                 }
                 .frame(width: size, height: size)
-                .contentShape(Rectangle())
+                .contentShape(RemoteiOSShape.concentric)
                 .accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
-        .remoteGlass(glass)
+        .buttonStyle(RemoteGlassButtonStyle(token: glass, isEnabled: isEnabled))
+        .contentShape(RemoteiOSShape.concentric)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityLabel(Text(label))
@@ -193,10 +607,10 @@ struct RemoteActionButton: View {
             .padding(.horizontal, RemoteiOSSpacing.lg)
             .padding(.vertical, RemoteiOSSpacing.sm)
             .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget)
-            .contentShape(Rectangle())
+            .contentShape(RemoteiOSShape.concentric)
         }
-        .buttonStyle(.plain)
-        .remoteGlass(glass)
+        .buttonStyle(RemoteGlassButtonStyle(token: glass, isEnabled: isEnabled))
+        .contentShape(RemoteiOSShape.concentric)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityLabel(Text(title))
@@ -232,11 +646,11 @@ struct RemoteIconActionButton: View {
                     minWidth: RemoteiOSLayout.minimumHitTarget,
                     minHeight: RemoteiOSLayout.minimumHitTarget
                 )
-                .contentShape(Rectangle())
+                .contentShape(RemoteiOSShape.concentric)
                 .accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
-        .remoteGlass(glass)
+        .buttonStyle(RemoteGlassButtonStyle(token: glass))
+        .contentShape(RemoteiOSShape.concentric)
         .accessibilityLabel(Text(accessibilityLabel))
         .accessibilityHint(Text(hint))
         .accessibilityIdentifier(identifier)
@@ -277,10 +691,15 @@ struct RemoteModeSelector: View {
                 .padding(.horizontal, RemoteiOSSpacing.xs)
                 .padding(.vertical, RemoteiOSSpacing.sm)
                 .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget)
-                .contentShape(Rectangle())
+                .contentShape(RemoteiOSShape.concentric)
         }
-        .buttonStyle(.plain)
-        .remoteGlass(isSelected ? .glassPrimary : .glassControl)
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: isSelected ? .glassPrimary : .glassControl,
+                isEnabled: isEnabled
+            )
+        )
+        .contentShape(RemoteiOSShape.concentric)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityLabel(Text(mode.accessibilityLabel))

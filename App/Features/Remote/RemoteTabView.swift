@@ -4,9 +4,10 @@
 import SwiftUI
 import WebOSClient
 
-/// M5.1 Remote screen: Apple TV Remote-style clickpad, media transport, color
-/// keys, numeric keypad, persistent volume/channel deck, and full connection
-/// lifecycle states.
+/// M5.1 Remote screen: pinned app tiles, real-remote circular clickpad flanked
+/// by vertical Brightness and Volume sliders, single Mute button, mode selector,
+/// navigation/media/color/numeric clusters, channel row with Screen Off between
+/// Up and Down, and actionable non-connected lifecycle states.
 struct RemoteTabView: View {
     let onOpenTVManager: () -> Void
 
@@ -21,6 +22,9 @@ struct RemoteTabView: View {
     @State private var localVolume: Double = 0
     @State private var isAdjustingVolume = false
     @State private var volumeReleaseTick = 0
+    @State private var localBrightness: Double = 50
+    @State private var brightnessReleaseTick = 0
+    @State private var isShowingPinnedAppsPicker = false
 
     // MARK: - Derived state
 
@@ -48,23 +52,39 @@ struct RemoteTabView: View {
     }
 
     private var volumeLevel: Int {
-        clampedVolume(Int(localVolume.rounded()))
+        clampedPercent(Int(localVolume.rounded()))
+    }
+
+    private var brightnessLevel: Int {
+        clampedPercent(Int(localBrightness.rounded()))
     }
 
     private var isMuted: Bool {
         store.tvState.volume?.isMuted ?? false
     }
 
-    private var dpadButtonSize: CGFloat {
-        isCompactHeight ? 48 : 56
+    private var dpadDiameter: CGFloat {
+        isCompactHeight ? 196 : 216
+    }
+
+    private var sliderWidth: CGFloat {
+        isCompactHeight ? 46 : 48
+    }
+
+    private var sliderHeight: CGFloat {
+        dpadDiameter
     }
 
     private var hardwareButtonSize: CGFloat {
         isCompactHeight ? 44 : 52
     }
 
-    private var deckButtonWidth: CGFloat {
-        isCompactHeight ? 64 : 80
+    private var mediaButtonSize: CGFloat {
+        isCompactHeight ? 46 : 52
+    }
+
+    private var channelButtonWidth: CGFloat {
+        isCompactHeight ? 60 : 72
     }
 
     private var deckButtonHeight: CGFloat {
@@ -72,14 +92,14 @@ struct RemoteTabView: View {
     }
 
     private var keypadButtonWidth: CGFloat {
-        isCompactHeight ? 56 : 72
+        isCompactHeight ? 52 : 60
     }
 
     private var keypadButtonHeight: CGFloat {
-        isCompactHeight ? 44 : 52
+        isCompactHeight ? 44 : 48
     }
 
-    private func clampedVolume(_ value: Int) -> Int {
+    private func clampedPercent(_ value: Int) -> Int {
         min(max(value, 0), 100)
     }
 
@@ -92,9 +112,7 @@ struct RemoteTabView: View {
             accent: accentChoice
         )
         ScrollView {
-            VStack(alignment: .leading, spacing: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.xl) {
-                header(theme: theme)
-
+            VStack(alignment: .leading, spacing: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.lg) {
                 if hasProfile {
                     stateSection(theme: theme)
 
@@ -104,21 +122,20 @@ struct RemoteTabView: View {
                         isEnabled: isConnected
                     )
 
-                    modeContent(theme: theme)
+                    controlDeck(theme: theme)
                         .remoteAnimation(RemoteMotion.standard, value: mode)
 
-                    lowerDeck(theme: theme)
+                    secondaryRow(theme: theme)
+                        .remoteAnimation(RemoteMotion.standard, value: mode)
 
-                    if isConnected {
-                        connectedActions(theme: theme)
-                    }
+                    channelCluster(theme: theme)
                 } else {
                     emptySection(theme: theme)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)
-            .padding(.top, RemoteiOSSpacing.sm)
+            .padding(.top, RemoteiOSSpacing.xs)
             .padding(.bottom, isCompactHeight ? RemoteiOSSpacing.xxxl : RemoteiOSSpacing.huge)
         }
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
@@ -128,6 +145,9 @@ struct RemoteTabView: View {
         }
         .accessibilityIdentifier("remoteTabContent")
         .tabBarMinimizeBehavior(.never)
+        .sheet(isPresented: $isShowingPinnedAppsPicker) {
+            PinnedAppsPickerSheet()
+        }
         .remoteSensoryFeedback(.selection, trigger: mode)
         .remoteSensoryFeedback(.success, trigger: isConnected)
         .remoteSensoryFeedback(
@@ -144,30 +164,6 @@ struct RemoteTabView: View {
         }
     }
 
-    // MARK: - Header
-
-    private func header(theme: RemoteiOSTheme) -> some View {
-        HStack(alignment: .center, spacing: RemoteiOSSpacing.sm) {
-            Text("Remote")
-                .font(RemoteiOSTypography.title)
-                .foregroundStyle(theme.colors.primaryText)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: RemoteiOSSpacing.sm)
-            GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteIconActionButton(
-                    systemImage: "tv",
-                    accessibilityLabel: "TV Manager",
-                    hint: "Opens TV Manager to switch, edit, or diagnose TVs",
-                    identifier: "remote.tvManagerButton",
-                    glass: .glassControl,
-                    theme: theme,
-                    action: onOpenTVManager
-                )
-                .hardwareGlyphDynamicTypeCap()
-            }
-        }
-    }
-
     // MARK: - State section
 
     @ViewBuilder
@@ -181,7 +177,7 @@ struct RemoteTabView: View {
             case .pairingPromptWaiting:
                 pairingSection(profile: profile, theme: theme)
             case .connected:
-                connectedSection(profile: profile, theme: theme)
+                connectedSection(theme: theme)
             case .reconnecting(let attempt, let nextDelaySeconds):
                 reconnectingSection(
                     attempt: attempt,
@@ -207,6 +203,20 @@ struct RemoteTabView: View {
                     theme: theme,
                     action: onOpenTVManager
                 )
+            }
+        }
+    }
+
+    private func connectedSection(theme: RemoteiOSTheme) -> some View {
+        VStack(alignment: .leading, spacing: RemoteiOSSpacing.md) {
+            RemotePinnedAppsGrid(
+                theme: theme,
+                isConnected: isConnected,
+                onEditPinnedApps: { isShowingPinnedAppsPicker = true }
+            )
+            if let error = store.lastError {
+                ShellErrorCard(error: error)
+                    .accessibilityIdentifier("remote.errorCard")
             }
         }
     }
@@ -337,23 +347,6 @@ struct RemoteTabView: View {
         }
     }
 
-    private func connectedSection(profile: TVProfile, theme: RemoteiOSTheme) -> some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.md) {
-            RemoteTVSummaryCard(
-                profile: profile,
-                status: .connected,
-                theme: theme,
-                badge: connectedBadge,
-                badgeTint: connectedBadgeTint(theme: theme),
-                note: connectedNote
-            )
-            if let error = store.lastError {
-                ShellErrorCard(error: error)
-                    .accessibilityIdentifier("remote.errorCard")
-            }
-        }
-    }
-
     private func reconnectingSection(
         attempt: Int,
         nextDelaySeconds: Double,
@@ -451,38 +444,6 @@ struct RemoteTabView: View {
         }
     }
 
-    private var connectedBadge: String? {
-        switch store.tvState.powerState {
-        case .screenOff:
-            String(localized: "Screen Off")
-        case .screenSaver:
-            String(localized: "Screen Saver")
-        case .activeStandby:
-            String(localized: "Standby")
-        case .suspend:
-            String(localized: "Suspended")
-        case .active, .unknown:
-            nil
-        }
-    }
-
-    private func connectedBadgeTint(theme: RemoteiOSTheme) -> Color? {
-        connectedBadge == nil ? nil : theme.colors.standby
-    }
-
-    private var connectedNote: LocalizedStringKey? {
-        switch store.tvState.powerState {
-        case .screenOff:
-            "The TV screen is off. Use Screen On to resume viewing."
-        case .screenSaver:
-            "The TV is showing the screen saver."
-        case .activeStandby, .suspend:
-            "The TV is in standby."
-        case .active, .unknown:
-            nil
-        }
-    }
-
     // MARK: - Actions
 
     private func wakeButton(theme: RemoteiOSTheme) -> some View {
@@ -499,36 +460,6 @@ struct RemoteTabView: View {
         )
     }
 
-    private func connectedActions(theme: RemoteiOSTheme) -> some View {
-        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteAdaptiveActionRow {
-                    RemoteActionButton(
-                        title: "Power Off",
-                        systemImage: "power",
-                        identifier: "remote.powerButton",
-                        hint: "Turns off the TV",
-                        glass: .glassTintedDestructive,
-                        theme: theme,
-                        action: powerOff
-                    )
-                    if appSettings.showScreenOffButton {
-                        screenOffButton(theme: theme)
-                    }
-                }
-                RemoteActionButton(
-                    title: "Disconnect",
-                    systemImage: "wifi.slash",
-                    identifier: "remote.disconnectButton",
-                    hint: "Disconnects from the TV",
-                    glass: .glassControl,
-                    theme: theme,
-                    action: disconnect
-                )
-            }
-        }
-    }
-
     private func screenOffButton(theme: RemoteiOSTheme) -> some View {
         let isScreenOff = store.tvState.powerState == .screenOff
         return RemoteActionButton(
@@ -538,6 +469,7 @@ struct RemoteTabView: View {
             hint: isScreenOff ? "Turns the TV screen on" : "Turns the TV screen off",
             glass: .glassTintedStandby,
             theme: theme,
+            isEnabled: isConnected,
             action: toggleScreen
         )
     }
@@ -573,18 +505,6 @@ struct RemoteTabView: View {
         }
     }
 
-    private func disconnect() {
-        Task {
-            await store.disconnect()
-        }
-    }
-
-    private func powerOff() {
-        Task {
-            _ = await store.sendCommand(.powerOff)
-        }
-    }
-
     private func toggleScreen() {
         let command: RemoteCommand = store.tvState.powerState == .screenOff ? .screenOn : .screenOff
         Task {
@@ -592,102 +512,123 @@ struct RemoteTabView: View {
         }
     }
 
-    // MARK: - Mode content
+    // MARK: - 3-column main control deck
+
+    private func controlDeck(theme: RemoteiOSTheme) -> some View {
+        HStack(alignment: .top, spacing: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md) {
+            brightnessColumn(theme: theme)
+
+            Spacer(minLength: 0)
+
+            centerModeContent(theme: theme)
+                .padding(.top, 20)
+
+            Spacer(minLength: 0)
+
+            volumeColumn(theme: theme)
+        }
+        .frame(maxWidth: .infinity)
+        .hardwareClusterLayout()
+    }
+
+    private func brightnessColumn(theme: RemoteiOSTheme) -> some View {
+        VStack(spacing: RemoteiOSSpacing.sm) {
+            GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+                RemoteVerticalSlider(
+                    title: "Brightness",
+                    systemImage: "sun.max.fill",
+                    value: $localBrightness,
+                    identifier: "remote.brightnessSlider",
+                    accessibilityHint: "Adjusts TV picture brightness in steps of 5 percent",
+                    theme: theme,
+                    isEnabled: isConnected,
+                    width: sliderWidth,
+                    height: sliderHeight,
+                    onEditingChanged: handleBrightnessEditing,
+                    onAdjust: { delta in adjustBrightness(by: delta) }
+                )
+            }
+            // Match the right column's Mute button height for symmetrical track alignment.
+            Color.clear
+                .frame(width: sliderWidth, height: RemoteiOSLayout.minimumHitTarget)
+                .accessibilityHidden(true)
+        }
+        .remoteSensoryFeedback(.release, trigger: brightnessReleaseTick)
+    }
+
+    private func volumeColumn(theme: RemoteiOSTheme) -> some View {
+        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+            VStack(spacing: RemoteiOSSpacing.sm) {
+                RemoteVerticalSlider(
+                    title: "Volume",
+                    systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                    value: $localVolume,
+                    identifier: "remote.volumeSlider",
+                    accessibilityHint: "Adjusts the TV volume in steps of 5 percent",
+                    theme: theme,
+                    isEnabled: isConnected,
+                    width: sliderWidth,
+                    height: sliderHeight,
+                    onEditingChanged: handleVolumeEditing,
+                    onAdjust: { delta in adjustVolume(by: delta) }
+                )
+                RemoteCommandButton(
+                    command: .setMute(!isMuted),
+                    identifier: "remote.volume.mute",
+                    accessibilityLabel: isMuted ? "Unmute" : "Mute",
+                    accessibilityHint: isMuted ? "Unmutes the TV" : "Mutes the TV",
+                    theme: theme,
+                    glass: isMuted ? .glassPrimary : .glassControl,
+                    shape: Circle(),
+                    systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                    width: RemoteiOSLayout.minimumHitTarget,
+                    height: RemoteiOSLayout.minimumHitTarget,
+                    isEnabled: isConnected
+                )
+                .hardwareGlyphDynamicTypeCap()
+            }
+        }
+        .remoteSensoryFeedback(.release, trigger: volumeReleaseTick)
+    }
 
     @ViewBuilder
-    private func modeContent(theme: RemoteiOSTheme) -> some View {
+    private func centerModeContent(theme: RemoteiOSTheme) -> some View {
         switch mode {
         case .dpad:
-            VStack(spacing: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.lg) {
-                dpadCluster(theme: theme)
-                navigationCluster(theme: theme)
-            }
+            CircularDPadView(
+                diameter: dpadDiameter,
+                theme: theme,
+                isEnabled: isConnected
+            )
             .remoteTransition()
         case .media:
-            VStack(spacing: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.lg) {
-                mediaCluster(theme: theme)
-                colorCluster(theme: theme)
-            }
-            .remoteTransition()
+            mediaCluster(theme: theme)
+                .frame(width: dpadDiameter, height: dpadDiameter)
+                .remoteTransition()
         case .numeric:
             keypadCluster(theme: theme)
+                .frame(width: dpadDiameter, height: dpadDiameter)
                 .remoteTransition()
         }
     }
 
-    private func dpadCluster(theme: RemoteiOSTheme) -> some View {
-        let size = dpadButtonSize
-        return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteCommandButton(
-                    command: .up,
-                    identifier: "remote.dpad.up",
-                    accessibilityLabel: "Up",
-                    accessibilityHint: "Moves focus up on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "chevron.up",
-                    width: size,
-                    height: size,
-                    isEnabled: isConnected
-                )
-                HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                    RemoteCommandButton(
-                        command: .left,
-                        identifier: "remote.dpad.left",
-                        accessibilityLabel: "Left",
-                        accessibilityHint: "Moves focus left on the TV",
-                        theme: theme,
-                        glass: .glassControl,
-                        systemImage: "chevron.left",
-                        width: size,
-                        height: size,
-                        isEnabled: isConnected
-                    )
-                    RemoteCommandButton(
-                        command: .ok,
-                        identifier: "remote.dpad.ok",
-                        accessibilityLabel: "OK",
-                        accessibilityHint: "Selects the highlighted item on the TV",
-                        theme: theme,
-                        glass: .glassPrimary,
-                        text: "OK",
-                        width: size,
-                        height: size,
-                        isEnabled: isConnected
-                    )
-                    RemoteCommandButton(
-                        command: .right,
-                        identifier: "remote.dpad.right",
-                        accessibilityLabel: "Right",
-                        accessibilityHint: "Moves focus right on the TV",
-                        theme: theme,
-                        glass: .glassControl,
-                        systemImage: "chevron.right",
-                        width: size,
-                        height: size,
-                        isEnabled: isConnected
-                    )
-                }
-                RemoteCommandButton(
-                    command: .down,
-                    identifier: "remote.dpad.down",
-                    accessibilityLabel: "Down",
-                    accessibilityHint: "Moves focus down on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "chevron.down",
-                    width: size,
-                    height: size,
-                    isEnabled: isConnected
-                )
-            }
-            .frame(maxWidth: .infinity)
+    @ViewBuilder
+    private func secondaryRow(theme: RemoteiOSTheme) -> some View {
+        switch mode {
+        case .dpad:
+            navigationCluster(theme: theme)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .remoteTransition()
+        case .media:
+            colorCluster(theme: theme)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .remoteTransition()
+        case .numeric:
+            EmptyView()
         }
-        .hardwareClusterLayout()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("D-Pad"))
     }
+
+    // MARK: - Clusters
 
     private func navigationCluster(theme: RemoteiOSTheme) -> some View {
         let size = hardwareButtonSize
@@ -761,69 +702,73 @@ struct RemoteTabView: View {
     }
 
     private func mediaCluster(theme: RemoteiOSTheme) -> some View {
-        let size = hardwareButtonSize
+        let size = mediaButtonSize
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteCommandButton(
-                    command: .rewind,
-                    identifier: "remote.media.rewind",
-                    accessibilityLabel: "Rewind",
-                    accessibilityHint: "Rewinds media on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "backward.fill",
-                    width: size,
-                    height: size,
-                    isEnabled: isConnected
-                )
-                RemoteCommandButton(
-                    command: .play,
-                    identifier: "remote.media.play",
-                    accessibilityLabel: "Play",
-                    accessibilityHint: "Plays media on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "play.fill",
-                    width: size,
-                    height: size,
-                    isEnabled: isConnected
-                )
-                RemoteCommandButton(
-                    command: .pause,
-                    identifier: "remote.media.pause",
-                    accessibilityLabel: "Pause",
-                    accessibilityHint: "Pauses media on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "pause.fill",
-                    width: size,
-                    height: size,
-                    isEnabled: isConnected
-                )
-                RemoteCommandButton(
-                    command: .stop,
-                    identifier: "remote.media.stop",
-                    accessibilityLabel: "Stop",
-                    accessibilityHint: "Stops media on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "stop.fill",
-                    width: size,
-                    height: size,
-                    isEnabled: isConnected
-                )
-                RemoteCommandButton(
-                    command: .fastForward,
-                    identifier: "remote.media.fastForward",
-                    accessibilityLabel: "Fast-Forward",
-                    accessibilityHint: "Fast-forwards media on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "forward.fill",
-                    width: size,
-                    height: size,
-                    isEnabled: isConnected
-                )
+            VStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+                HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+                    RemoteCommandButton(
+                        command: .rewind,
+                        identifier: "remote.media.rewind",
+                        accessibilityLabel: "Rewind",
+                        accessibilityHint: "Rewinds media on the TV",
+                        theme: theme,
+                        glass: .glassControl,
+                        systemImage: "backward.fill",
+                        width: size,
+                        height: size,
+                        isEnabled: isConnected
+                    )
+                    RemoteCommandButton(
+                        command: .play,
+                        identifier: "remote.media.play",
+                        accessibilityLabel: "Play",
+                        accessibilityHint: "Plays media on the TV",
+                        theme: theme,
+                        glass: .glassPrimary,
+                        systemImage: "play.fill",
+                        width: size,
+                        height: size,
+                        isEnabled: isConnected
+                    )
+                    RemoteCommandButton(
+                        command: .pause,
+                        identifier: "remote.media.pause",
+                        accessibilityLabel: "Pause",
+                        accessibilityHint: "Pauses media on the TV",
+                        theme: theme,
+                        glass: .glassControl,
+                        systemImage: "pause.fill",
+                        width: size,
+                        height: size,
+                        isEnabled: isConnected
+                    )
+                }
+                HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+                    RemoteCommandButton(
+                        command: .stop,
+                        identifier: "remote.media.stop",
+                        accessibilityLabel: "Stop",
+                        accessibilityHint: "Stops media on the TV",
+                        theme: theme,
+                        glass: .glassControl,
+                        systemImage: "stop.fill",
+                        width: size,
+                        height: size,
+                        isEnabled: isConnected
+                    )
+                    RemoteCommandButton(
+                        command: .fastForward,
+                        identifier: "remote.media.fastForward",
+                        accessibilityLabel: "Fast-Forward",
+                        accessibilityHint: "Fast-forwards media on the TV",
+                        theme: theme,
+                        glass: .glassControl,
+                        systemImage: "forward.fill",
+                        width: size,
+                        height: size,
+                        isEnabled: isConnected
+                    )
+                }
             }
         }
         .hardwareClusterLayout()
@@ -890,16 +835,16 @@ struct RemoteTabView: View {
         let width = keypadButtonWidth
         let height = keypadButtonHeight
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+            VStack(spacing: RemoteiOSSpacing.xs) {
                 ForEach(0..<3, id: \.self) { row in
-                    HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+                    HStack(spacing: RemoteiOSSpacing.xs) {
                         ForEach(1...3, id: \.self) { column in
                             let digit = row * 3 + column
                             digitButton(digit: digit, theme: theme, width: width, height: height)
                         }
                     }
                 }
-                HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+                HStack(spacing: RemoteiOSSpacing.xs) {
                     RemoteCommandButton(
                         command: .list,
                         identifier: "remote.numeric.list",
@@ -953,126 +898,15 @@ struct RemoteTabView: View {
         )
     }
 
-    // MARK: - Persistent lower deck
-
-    private func lowerDeck(theme: RemoteiOSTheme) -> some View {
-        VStack(spacing: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.lg) {
-            volumeCluster(theme: theme)
-            channelCluster(theme: theme)
-        }
-    }
-
-    private func volumeCluster(theme: RemoteiOSTheme) -> some View {
-        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                volumeSliderSurface(theme: theme)
-                HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                    RemoteCommandButton(
-                        command: .volumeDown,
-                        identifier: "remote.volume.down",
-                        accessibilityLabel: "Volume Down",
-                        accessibilityHint: "Lowers the TV volume",
-                        theme: theme,
-                        glass: .glassControl,
-                        systemImage: "speaker.wave.1.fill",
-                        width: deckButtonWidth,
-                        height: deckButtonHeight,
-                        isEnabled: isConnected
-                    )
-                    .hardwareGlyphDynamicTypeCap()
-                    RemoteCommandButton(
-                        command: .setMute(!isMuted),
-                        identifier: "remote.volume.mute",
-                        accessibilityLabel: isMuted ? "Unmute" : "Mute",
-                        accessibilityHint: isMuted ? "Unmutes the TV" : "Mutes the TV",
-                        theme: theme,
-                        glass: isMuted ? .glassPrimary : .glassControl,
-                        systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
-                        width: deckButtonWidth,
-                        height: deckButtonHeight,
-                        isEnabled: isConnected
-                    )
-                    .hardwareGlyphDynamicTypeCap()
-                    RemoteCommandButton(
-                        command: .volumeUp,
-                        identifier: "remote.volume.up",
-                        accessibilityLabel: "Volume Up",
-                        accessibilityHint: "Raises the TV volume",
-                        theme: theme,
-                        glass: .glassControl,
-                        systemImage: "speaker.wave.3.fill",
-                        width: deckButtonWidth,
-                        height: deckButtonHeight,
-                        isEnabled: isConnected
-                    )
-                    .hardwareGlyphDynamicTypeCap()
-                }
-                .hardwareClusterDirection()
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Volume Controls"))
-        .remoteSensoryFeedback(.release, trigger: volumeReleaseTick)
-    }
-
-    private func volumeSliderSurface(theme: RemoteiOSTheme) -> some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: RemoteiOSSpacing.sm) {
-                Text("Volume")
-                    .font(RemoteiOSTypography.caption.weight(.semibold))
-                    .foregroundStyle(theme.colors.tertiaryText)
-                Spacer(minLength: RemoteiOSSpacing.sm)
-                if isMuted {
-                    Text("Muted")
-                        .font(RemoteiOSTypography.caption.weight(.semibold))
-                        .foregroundStyle(theme.colors.standby)
-                        .padding(.horizontal, RemoteiOSSpacing.sm)
-                        .padding(.vertical, RemoteiOSSpacing.xs / 2)
-                        .background(theme.colors.standby.opacity(0.18), in: Capsule())
-                }
-                Text(verbatim: "\(volumeLevel)%")
-                    .font(RemoteiOSTypography.numericBody)
-                    .foregroundStyle(theme.colors.primaryText)
-                    .accessibilityHidden(true)
-            }
-            Slider(
-                value: $localVolume,
-                in: 0...100,
-                step: 1,
-                onEditingChanged: handleVolumeEditing
-            )
-            .tint(theme.accentColor)
-            .frame(minHeight: RemoteiOSLayout.minimumHitTarget)
-            .disabled(!isConnected)
-            .opacity(isConnected ? 1 : 0.45)
-            .accessibilityLabel(Text("Volume"))
-            .accessibilityValue(Text(verbatim: "\(volumeLevel)%"))
-            .accessibilityHint(Text("Adjusts the TV volume in steps of 5 percent"))
-            .accessibilityIdentifier("remote.volumeSlider")
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment:
-                    adjustVolume(by: 5)
-                case .decrement:
-                    adjustVolume(by: -5)
-                @unknown default:
-                    break
-                }
-            }
-        }
-        .padding(.horizontal, RemoteiOSSpacing.md)
-        .padding(.vertical, RemoteiOSSpacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(isConnected ? 1 : 0.75)
-        .remoteGlass(.glassControl)
-    }
+    // MARK: - Channel row with Screen Off between Down & Up
 
     private func channelCluster(theme: RemoteiOSTheme) -> some View {
         let number = store.tvState.currentChannelNumber ?? ""
         let name = store.tvState.currentChannelName ?? ""
         let hasChannel = !number.isEmpty || !name.isEmpty
-        return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSSpacing.xs) {
+
+        return VStack(spacing: RemoteiOSSpacing.xs) {
+            GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
                 HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
                     RemoteCommandButton(
                         command: .channelDown,
@@ -1082,40 +916,19 @@ struct RemoteTabView: View {
                         theme: theme,
                         glass: .glassControl,
                         systemImage: "chevron.down",
-                        width: deckButtonWidth,
+                        width: channelButtonWidth,
                         height: deckButtonHeight,
                         isEnabled: isConnected
                     )
                     .hardwareGlyphDynamicTypeCap()
-                    VStack(spacing: RemoteiOSSpacing.xs / 2) {
-                        Text("Channel")
-                            .font(RemoteiOSTypography.caption.weight(.semibold))
-                            .foregroundStyle(theme.colors.tertiaryText)
-                        Text(verbatim: number.isEmpty ? "—" : number)
-                            .font(RemoteiOSTypography.numericTitle)
-                            .foregroundStyle(theme.colors.primaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                        if !name.isEmpty {
-                            Text(verbatim: name)
-                                .font(RemoteiOSTypography.footnote)
-                                .foregroundStyle(theme.colors.secondaryText)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+
+                    if appSettings.showScreenOffButton {
+                        screenOffButton(theme: theme)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        channelReadout(number: number, name: name, hasChannel: hasChannel, theme: theme)
                     }
-                    .frame(maxWidth: .infinity)
-                    .opacity(isConnected ? 1 : 0.6)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Current Channel"))
-                    .accessibilityValue(
-                        Text(
-                            verbatim: hasChannel
-                                ? [number, name].filter { !$0.isEmpty }.joined(separator: ", ")
-                                : String(localized: "Not available")
-                        )
-                    )
+
                     RemoteCommandButton(
                         command: .channelUp,
                         identifier: "remote.channel.up",
@@ -1124,7 +937,7 @@ struct RemoteTabView: View {
                         theme: theme,
                         glass: .glassControl,
                         systemImage: "chevron.up",
-                        width: deckButtonWidth,
+                        width: channelButtonWidth,
                         height: deckButtonHeight,
                         isEnabled: isConnected
                     )
@@ -1132,13 +945,61 @@ struct RemoteTabView: View {
                 }
                 .hardwareClusterDirection()
             }
-            .frame(maxWidth: .infinity)
+
+            if appSettings.showScreenOffButton && hasChannel {
+                let channelSummary = [number.isEmpty ? nil : "Ch \(number)", name.isEmpty ? nil : name]
+                    .compactMap { $0 }
+                    .joined(separator: " · ")
+                Text(verbatim: channelSummary)
+                    .font(RemoteiOSTypography.numericCaption)
+                    .foregroundStyle(theme.colors.secondaryText)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .accessibilityLabel(Text("Current Channel"))
+                    .accessibilityValue(
+                        Text(verbatim: [number, name].filter { !$0.isEmpty }.joined(separator: ", "))
+                    )
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Channel Controls"))
     }
 
-    // MARK: - Volume handling
+    private func channelReadout(
+        number: String,
+        name: String,
+        hasChannel: Bool,
+        theme: RemoteiOSTheme
+    ) -> some View {
+        VStack(spacing: 2) {
+            Text("Channel")
+                .font(RemoteiOSTypography.caption.weight(.semibold))
+                .foregroundStyle(theme.colors.tertiaryText)
+            Text(verbatim: number.isEmpty ? "—" : number)
+                .font(RemoteiOSTypography.numericBody)
+                .foregroundStyle(theme.colors.primaryText)
+                .lineLimit(1)
+            if !name.isEmpty {
+                Text(verbatim: name)
+                    .font(RemoteiOSTypography.caption)
+                    .foregroundStyle(theme.colors.secondaryText)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .opacity(isConnected ? 1 : 0.6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Current Channel"))
+        .accessibilityValue(
+            Text(
+                verbatim: hasChannel
+                    ? [number, name].filter { !$0.isEmpty }.joined(separator: ", ")
+                    : String(localized: "Not available")
+            )
+        )
+    }
+
+    // MARK: - Slider command handlers
 
     private func handleVolumeEditing(_ editing: Bool) {
         isAdjustingVolume = editing
@@ -1152,10 +1013,30 @@ struct RemoteTabView: View {
 
     private func adjustVolume(by delta: Int) {
         guard isConnected else { return }
-        let target = clampedVolume(volumeLevel + delta)
+        let target = clampedPercent(volumeLevel + delta)
         localVolume = Double(target)
+        volumeReleaseTick &+= 1
         Task {
             _ = await store.sendCommand(.setVolume(target))
+        }
+    }
+
+    private func handleBrightnessEditing(_ editing: Bool) {
+        guard !editing else { return }
+        let target = brightnessLevel
+        brightnessReleaseTick &+= 1
+        Task {
+            _ = await store.sendCommand(.setBrightness(target))
+        }
+    }
+
+    private func adjustBrightness(by delta: Int) {
+        guard isConnected else { return }
+        let target = clampedPercent(brightnessLevel + delta)
+        localBrightness = Double(target)
+        brightnessReleaseTick &+= 1
+        Task {
+            _ = await store.sendCommand(.setBrightness(target))
         }
     }
 }
