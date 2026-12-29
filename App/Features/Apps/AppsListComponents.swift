@@ -122,49 +122,51 @@ struct AppsSearchField: View {
     let isCompactHeight: Bool
 
     var body: some View {
-        HStack(spacing: RemoteiOSSpacing.sm) {
-            Image(systemName: "magnifyingglass")
-                .font(RemoteiOSTypography.subheadline)
-                .foregroundStyle(theme.colors.secondaryText)
-                .accessibilityHidden(true)
+        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+            HStack(spacing: RemoteiOSSpacing.sm) {
+                Image(systemName: "magnifyingglass")
+                    .font(RemoteiOSTypography.subheadline)
+                    .foregroundStyle(theme.colors.secondaryText)
+                    .accessibilityHidden(true)
 
-            TextField("Search apps and inputs", text: $text)
-                .textFieldStyle(.plain)
-                .font(RemoteiOSTypography.body)
-                .foregroundStyle(theme.colors.primaryText)
-                .tint(theme.accentColor)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .frame(minHeight: RemoteiOSLayout.minimumHitTarget)
-                .accessibilityLabel(Text("Search apps and inputs"))
-                .accessibilityIdentifier("apps.searchField")
+                TextField("Search apps and inputs", text: $text)
+                    .textFieldStyle(.plain)
+                    .font(RemoteiOSTypography.body)
+                    .foregroundStyle(theme.colors.primaryText)
+                    .tint(theme.accentColor)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .frame(minHeight: RemoteiOSLayout.minimumHitTarget)
+                    .accessibilityLabel(Text("Search apps and inputs"))
+                    .accessibilityIdentifier("apps.searchField")
 
-            if !text.isEmpty {
-                Button {
-                    text = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(RemoteiOSTypography.headline)
-                        .foregroundStyle(theme.colors.secondaryText)
-                        .frame(
-                            width: RemoteiOSLayout.minimumHitTarget,
-                            height: RemoteiOSLayout.minimumHitTarget
-                        )
-                        .contentShape(Rectangle())
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(RemoteiOSTypography.headline)
+                            .foregroundStyle(theme.colors.secondaryText)
+                            .frame(
+                                width: RemoteiOSLayout.minimumHitTarget,
+                                height: RemoteiOSLayout.minimumHitTarget
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .remoteHitTarget()
+                    .accessibilityLabel(Text("Clear search"))
+                    .accessibilityHint(Text("Clears the current search"))
+                    .accessibilityIdentifier("apps.clearSearchButton")
                 }
-                .buttonStyle(.plain)
-                .remoteHitTarget()
-                .accessibilityLabel(Text("Clear search"))
-                .accessibilityHint(Text("Clears the current search"))
-                .accessibilityIdentifier("apps.clearSearchButton")
             }
+            .padding(.leading, RemoteiOSSpacing.md)
+            .padding(.trailing, text.isEmpty ? RemoteiOSSpacing.md : RemoteiOSSpacing.xs)
+            .padding(.vertical, isCompactHeight ? 0 : RemoteiOSSpacing.xs)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .remoteGlass(.glassControl, in: Capsule())
         }
-        .padding(.leading, RemoteiOSSpacing.xs)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .remoteCardSurface(
-            padding: isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm
-        )
     }
 }
 
@@ -221,9 +223,9 @@ struct AppsStatusBadge: View {
     }
 }
 
-// MARK: - Rows
+// MARK: - Tiles
 
-struct AppsInputRow: View {
+struct AppsInputTile: View {
     let input: InputInfo
     let isForeground: Bool
     let isTVConnected: Bool
@@ -238,6 +240,10 @@ struct AppsInputRow: View {
         isTVConnected && input.isConnected
     }
 
+    private var minHeight: CGFloat {
+        isCompactHeight ? 96 : 112
+    }
+
     var body: some View {
         Button {
             tapTick &+= 1
@@ -245,65 +251,70 @@ struct AppsInputRow: View {
                 _ = await store.sendCommand(.switchInput(id: input.id))
             }
         } label: {
-            rowContent
+            tileContent
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .remoteHitTarget()
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.6)
         .remoteSensoryFeedback(.press, trigger: tapTick)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: rowAccessibilityLabel))
+        .accessibilityLabel(Text(verbatim: tileAccessibilityLabel))
         .accessibilityValue(Text(verbatim: isForeground ? String(localized: "Active") : ""))
         .accessibilityHint(Text("Switches the TV to \(input.label)"))
         .accessibilityIdentifier("apps.input.\(input.id)")
     }
 
-    private var rowContent: some View {
-        HStack(alignment: .center, spacing: RemoteiOSSpacing.md) {
-            icon
-            VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
-                Text(verbatim: input.label)
-                    .font(RemoteiOSTypography.headline)
-                    .foregroundStyle(theme.colors.primaryText)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                badges
-            }
+    private var tileContent: some View {
+        VStack(alignment: .leading, spacing: RemoteiOSSpacing.sm) {
+            topRow
+
+            Text(verbatim: input.label)
+                .font(RemoteiOSTypography.headline)
+                .foregroundStyle(theme.colors.primaryText)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+
             Spacer(minLength: 0)
+
+            connectionBadge
         }
-        .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .topLeading)
         .remoteCardSurface(
             padding: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
         )
     }
 
-    private var icon: some View {
-        Image(systemName: "cable.connector")
-            .font(RemoteiOSTypography.headline)
-            .foregroundStyle(theme.accentColor)
-            .frame(width: 36, height: 36)
-            .background(theme.colors.elevatedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .accessibilityHidden(true)
-    }
-
     @ViewBuilder
-    private var badges: some View {
+    private var topRow: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
-                connectionBadge
+                icon
                 if isForeground {
                     foregroundBadge
                 }
             }
         } else {
-            HStack(spacing: RemoteiOSSpacing.xs) {
-                connectionBadge
+            HStack(alignment: .top, spacing: RemoteiOSSpacing.xs) {
+                icon
+                Spacer(minLength: 0)
                 if isForeground {
                     foregroundBadge
                 }
             }
         }
+    }
+
+    private var icon: some View {
+        Image(systemName: "cable.connector")
+            .font(RemoteiOSTypography.headline)
+            .foregroundStyle(input.isConnected ? theme.accentColor : theme.colors.tertiaryText)
+            .frame(width: 42, height: 42)
+            .background(theme.colors.elevatedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityHidden(true)
     }
 
     private var connectionBadge: some View {
@@ -327,7 +338,7 @@ struct AppsInputRow: View {
         .accessibilityIdentifier("apps.input.\(input.id).foregroundBadge")
     }
 
-    private var rowAccessibilityLabel: String {
+    private var tileAccessibilityLabel: String {
         var parts: [String] = [input.label]
         parts.append(
             input.isConnected
@@ -342,7 +353,7 @@ struct AppsInputRow: View {
     }
 }
 
-struct AppsAppRow: View {
+struct AppsAppTile: View {
     let app: AppInfo
     let isForeground: Bool
     let isTVConnected: Bool
@@ -350,10 +361,15 @@ struct AppsAppRow: View {
     let isCompactHeight: Bool
 
     @Environment(WebOSStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tapTick = 0
 
     private var isEnabled: Bool {
         isTVConnected
+    }
+
+    private var minHeight: CGFloat {
+        isCompactHeight ? 96 : 112
     }
 
     var body: some View {
@@ -363,57 +379,81 @@ struct AppsAppRow: View {
                 _ = await store.sendCommand(.launchApp(id: app.id))
             }
         } label: {
-            rowContent
+            tileContent
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .remoteHitTarget()
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.6)
         .remoteSensoryFeedback(.press, trigger: tapTick)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: rowAccessibilityLabel))
+        .accessibilityLabel(Text(verbatim: tileAccessibilityLabel))
         .accessibilityValue(Text(verbatim: isForeground ? String(localized: "Active") : ""))
         .accessibilityHint(Text("Launches \(app.title) on the TV"))
         .accessibilityIdentifier("apps.app.\(app.id)")
     }
 
-    private var rowContent: some View {
-        HStack(alignment: .center, spacing: RemoteiOSSpacing.md) {
-            icon
-            VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
-                Text(verbatim: app.title)
-                    .font(RemoteiOSTypography.headline)
-                    .foregroundStyle(theme.colors.primaryText)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                if isForeground {
-                    AppsStatusBadge(
-                        title: "Active",
-                        systemImage: "play.circle.fill",
-                        tint: theme.accentColor,
-                        theme: theme
-                    )
-                    .accessibilityIdentifier("apps.app.\(app.id).foregroundBadge")
-                }
-            }
+    private var tileContent: some View {
+        VStack(alignment: .leading, spacing: RemoteiOSSpacing.sm) {
+            topRow
+
+            Text(verbatim: app.title)
+                .font(RemoteiOSTypography.headline)
+                .foregroundStyle(theme.colors.primaryText)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .topLeading)
         .remoteCardSurface(
             padding: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
         )
+    }
+
+    @ViewBuilder
+    private var topRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
+                icon
+                if isForeground {
+                    foregroundBadge
+                }
+            }
+        } else {
+            HStack(alignment: .top, spacing: RemoteiOSSpacing.xs) {
+                icon
+                Spacer(minLength: 0)
+                if isForeground {
+                    foregroundBadge
+                }
+            }
+        }
     }
 
     private var icon: some View {
         Image(systemName: "app.fill")
             .font(RemoteiOSTypography.headline)
             .foregroundStyle(theme.accentColor)
-            .frame(width: 36, height: 36)
+            .frame(width: 42, height: 42)
             .background(theme.colors.elevatedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityHidden(true)
     }
 
-    private var rowAccessibilityLabel: String {
+    private var foregroundBadge: some View {
+        AppsStatusBadge(
+            title: "Active",
+            systemImage: "play.circle.fill",
+            tint: theme.accentColor,
+            theme: theme
+        )
+        .accessibilityIdentifier("apps.app.\(app.id).foregroundBadge")
+    }
+
+    private var tileAccessibilityLabel: String {
         var parts: [String] = [app.title]
         if isForeground {
             parts.append(String(localized: "Active"))

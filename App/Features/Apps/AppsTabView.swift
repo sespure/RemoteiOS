@@ -4,12 +4,11 @@
 import SwiftUI
 import WebOSClient
 
-/// Apps tab: searchable list of HDMI inputs and installed webOS apps.
+/// Apps tab: searchable 2-column tile grid of HDMI inputs and installed webOS apps.
 ///
-/// Inputs are grouped first (connected first, then label) and apps are grouped
-/// alphabetically by first letter when not searching, or shown as a single
-/// alphabetical results section while searching. Rows launch apps or switch
-/// inputs; refresh is the only action that performs network requests.
+/// Inputs appear first (connected first, then label), followed by sorted apps
+/// in a balanced 2-column grid. Tiles launch apps or switch inputs; refresh is
+/// the only action that performs network requests.
 struct AppsTabView: View {
     @Environment(WebOSStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
@@ -18,6 +17,11 @@ struct AppsTabView: View {
     @Environment(\.isCompactHeight) private var isCompactHeight
     @State private var searchText = ""
     @State private var isRefreshing = false
+
+    private let tileColumns: [GridItem] = [
+        GridItem(.flexible(), spacing: RemoteiOSSpacing.sm),
+        GridItem(.flexible(), spacing: RemoteiOSSpacing.sm)
+    ]
 
     var body: some View {
         let theme = RemoteiOSTheme(
@@ -186,7 +190,7 @@ struct AppsTabView: View {
                     inputsSection(filteredInputs: filteredInputs, theme: theme)
                 }
                 if !isAppsEmpty {
-                    appsSection(apps: filteredApps, isSearching: true, theme: theme)
+                    appsSection(apps: filteredApps, theme: theme)
                 }
             }
         } else if !isConnected && !hasCachedData {
@@ -199,7 +203,7 @@ struct AppsTabView: View {
             .accessibilityIdentifier("apps.emptyState")
         } else {
             inputsSection(filteredInputs: filteredInputs, theme: theme)
-            appsSection(apps: filteredApps, isSearching: false, theme: theme)
+            appsSection(apps: filteredApps, theme: theme)
         }
     }
 
@@ -218,9 +222,9 @@ struct AppsTabView: View {
                 )
                 .accessibilityIdentifier("apps.emptyState")
             } else {
-                VStack(spacing: RemoteiOSSpacing.sm) {
+                LazyVGrid(columns: tileColumns, spacing: RemoteiOSSpacing.sm) {
                     ForEach(filteredInputs) { input in
-                        AppsInputRow(
+                        AppsInputTile(
                             input: input,
                             isForeground: AppsListFilter.isInputForeground(
                                 input,
@@ -238,14 +242,10 @@ struct AppsTabView: View {
 
     private func appsSection(
         apps: [AppInfo],
-        isSearching: Bool,
         theme: RemoteiOSTheme
     ) -> some View {
-        let groups = AppsListFilter.appGroups(apps, isSearching: isSearching)
-        return VStack(alignment: .leading, spacing: RemoteiOSSpacing.md) {
-            if !isSearching {
-                ShellSectionHeader(title: "Apps")
-            }
+        VStack(alignment: .leading, spacing: RemoteiOSSpacing.sm) {
+            ShellSectionHeader(title: "Apps")
             if apps.isEmpty {
                 messageCard(
                     title: "No apps loaded",
@@ -255,22 +255,15 @@ struct AppsTabView: View {
                 )
                 .accessibilityIdentifier(appsEmptyIdentifier)
             } else {
-                VStack(alignment: .leading, spacing: RemoteiOSSpacing.md) {
-                    ForEach(groups) { group in
-                        VStack(alignment: .leading, spacing: RemoteiOSSpacing.sm) {
-                            AppsGroupHeader(title: group.header)
-                            VStack(spacing: RemoteiOSSpacing.sm) {
-                                ForEach(group.apps) { app in
-                                    AppsAppRow(
-                                        app: app,
-                                        isForeground: store.tvState.foregroundAppID == app.id,
-                                        isTVConnected: isConnected,
-                                        theme: theme,
-                                        isCompactHeight: isCompactHeight
-                                    )
-                                }
-                            }
-                        }
+                LazyVGrid(columns: tileColumns, spacing: RemoteiOSSpacing.sm) {
+                    ForEach(apps) { app in
+                        AppsAppTile(
+                            app: app,
+                            isForeground: store.tvState.foregroundAppID == app.id,
+                            isTVConnected: isConnected,
+                            theme: theme,
+                            isCompactHeight: isCompactHeight
+                        )
                     }
                 }
             }

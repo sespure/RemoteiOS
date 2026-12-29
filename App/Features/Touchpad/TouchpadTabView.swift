@@ -5,8 +5,8 @@ import SwiftUI
 import WebOSClient
 
 /// Touchpad tab: full-height gesture surface (drag to move, tap to click,
-/// two-finger drag to scroll), floating quick-action strip, and an
-/// always-visible accessible fallback toolbar.
+/// two-finger drag to scroll), a dedicated non-overlapping quick-action strip,
+/// and an always-visible accessible fallback toolbar.
 struct TouchpadTabView: View {
     @Environment(WebOSStore.self) private var store
     @Environment(AppSettingsStore.self) private var appSettings
@@ -16,6 +16,9 @@ struct TouchpadTabView: View {
     @Environment(\.isCompactHeight) private var isCompactHeight
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var hapticEngine = TouchpadHapticEngine()
+    @State private var quickBackFeedback = 0
+    @State private var quickHomeFeedback = 0
+    @State private var quickMuteFeedback = 0
 
     private var isConnected: Bool {
         store.connectionState == .connected
@@ -51,7 +54,6 @@ struct TouchpadTabView: View {
 
                 TouchpadGestureSurface(
                     connectionState: store.connectionState,
-                    isMuted: isMuted,
                     onPointerDelta: { delta in
                         handlePointerDelta(delta)
                     },
@@ -66,19 +68,12 @@ struct TouchpadTabView: View {
                     },
                     onScrollEnd: {
                         handleScrollEnd()
-                    },
-                    onBack: {
-                        sendCommand(.back)
-                    },
-                    onHome: {
-                        sendCommand(.home)
-                    },
-                    onToggleMute: {
-                        handleToggleMute()
                     }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .layoutPriority(1)
+
+                quickActionStrip(theme: theme)
 
                 if isConnected && !isCompactHeight && !dynamicTypeSize.isAccessibilitySize {
                     Text("Drag to move · Tap to click · Two-finger drag to scroll")
@@ -148,6 +143,102 @@ struct TouchpadTabView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    // MARK: - Quick-action strip
+
+    private var muteLabel: LocalizedStringKey {
+        isMuted ? "Unmute" : "Mute"
+    }
+
+    private var muteHint: LocalizedStringKey {
+        isMuted ? "Unmutes the TV" : "Mutes the TV"
+    }
+
+    private func quickActionStrip(theme: RemoteiOSTheme) -> some View {
+        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+            HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
+                quickStripButton(
+                    systemImage: "chevron.backward",
+                    title: "Back",
+                    hint: "Goes back on the TV",
+                    identifier: "touchpad.quick.back",
+                    token: .glassControl,
+                    theme: theme,
+                    feedbackTrigger: quickBackFeedback
+                ) {
+                    quickBackFeedback &+= 1
+                    sendCommand(.back)
+                }
+
+                quickStripButton(
+                    systemImage: "house.fill",
+                    title: "Home",
+                    hint: "Opens the TV home screen",
+                    identifier: "touchpad.quick.home",
+                    token: .glassControl,
+                    theme: theme,
+                    feedbackTrigger: quickHomeFeedback
+                ) {
+                    quickHomeFeedback &+= 1
+                    sendCommand(.home)
+                }
+
+                quickStripButton(
+                    systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                    title: muteLabel,
+                    hint: muteHint,
+                    identifier: "touchpad.quick.mute",
+                    token: isMuted ? .glassPrimary : .glassControl,
+                    theme: theme,
+                    feedbackTrigger: quickMuteFeedback
+                ) {
+                    quickMuteFeedback &+= 1
+                    handleToggleMute()
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .hardwareClusterLayout()
+    }
+
+    private func quickStripButton(
+        systemImage: String,
+        title: LocalizedStringKey,
+        hint: LocalizedStringKey,
+        identifier: String,
+        token: GlassToken,
+        theme: RemoteiOSTheme,
+        feedbackTrigger: Int,
+        action: @MainActor @escaping () -> Void
+    ) -> some View {
+        Button {
+            action()
+        } label: {
+            Label {
+                Text(title)
+                    .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } icon: {
+                Image(systemName: systemImage)
+                    .font(RemoteiOSTypography.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(isConnected ? theme.colors.primaryText : theme.colors.tertiaryText)
+            .padding(.horizontal, RemoteiOSSpacing.md)
+            .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .remoteHitTarget()
+        .remoteGlass(token)
+        .disabled(!isConnected)
+        .accessibilityLabel(Text(title))
+        .accessibilityHint(Text(hint))
+        .accessibilityIdentifier(identifier)
+        .remoteSensoryFeedback(.press, trigger: feedbackTrigger)
+        .remoteAnimation(RemoteMotion.quick, value: isConnected)
+        .remoteAnimation(RemoteMotion.quick, value: isMuted)
     }
 
     // MARK: - Gesture handling

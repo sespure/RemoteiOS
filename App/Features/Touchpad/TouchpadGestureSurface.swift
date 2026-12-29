@@ -5,21 +5,16 @@ import SwiftUI
 import UIKit
 import WebOSClient
 
-/// Full-height interactive gesture surface with a static semantic fill, subtle
-/// grid and corner ticks, a floating quick-action strip, and VoiceOver direct
-/// interaction. The surface visual is never glass; only the quick-action strip
-/// buttons use `.glassClearOverlay` inside one `GlassCluster`.
+/// Full-height interactive gesture surface with a pure solid black/white fill,
+/// a Freeform-style dot-grid texture, and VoiceOver direct interaction.
+/// The surface visual is never glass.
 struct TouchpadGestureSurface: View {
     let connectionState: ConnectionState
-    let isMuted: Bool
     let onPointerDelta: @MainActor (CGPoint) -> Void
     let onPointerEnd: @MainActor () -> Void
     let onTap: @MainActor () -> Void
     let onScrollDelta: @MainActor (CGPoint) -> Void
     let onScrollEnd: @MainActor () -> Void
-    let onBack: @MainActor () -> Void
-    let onHome: @MainActor () -> Void
-    let onToggleMute: @MainActor () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -51,15 +46,8 @@ struct TouchpadGestureSurface: View {
                 connectionOverlay(theme: theme)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.horizontal, RemoteiOSSpacing.xl)
-                    .padding(.bottom, isCompactHeight ? RemoteiOSSpacing.xxl : RemoteiOSSpacing.huge)
                     .allowsHitTesting(false)
                     .remoteTransition()
-            }
-
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                quickStrip(theme: theme)
-                    .padding(.bottom, isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -131,73 +119,27 @@ struct TouchpadGestureSurface: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("touchpad.connectionHint")
     }
-
-    // MARK: - Quick-action strip
-
-    private var muteLabel: LocalizedStringKey {
-        isMuted ? "Unmute" : "Mute"
-    }
-
-    private var muteHint: LocalizedStringKey {
-        isMuted ? "Unmutes the TV" : "Mutes the TV"
-    }
-
-    private func quickStrip(theme: RemoteiOSTheme) -> some View {
-        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            TouchpadActionButton(
-                systemImage: "chevron.backward",
-                token: .glassClearOverlay,
-                label: "Back",
-                hint: "Goes back on the TV",
-                identifier: "touchpad.quick.back",
-                isEnabled: isConnected,
-                action: onBack
-            )
-            TouchpadActionButton(
-                systemImage: "house.fill",
-                token: .glassClearOverlay,
-                label: "Home",
-                hint: "Opens the TV home screen",
-                identifier: "touchpad.quick.home",
-                isEnabled: isConnected,
-                action: onHome
-            )
-            TouchpadActionButton(
-                systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
-                token: .glassClearOverlay,
-                label: muteLabel,
-                hint: muteHint,
-                identifier: "touchpad.quick.mute",
-                isEnabled: isConnected,
-                action: onToggleMute
-            )
-        }
-        .hardwareClusterLayout()
-    }
 }
 
 // MARK: - Surface visual
 
-/// Static semantic fill with a subtle grid, corner ticks, and a center reticle.
-/// Purely decorative and read by the surrounding surface accessibility element.
+/// Pure solid black (dark) / white (light) surface with a Freeform-style
+/// dot-grid texture. Purely decorative and read by the surrounding surface
+/// accessibility element.
 private struct TouchpadSurfaceVisual: View {
     let theme: RemoteiOSTheme
 
     var body: some View {
         let shape = RemoteiOSShape.card
+        let fillColor: Color = theme.colorScheme == .dark ? .black : .white
         ZStack {
-            shape.fill(theme.colors.cardFill.opacity(theme.colorScheme == .dark ? 0.94 : 0.92))
+            shape.fill(fillColor)
 
             Canvas { context, size in
-                drawGrid(in: &context, size: size)
+                drawDotGrid(in: &context, size: size)
             }
             .clipShape(shape)
             .accessibilityHidden(true)
-
-            Image(systemName: "scope")
-                .font(.system(size: 44, weight: .regular))
-                .foregroundStyle(theme.colors.tertiaryText.opacity(0.45))
-                .accessibilityHidden(true)
         }
         .clipShape(shape)
         .overlay {
@@ -209,63 +151,50 @@ private struct TouchpadSurfaceVisual: View {
         .accessibilityHidden(true)
     }
 
-    private func drawGrid(in context: inout GraphicsContext, size: CGSize) {
-        let inset: CGFloat = 16
-        guard size.width > inset * 2, size.height > inset * 2 else { return }
+    private func drawDotGrid(in context: inout GraphicsContext, size: CGSize) {
+        let spacing: CGFloat = 20
+        let dotDiameter: CGFloat = 2
+        let radius = dotDiameter / 2
+        let minInset: CGFloat = 14
 
-        let spacing: CGFloat = 32
-        var gridPath = Path()
+        let usableWidth = size.width - minInset * 2
+        let usableHeight = size.height - minInset * 2
+        guard usableWidth >= dotDiameter, usableHeight >= dotDiameter else { return }
 
-        var x = inset + spacing
-        while x < size.width - inset {
-            gridPath.move(to: CGPoint(x: x, y: inset))
-            gridPath.addLine(to: CGPoint(x: x, y: size.height - inset))
-            x += spacing
+        let columns = Int(floor(usableWidth / spacing)) + 1
+        let rows = Int(floor(usableHeight / spacing)) + 1
+
+        let totalWidth = CGFloat(columns - 1) * spacing
+        let totalHeight = CGFloat(rows - 1) * spacing
+
+        let startX = (size.width - totalWidth) / 2
+        let startY = (size.height - totalHeight) / 2
+
+        let dotOpacity: Double
+        if theme.colorScheme == .dark {
+            dotOpacity = theme.contrast == .increased ? 0.36 : 0.20
+        } else {
+            dotOpacity = theme.contrast == .increased ? 0.30 : 0.16
+        }
+        let dotColor = (theme.colorScheme == .dark ? Color.white : Color.black)
+            .opacity(dotOpacity)
+
+        var dotsPath = Path()
+        for row in 0..<rows {
+            let y = startY + CGFloat(row) * spacing
+            for col in 0..<columns {
+                let x = startX + CGFloat(col) * spacing
+                let rect = CGRect(
+                    x: x - radius,
+                    y: y - radius,
+                    width: dotDiameter,
+                    height: dotDiameter
+                )
+                dotsPath.addEllipse(in: rect)
+            }
         }
 
-        var y = inset + spacing
-        while y < size.height - inset {
-            gridPath.move(to: CGPoint(x: inset, y: y))
-            gridPath.addLine(to: CGPoint(x: size.width - inset, y: y))
-            y += spacing
-        }
-
-        context.stroke(gridPath, with: .color(theme.colors.separator), lineWidth: 1)
-
-        let tick: CGFloat = 18
-        let topLeft = (
-            CGPoint(x: inset, y: inset + tick),
-            CGPoint(x: inset, y: inset),
-            CGPoint(x: inset + tick, y: inset)
-        )
-        let topRight = (
-            CGPoint(x: size.width - inset - tick, y: inset),
-            CGPoint(x: size.width - inset, y: inset),
-            CGPoint(x: size.width - inset, y: inset + tick)
-        )
-        let bottomLeft = (
-            CGPoint(x: inset, y: size.height - inset - tick),
-            CGPoint(x: inset, y: size.height - inset),
-            CGPoint(x: inset + tick, y: size.height - inset)
-        )
-        let bottomRight = (
-            CGPoint(x: size.width - inset - tick, y: size.height - inset),
-            CGPoint(x: size.width - inset, y: size.height - inset),
-            CGPoint(x: size.width - inset, y: size.height - inset - tick)
-        )
-
-        var ticks = Path()
-        for corner in [topLeft, topRight, bottomLeft, bottomRight] {
-            ticks.move(to: corner.0)
-            ticks.addLine(to: corner.1)
-            ticks.addLine(to: corner.2)
-        }
-
-        context.stroke(
-            ticks,
-            with: .color(theme.accentColor.opacity(theme.contrast == .increased ? 0.95 : 0.8)),
-            style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
-        )
+        context.fill(dotsPath, with: .color(dotColor))
     }
 }
 
