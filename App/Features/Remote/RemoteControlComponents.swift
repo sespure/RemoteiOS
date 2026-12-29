@@ -58,6 +58,7 @@ struct RemoteCommandButton<S: Shape>: View {
     let shape: S
     var systemImage: String?
     var text: LocalizedStringKey?
+    var iconFont: Font = RemoteiOSTypography.headline
     var width: CGFloat? = 56
     var height: CGFloat = 56
     var isEnabled: Bool = true
@@ -103,7 +104,7 @@ struct RemoteCommandButton<S: Shape>: View {
     private var labelContent: some View {
         if let systemImage {
             Image(systemName: systemImage)
-                .font(RemoteiOSTypography.headline)
+                .font(iconFont)
                 .foregroundStyle(theme.colors.primaryText)
                 .accessibilityHidden(true)
         } else if let text {
@@ -127,6 +128,7 @@ extension RemoteCommandButton where S == ConcentricRectangle {
         glass: GlassToken,
         systemImage: String? = nil,
         text: LocalizedStringKey? = nil,
+        iconFont: Font = RemoteiOSTypography.headline,
         width: CGFloat? = 56,
         height: CGFloat = 56,
         isEnabled: Bool = true,
@@ -143,6 +145,7 @@ extension RemoteCommandButton where S == ConcentricRectangle {
         self.shape = RemoteiOSShape.concentric
         self.systemImage = systemImage
         self.text = text
+        self.iconFont = iconFont
         self.width = width
         self.height = height
         self.isEnabled = isEnabled
@@ -371,45 +374,44 @@ struct CircularDPadView: View {
     }
 
     var body: some View {
-        // Use spacing: 0 so sibling segments do not merge press highlights.
-        GlassCluster(spacing: 0) {
-            ZStack {
-                segmentButton(
-                    command: .up,
-                    angle: .degrees(-90),
-                    systemImage: "chevron.up",
-                    identifier: "remote.dpad.up",
-                    accessibilityLabel: "Up",
-                    accessibilityHint: "Moves focus up on the TV"
-                )
-                segmentButton(
-                    command: .right,
-                    angle: .degrees(0),
-                    systemImage: "chevron.right",
-                    identifier: "remote.dpad.right",
-                    accessibilityLabel: "Right",
-                    accessibilityHint: "Moves focus right on the TV"
-                )
-                segmentButton(
-                    command: .down,
-                    angle: .degrees(90),
-                    systemImage: "chevron.down",
-                    identifier: "remote.dpad.down",
-                    accessibilityLabel: "Down",
-                    accessibilityHint: "Moves focus down on the TV"
-                )
-                segmentButton(
-                    command: .left,
-                    angle: .degrees(180),
-                    systemImage: "chevron.left",
-                    identifier: "remote.dpad.left",
-                    accessibilityLabel: "Left",
-                    accessibilityHint: "Moves focus left on the TV"
-                )
-                centerOKButton
-            }
-            .frame(width: diameter, height: diameter)
+        // Keep each segment independent (no shared GlassEffectContainer) so
+        // pressing one directional arrow never lights up the entire D-Pad.
+        ZStack {
+            segmentButton(
+                command: .up,
+                angle: .degrees(-90),
+                systemImage: "chevron.up",
+                identifier: "remote.dpad.up",
+                accessibilityLabel: "Up",
+                accessibilityHint: "Moves focus up on the TV"
+            )
+            segmentButton(
+                command: .right,
+                angle: .degrees(0),
+                systemImage: "chevron.right",
+                identifier: "remote.dpad.right",
+                accessibilityLabel: "Right",
+                accessibilityHint: "Moves focus right on the TV"
+            )
+            segmentButton(
+                command: .down,
+                angle: .degrees(90),
+                systemImage: "chevron.down",
+                identifier: "remote.dpad.down",
+                accessibilityLabel: "Down",
+                accessibilityHint: "Moves focus down on the TV"
+            )
+            segmentButton(
+                command: .left,
+                angle: .degrees(180),
+                systemImage: "chevron.left",
+                identifier: "remote.dpad.left",
+                accessibilityLabel: "Left",
+                accessibilityHint: "Moves focus left on the TV"
+            )
+            centerOKButton
         }
+        .frame(width: diameter, height: diameter)
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("D-Pad"))
@@ -790,52 +792,99 @@ struct RemoteIconActionButton: View {
 
 // MARK: - Mode selector
 
-/// Segmented `D-Pad | Media | 123` selector rendered as one glass cluster.
+/// Segmented `D-Pad | Media | 123` selector with stationary text labels and a
+/// sliding glass selection indicator underneath so labels never drag sideways.
 struct RemoteModeSelector: View {
     @Binding var selection: RemoteMode
     let theme: RemoteiOSTheme
     let isEnabled: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var dragX: CGFloat? = nil
+
+    private let modes = RemoteMode.allCases
+
     var body: some View {
-        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                ForEach(RemoteMode.allCases) { mode in
-                    modeButton(mode)
+        let trackShape = Capsule()
+        GeometryReader { proxy in
+            let inset: CGFloat = 4
+            let innerWidth = max(1, proxy.size.width - inset * 2)
+            let segmentWidth = innerWidth / CGFloat(modes.count)
+            let selectedIndex = modes.firstIndex(of: selection) ?? 0
+            let baseOffset = CGFloat(selectedIndex) * segmentWidth
+            let indicatorOffset: CGFloat = {
+                guard let dragX else { return baseOffset }
+                let clamped = min(max(dragX - inset - segmentWidth / 2, 0), innerWidth - segmentWidth)
+                return clamped
+            }()
+
+            ZStack(alignment: .leading) {
+                trackShape
+                    .fill(Color.clear)
+                    .remoteGlass(.glassControl, in: trackShape)
+
+                // Sliding lens sits behind the stationary labels.
+                Capsule()
+                    .fill(theme.accentColor.opacity(0.32))
+                    .overlay {
+                        Capsule()
+                            .stroke(theme.accentColor.opacity(0.55), lineWidth: 1)
+                    }
+                    .frame(width: segmentWidth, height: max(0, proxy.size.height - inset * 2))
+                    .offset(x: inset + indicatorOffset)
+                    .animation(
+                        (dragX != nil || reduceMotion) ? nil : .spring(duration: 0.25, bounce: 0.15),
+                        value: indicatorOffset
+                    )
+                    .allowsHitTesting(false)
+
+                HStack(spacing: 0) {
+                    ForEach(modes) { mode in
+                        let isSelected = selection == mode
+                        Button {
+                            guard isEnabled else { return }
+                            selection = mode
+                        } label: {
+                            Text(mode.title)
+                                .font(RemoteiOSTypography.headline)
+                                .foregroundStyle(
+                                    isSelected ? theme.colors.primaryText : theme.colors.secondaryText
+                                )
+                                .multilineTextAlignment(.center)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!isEnabled)
+                        .accessibilityLabel(Text(mode.accessibilityLabel))
+                        .accessibilityHint(Text(mode.accessibilityHint))
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .accessibilityIdentifier(mode.identifier)
+                    }
                 }
+                .padding(.horizontal, inset)
             }
+            .contentShape(trackShape)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .updating($dragX) { value, state, _ in
+                        guard isEnabled else { return }
+                        state = value.location.x
+                    }
+                    .onEnded { value in
+                        guard isEnabled else { return }
+                        let rawIndex = Int(((value.location.x - inset) / max(1, segmentWidth)).rounded(.down))
+                        let clampedIndex = min(max(rawIndex, 0), modes.count - 1)
+                        selection = modes[clampedIndex]
+                    }
+            )
         }
+        .frame(height: RemoteiOSLayout.minimumHitTarget)
+        .opacity(isEnabled ? 1 : 0.45)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Remote Mode"))
-    }
-
-    private func modeButton(_ mode: RemoteMode) -> some View {
-        let isSelected = selection == mode
-        return Button {
-            selection = mode
-        } label: {
-            Text(mode.title)
-                .font(RemoteiOSTypography.headline)
-                .foregroundStyle(theme.colors.primaryText)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, RemoteiOSSpacing.xs)
-                .padding(.vertical, RemoteiOSSpacing.sm)
-                .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget)
-                .contentShape(RemoteiOSShape.concentric)
-        }
-        .buttonStyle(
-            RemoteGlassButtonStyle(
-                token: isSelected ? .glassPrimary : .glassControl,
-                isEnabled: isEnabled
-            )
-        )
-        .contentShape(RemoteiOSShape.concentric)
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.45)
-        .accessibilityLabel(Text(mode.accessibilityLabel))
-        .accessibilityHint(Text(mode.accessibilityHint))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier(mode.identifier)
     }
 }
 

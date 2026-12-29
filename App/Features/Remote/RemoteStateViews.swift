@@ -3,6 +3,7 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 import WebOSClient
 
 // MARK: - Empty state
@@ -251,54 +252,24 @@ struct RemotePinnedAppsGrid: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
-            HStack(spacing: RemoteiOSSpacing.sm) {
-                Text("Pinned Apps")
-                    .font(RemoteiOSTypography.caption.weight(.semibold))
-                    .foregroundStyle(theme.colors.tertiaryText)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: RemoteiOSSpacing.sm)
-                Button {
-                    onEditPinnedApps()
-                } label: {
-                    HStack(spacing: RemoteiOSSpacing.xs) {
-                        Image(systemName: "pencil")
-                            .font(RemoteiOSTypography.caption.weight(.semibold))
-                            .accessibilityHidden(true)
-                        Text("Edit")
-                            .font(RemoteiOSTypography.caption.weight(.semibold))
-                    }
-                    .foregroundStyle(theme.accentColor)
-                    .padding(.horizontal, RemoteiOSSpacing.sm)
-                    .padding(.vertical, RemoteiOSSpacing.xs)
-                    .frame(minHeight: 32)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Edit Pinned Apps"))
-                .accessibilityHint(Text("Choose which apps appear in the Remote grid and switch between 4 or 6 tiles"))
-                .accessibilityIdentifier("remote.editPinnedAppsButton")
-            }
-
-            GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                LazyVGrid(columns: columns, spacing: RemoteiOSLayout.glassClusterSpacing) {
-                    ForEach(0..<tileCount, id: \.self) { index in
-                        if index < visiblePinnedIDs.count {
-                            let appID = visiblePinnedIDs[index]
-                            if let app = appsByID[appID] {
-                                filledTile(app: app)
-                            } else {
-                                missingAppTile(appID: appID)
-                            }
+        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+            LazyVGrid(columns: columns, spacing: RemoteiOSLayout.glassClusterSpacing) {
+                ForEach(0..<tileCount, id: \.self) { index in
+                    if index < visiblePinnedIDs.count {
+                        let appID = visiblePinnedIDs[index]
+                        if let app = appsByID[appID] {
+                            filledTile(app: app)
                         } else {
-                            emptySlotTile(index: index)
+                            missingAppTile(appID: appID)
                         }
+                    } else {
+                        emptySlotTile(index: index)
                     }
                 }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("remote.pinnedAppsGrid")
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("remote.pinnedAppsGrid")
         .remoteSensoryFeedback(.press, trigger: pressTick)
     }
 
@@ -313,10 +284,7 @@ struct RemotePinnedAppsGrid: View {
             }
         } label: {
             HStack(spacing: RemoteiOSSpacing.sm) {
-                Image(systemName: isForeground ? "play.rectangle.fill" : "app.fill")
-                    .font(RemoteiOSTypography.subheadline.weight(.semibold))
-                    .foregroundStyle(isForeground ? theme.colors.primaryText : theme.colors.secondaryText)
-                    .accessibilityHidden(true)
+                PinnedAppIconView(app: app, isForeground: isForeground, theme: theme)
                 Text(verbatim: app.title)
                     .font(RemoteiOSTypography.subheadline.weight(.semibold))
                     .foregroundStyle(theme.colors.primaryText)
@@ -630,5 +598,38 @@ struct PinnedAppsPickerSheet: View {
                 : Text("Pins \(app.title) to the Remote grid")
         )
         .accessibilityIdentifier("pinnedAppsPicker.app.\(app.id)")
+    }
+}
+
+
+private struct PinnedAppIconView: View {
+    let app: AppInfo
+    let isForeground: Bool
+    let theme: RemoteiOSTheme
+    @State private var loadedIcon: UIImage?
+
+    var body: some View {
+        Group {
+            if let loadedIcon {
+                Image(uiImage: loadedIcon)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "app.fill")
+                    .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                    .foregroundStyle(isForeground ? theme.colors.primaryText : theme.colors.secondaryText)
+            }
+        }
+        .frame(width: 28, height: 28)
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .accessibilityHidden(true)
+        .task(id: app.iconURL) {
+            loadedIcon = nil
+            guard let rawURL = app.iconURL, let url = URL(string: rawURL) else { return }
+            let image = await TVAppIconLoader.shared.image(for: url)
+            if !Task.isCancelled {
+                loadedIcon = image
+            }
+        }
     }
 }

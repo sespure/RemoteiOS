@@ -69,7 +69,7 @@ struct RemoteTabView: View {
     }
 
     private var dpadDiameter: CGFloat {
-        isCompactHeight ? 204 : 236
+        isCompactHeight ? 216 : 252
     }
 
     private var sliderWidth: CGFloat {
@@ -528,7 +528,7 @@ struct RemoteTabView: View {
             Spacer(minLength: 0)
 
             centerModeContent(theme: theme)
-                .padding(.top, 20)
+                .padding(.top, isCompactHeight ? 4 : 8)
 
             Spacer(minLength: 0)
 
@@ -555,12 +555,46 @@ struct RemoteTabView: View {
                     onAdjust: { delta in adjustBrightness(by: delta) }
                 )
             }
-            // Match the right column's Mute button height for symmetrical track alignment.
-            Color.clear
-                .frame(width: sliderWidth, height: RemoteiOSLayout.minimumHitTarget)
-                .accessibilityHidden(true)
+            pictureModeButton(theme: theme)
         }
         .remoteSensoryFeedback(.release, trigger: brightnessReleaseTick)
+    }
+
+    private func pictureModeButton(theme: RemoteiOSTheme) -> some View {
+        let activeMode = store.tvState.pictureMode
+        return Menu {
+            Section("Picture Mode") {
+                ForEach(PictureMode.allCases) { preset in
+                    Button {
+                        Task {
+                            _ = await store.sendCommand(.setPictureMode(preset))
+                        }
+                    } label: {
+                        if activeMode == preset {
+                            Label(preset.displayName, systemImage: "checkmark")
+                        } else {
+                            Text(verbatim: preset.displayName)
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "slider.horizontal.3")
+                .font(RemoteiOSTypography.headline)
+                .foregroundStyle(isConnected ? theme.colors.primaryText : theme.colors.tertiaryText)
+                .frame(
+                    width: RemoteiOSLayout.minimumHitTarget,
+                    height: RemoteiOSLayout.minimumHitTarget
+                )
+                .contentShape(Circle())
+                .remoteGlass(activeMode != nil ? .glassPrimary : .glassControl, in: Circle())
+        }
+        .disabled(!isConnected)
+        .opacity(isConnected ? 1 : 0.45)
+        .accessibilityLabel(Text("Picture Mode"))
+        .accessibilityValue(Text(verbatim: activeMode?.displayName ?? String(localized: "Default")))
+        .accessibilityHint(Text("Choose a TV picture preset such as Cinema or Standard"))
+        .accessibilityIdentifier("remote.pictureModeMenu")
     }
 
     private func volumeColumn(theme: RemoteiOSTheme) -> some View {
@@ -639,6 +673,7 @@ struct RemoteTabView: View {
 
     private func navigationCluster(theme: RemoteiOSTheme) -> some View {
         let height = hardwareButtonHeight
+        let navIconFont = Font.system(size: isCompactHeight ? 19 : 21, weight: .semibold)
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
                 RemoteCommandButton(
@@ -649,6 +684,7 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "arrow.uturn.backward",
+                    iconFont: navIconFont,
                     width: nil,
                     height: height,
                     isEnabled: isConnected
@@ -661,6 +697,7 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "house",
+                    iconFont: navIconFont,
                     width: nil,
                     height: height,
                     isEnabled: isConnected
@@ -673,6 +710,7 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "cable.connector",
+                    iconFont: navIconFont,
                     width: nil,
                     height: height,
                     isEnabled: isConnected
@@ -685,6 +723,7 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "line.3.horizontal",
+                    iconFont: navIconFont,
                     width: nil,
                     height: height,
                     isEnabled: isConnected
@@ -697,6 +736,7 @@ struct RemoteTabView: View {
                     theme: theme,
                     glass: .glassControl,
                     systemImage: "info.circle",
+                    iconFont: navIconFont,
                     width: nil,
                     height: height,
                     isEnabled: isConnected
@@ -861,9 +901,9 @@ struct RemoteTabView: View {
     }
 
     private func keypadCluster(theme: RemoteiOSTheme) -> some View {
-        let spacing = RemoteiOSSpacing.xs
-        let cellWidth = (dpadDiameter - spacing * 2) / 3
-        let cellHeight = (dpadDiameter - spacing * 3) / 4
+        let spacing = RemoteiOSSpacing.sm
+        let cellWidth = max(44, floor((dpadDiameter - spacing * 2) / 3))
+        let cellHeight = max(44, floor((dpadDiameter - spacing * 3) / 4))
 
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             VStack(spacing: spacing) {
