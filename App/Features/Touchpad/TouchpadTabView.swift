@@ -67,15 +67,6 @@ struct TouchpadTabView: View {
                 .layoutPriority(1)
 
                 quickActionStrip(theme: theme)
-
-                if isConnected && !isCompactHeight && !dynamicTypeSize.isAccessibilitySize {
-                    Text("Drag to move · Tap to click · Two-finger drag to scroll")
-                        .font(RemoteiOSTypography.footnote)
-                        .foregroundStyle(theme.colors.secondaryText)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("touchpad.hint")
-                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, RemoteiOSLayout.screenHorizontalPadding)

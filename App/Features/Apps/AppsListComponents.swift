@@ -246,6 +246,7 @@ struct AppsInputTile: View {
     }
 
     var body: some View {
+        let shape = RemoteiOSShape.card
         Button {
             tapTick &+= 1
             Task {
@@ -253,9 +254,17 @@ struct AppsInputTile: View {
             }
         } label: {
             tileContent
+                .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: isForeground ? .glassPrimary : .glassControl,
+                shape: shape,
+                isEnabled: isEnabled
+            )
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(shape)
         .remoteHitTarget()
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.6)
@@ -268,25 +277,25 @@ struct AppsInputTile: View {
     }
 
     private var tileContent: some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.sm) {
-            topRow
+        VStack(alignment: .center, spacing: RemoteiOSSpacing.sm) {
+            icon
 
             Text(verbatim: input.label)
                 .font(RemoteiOSTypography.headline)
                 .foregroundStyle(theme.colors.primaryText)
-                .multilineTextAlignment(.leading)
+                .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 0)
-
-            connectionBadge
+            if isForeground {
+                foregroundBadge
+            } else {
+                connectionBadge
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .topLeading)
-        .remoteCardSurface(
-            padding: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
-        )
+        .padding(isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md)
+        .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .center)
     }
 
     @ViewBuilder
@@ -375,6 +384,7 @@ struct AppsAppTile: View {
     }
 
     var body: some View {
+        let shape = RemoteiOSShape.card
         Button {
             tapTick &+= 1
             Task {
@@ -382,9 +392,17 @@ struct AppsAppTile: View {
             }
         } label: {
             tileContent
+                .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: isForeground ? .glassPrimary : .glassControl,
+                shape: shape,
+                isEnabled: isEnabled
+            )
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(shape)
         .remoteHitTarget()
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.6)
@@ -405,23 +423,23 @@ struct AppsAppTile: View {
     }
 
     private var tileContent: some View {
-        VStack(alignment: .leading, spacing: RemoteiOSSpacing.sm) {
-            topRow
+        VStack(alignment: .center, spacing: RemoteiOSSpacing.sm) {
+            icon
 
             Text(verbatim: app.title)
                 .font(RemoteiOSTypography.headline)
                 .foregroundStyle(theme.colors.primaryText)
-                .multilineTextAlignment(.leading)
+                .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 0)
+            if isForeground {
+                foregroundBadge
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .topLeading)
-        .remoteCardSurface(
-            padding: isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
-        )
+        .padding(isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md)
+        .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .center)
     }
 
     @ViewBuilder
