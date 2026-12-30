@@ -50,9 +50,11 @@ struct TouchpadGestureSurface: View {
                     .remoteTransition()
             }
         }
+        // Keep the connection-state animation scoped to the overlay content so
+        // the gesture surface/Canvas frame never animates its layout (M4.23).
+        .remoteAnimation(RemoteMotion.quick, value: isConnected)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .frame(minHeight: minimumHeight)
-        .remoteAnimation(RemoteMotion.quick, value: isConnected)
     }
 
     // MARK: - Gesture layer

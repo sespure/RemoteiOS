@@ -50,6 +50,12 @@ final class RemoteiOSUITests: XCTestCase {
         let tvPill = element(withIdentifier: "shell.tvPill", in: app)
         XCTAssertTrue(tvPill.waitForExistence(timeout: 5))
         tvPill.tap()
+        let manageTVs = element(withIdentifier: "shell.tvPill.manageTVs", in: app)
+        if manageTVs.waitForExistence(timeout: 5) {
+            manageTVs.tap()
+        } else {
+            app.buttons["Manage TVs…"].firstMatch.tap()
+        }
 
         let tvManagerNavBar = app.navigationBars["TV Manager"]
         XCTAssertTrue(tvManagerNavBar.waitForExistence(timeout: 5), "Expected the TV Manager sheet to appear")

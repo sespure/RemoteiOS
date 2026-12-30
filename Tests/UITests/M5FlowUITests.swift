@@ -208,10 +208,7 @@ final class M5FlowUITests: XCTestCase {
     @MainActor
     func testTVManagerPairingCountdownAndDiagnostics() {
         let pairingApp = launchApp(scenario: "pairing")
-        let tvPill = ensureVisible("shell.tvPill", in: pairingApp)
-        XCTAssertTrue(tvPill.waitForExistence(timeout: 10), "Expected TV status pill")
-        tvPill.tap()
-
+        openTVManager(in: pairingApp)
         XCTAssertTrue(
             element(withIdentifier: "tvManagerContent", in: pairingApp).waitForExistence(timeout: 10),
             "Expected TV Manager sheet in pairing mock"
@@ -242,10 +239,7 @@ final class M5FlowUITests: XCTestCase {
         )
 
         let app = launchApp(scenario: "connected")
-        let connectedPill = ensureVisible("shell.tvPill", in: app)
-        XCTAssertTrue(connectedPill.waitForExistence(timeout: 10), "Expected TV status pill in connected mock")
-        connectedPill.tap()
-
+        openTVManager(in: app)
         XCTAssertTrue(
             element(withIdentifier: "tvManagerContent", in: app).waitForExistence(timeout: 10),
             "Expected TV Manager sheet in connected mock"
@@ -293,9 +287,7 @@ final class M5FlowUITests: XCTestCase {
     @MainActor
     func testTVManagerAddProfileValidationAndSave() {
         let app = launchApp(scenario: "empty")
-        let tvPill = ensureVisible("shell.tvPill", in: app)
-        XCTAssertTrue(tvPill.waitForExistence(timeout: 10), "Expected TV status pill")
-        tvPill.tap()
+        openTVManager(in: app)
 
         XCTAssertTrue(
             element(withIdentifier: "tvManagerContent", in: app).waitForExistence(timeout: 10),
@@ -385,9 +377,9 @@ final class M5FlowUITests: XCTestCase {
             "settings.sensitivitySlider",
             "settings.invertScrollToggle",
             "settings.transportPicker",
+            "settings.autoReconnectToggle",
             "settings.wolRetriesPicker",
             "settings.screenOffToggle",
-            "settings.pinnedApps.tileCountPicker",
             "settings.pinnedApps.manageButton",
             "settings.licenseText",
             "settings.privacyText"
@@ -413,6 +405,23 @@ final class M5FlowUITests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    @MainActor
+    private func openTVManager(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let tvPill = ensureVisible("shell.tvPill", in: app)
+        XCTAssertTrue(tvPill.waitForExistence(timeout: 10), "Expected TV status pill", file: file, line: line)
+        tvPill.tap()
+
+        let menuAction = element(withIdentifier: "shell.tvPill.manageTVs", in: app)
+        let fallbackTitle = app.buttons["Manage TVs…"].firstMatch
+        if menuAction.waitForExistence(timeout: 5) {
+            menuAction.tap()
+        } else if fallbackTitle.waitForExistence(timeout: 5) {
+            fallbackTitle.tap()
+        } else {
+            XCTFail("Expected the TV quick-switch menu to expose Manage TVs", file: file, line: line)
+        }
+    }
 
     @MainActor
     private func launchApp(scenario: String? = nil) -> XCUIApplication {

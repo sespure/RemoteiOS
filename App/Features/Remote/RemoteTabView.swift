@@ -146,6 +146,7 @@ struct RemoteTabView: View {
             RemoteiOSBackdrop()
                 .ignoresSafeArea()
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("remoteTabContent")
         .tabBarMinimizeBehavior(.never)
         .sheet(isPresented: $isShowingPinnedAppsPicker) {
@@ -528,7 +529,13 @@ struct RemoteTabView: View {
     private func controlDeck(theme: RemoteiOSTheme, deckWidth: CGFloat, deckHeight: CGFloat) -> some View {
         let horizontalGap: CGFloat = isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm
         let maxCenterWidth = max(160, deckWidth - (sliderWidth * 2) - (horizontalGap * 2))
-        let stretchedSliderHeight = max(140, deckHeight - 68)
+        // Reserve exact space for the slider value readout + spacing + corner
+        // button so neither column overflows the deck vertically (M5.49).
+        let sliderColumnChromeHeight = 18
+            + RemoteiOSSpacing.xs
+            + RemoteiOSSpacing.sm
+            + RemoteiOSLayout.minimumHitTarget
+        let stretchedSliderHeight = max(140, deckHeight - sliderColumnChromeHeight)
         let centerSize = min(
             max(160, deckHeight - 8),
             maxCenterWidth,
@@ -538,18 +545,17 @@ struct RemoteTabView: View {
 
         return HStack(alignment: .center, spacing: horizontalGap) {
             brightnessColumn(theme: theme, sliderHeight: stretchedSliderHeight)
-
-            Spacer(minLength: 0)
+                .frame(width: sliderWidth)
 
             centerModeContent(
                 theme: theme,
                 centerSize: centerSize,
                 keypadHeight: keypadHeight
             )
-
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity)
 
             volumeColumn(theme: theme, sliderHeight: stretchedSliderHeight)
+                .frame(width: sliderWidth)
         }
         .frame(width: deckWidth, height: deckHeight, alignment: .center)
         .hardwareClusterLayout()
@@ -570,9 +576,39 @@ struct RemoteTabView: View {
                 onEditingChanged: handleBrightnessEditing,
                 onAdjust: { delta in adjustBrightness(by: delta) }
             )
-            pictureModeButton(theme: theme)
+            ZStack(alignment: .trailing) {
+                pictureModeButton(theme: theme)
+                if mode == .dpad {
+                    // M5.49: Back sits in the lower-left corner, immediately to
+                    // the right of Picture Mode under the Brightness slider. The
+                    // offset keeps the column's layout width unchanged so the
+                    // D-Pad geometry and other modes stay stable.
+                    backCornerButton(theme: theme)
+                        .offset(
+                            x: RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs
+                        )
+                        .transition(.opacity)
+                }
+            }
         }
         .remoteSensoryFeedback(.release, trigger: brightnessReleaseTick)
+    }
+
+    private func backCornerButton(theme: RemoteiOSTheme) -> some View {
+        RemoteCommandButton(
+            command: .back,
+            identifier: "remote.button.back",
+            accessibilityLabel: "Back",
+            accessibilityHint: "Goes back on the TV",
+            theme: theme,
+            glass: .glassControl,
+            shape: Circle(),
+            systemImage: "arrow.uturn.backward",
+            iconFont: RemoteiOSTypography.headline,
+            width: RemoteiOSLayout.minimumHitTarget,
+            height: RemoteiOSLayout.minimumHitTarget,
+            isEnabled: isConnected
+        )
     }
 
     private func pictureModeButton(theme: RemoteiOSTheme) -> some View {
@@ -692,22 +728,9 @@ struct RemoteTabView: View {
 
     private func navigationCluster(theme: RemoteiOSTheme) -> some View {
         let height = hardwareButtonHeight
-        let navIconFont = Font.system(size: isCompactHeight ? 19 : 21, weight: .semibold)
+        let navIconFont = Font.system(size: isCompactHeight ? 22 : 24, weight: .semibold)
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteCommandButton(
-                    command: .back,
-                    identifier: "remote.button.back",
-                    accessibilityLabel: "Back",
-                    accessibilityHint: "Goes back on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "arrow.uturn.backward",
-                    iconFont: navIconFont,
-                    width: nil,
-                    height: height,
-                    isEnabled: isConnected
-                )
                 RemoteCommandButton(
                     command: .home,
                     identifier: "remote.button.home",

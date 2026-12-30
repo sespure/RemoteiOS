@@ -14,10 +14,12 @@ struct TouchpadTabView: View {
     @Environment(\.accentChoice) private var accentChoice
     @Environment(\.isCompactHeight) private var isCompactHeight
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hapticEngine = TouchpadHapticEngine()
     @State private var quickBackFeedback = 0
     @State private var quickHomeFeedback = 0
     @State private var quickMuteFeedback = 0
+    @State private var isQuickStripSettled = false
 
     private var isConnected: Bool {
         store.connectionState == .connected
@@ -75,9 +77,11 @@ struct TouchpadTabView: View {
         .onAppear {
             hapticEngine.isEnabled = appSettings.hapticsEnabled
             hapticEngine.prepare()
+            isQuickStripSettled = true
         }
         .onDisappear {
             hapticEngine.end()
+            isQuickStripSettled = false
         }
         .onChange(of: appSettings.hapticsEnabled) { _, newValue in
             hapticEngine.isEnabled = newValue
@@ -125,7 +129,10 @@ struct TouchpadTabView: View {
 
                 quickStripButton(
                     systemImage: "speaker.slash.fill",
-                    title: muteLabel,
+                    title: "Mute",
+                    alternateTitle: "Unmute",
+                    isAlternateActive: isMuted,
+                    accessibilityTitle: muteLabel,
                     hint: muteHint,
                     identifier: "touchpad.quick.mute",
                     token: isMuted ? .glassPrimary : .glassControl,
@@ -139,11 +146,22 @@ struct TouchpadTabView: View {
             .frame(maxWidth: .infinity)
         }
         .hardwareClusterLayout()
+        // M5.46: prevent animations inherited from the TabView tab-switch
+        // transition from morphing the glass quick strip during first layout.
+        // Once the strip settles, explicit press/tint animations run normally.
+        .transaction { transaction in
+            if !isQuickStripSettled {
+                transaction.animation = nil
+            }
+        }
     }
 
     private func quickStripButton(
         systemImage: String,
         title: LocalizedStringKey,
+        alternateTitle: LocalizedStringKey? = nil,
+        isAlternateActive: Bool = false,
+        accessibilityTitle: LocalizedStringKey? = nil,
         hint: LocalizedStringKey,
         identifier: String,
         token: GlassToken,
@@ -155,17 +173,41 @@ struct TouchpadTabView: View {
             action()
         } label: {
             Label {
-                Text(title)
+                if let alternateTitle {
+                    // Both titles share one stable ZStack frame so toggling
+                    // Mute/Unmute cross-fades without shifting button layout.
+                    ZStack {
+                        Text(title)
+                            .opacity(isAlternateActive ? 0 : 1)
+                        Text(alternateTitle)
+                            .opacity(isAlternateActive ? 1 : 0)
+                    }
                     .font(RemoteiOSTypography.subheadline.weight(.semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
+                    .animation(
+                        reduceMotion ? nil : .easeInOut(duration: 0.2),
+                        value: isAlternateActive
+                    )
+                    .accessibilityHidden(true)
+                } else {
+                    Text(title)
+                        .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             } icon: {
                 Image(systemName: systemImage)
                     .font(RemoteiOSTypography.subheadline.weight(.semibold))
             }
             .foregroundStyle(isConnected ? theme.colors.primaryText : theme.colors.tertiaryText)
+            .animation(reduceMotion ? nil : RemoteMotion.quick, value: isConnected)
             .padding(.horizontal, RemoteiOSSpacing.md)
-            .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: RemoteiOSLayout.minimumHitTarget,
+                maxHeight: RemoteiOSLayout.minimumHitTarget
+            )
             .contentShape(Capsule())
         }
         .buttonStyle(
@@ -175,14 +217,11 @@ struct TouchpadTabView: View {
                 isEnabled: isConnected
             )
         )
-        .remoteHitTarget()
         .disabled(!isConnected)
-        .accessibilityLabel(Text(title))
+        .accessibilityLabel(Text(accessibilityTitle ?? title))
         .accessibilityHint(Text(hint))
         .accessibilityIdentifier(identifier)
         .remoteSensoryFeedback(.press, trigger: feedbackTrigger)
-        .remoteAnimation(.smooth(duration: 0.25), value: isMuted)
-        .remoteAnimation(RemoteMotion.quick, value: isConnected)
     }
 
     // MARK: - Gesture handling

@@ -125,13 +125,17 @@ struct RemoteCardSurfaceModifier: ViewModifier {
 ///
 /// For colored buttons (either an explicit `paintSpillColor` or an accented
 /// token such as `.glassPrimary` / `.glassTintedDestructive` /
-/// `.glassTintedStandby`), pressing reveals a same-color gradient clipped to
-/// the button's shape and, when `allowsPaintSpill` is true, a soft paint-spill
-/// blot underneath scaled by `paintSpillScale` (default `1.5×`).
+/// `.glassTintedStandby`), pressing reveals a same-color tint clipped to the
+/// button's shape and, when `allowsPaintSpill` is true, a crisp inner
+/// glint/rim clipped inside that same shape (never bleeding into adjacent
+/// controls such as neighboring D-pad segments; `paintSpillScale` is retained
+/// for API compatibility only).
 ///
-/// Honors Reduce Transparency (border and opacity feedback without a
-/// translucent glow halo) and Reduce Motion (instant state changes without
-/// scaling). Never nest another `.glassEffect` inside the button label.
+/// State transitions between glass tokens crossfade smoothly without
+/// animating layout. Honors Reduce Transparency (border and opacity feedback
+/// without a translucent glow halo) and Reduce Motion (instant state changes
+/// without scaling or tint animation). Never nest another `.glassEffect`
+/// inside the button label.
 struct RemoteGlassButtonStyle<S: Shape>: ButtonStyle {
     let token: GlassToken
     let shape: S
@@ -188,9 +192,6 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.isEnabled) private var envIsEnabled
 
-    @State private var isFlashing = false
-    @State private var flashResetTask: Task<Void, Never>?
-
     var body: some View {
         let theme = RemoteiOSTheme(
             colorScheme: colorScheme,
@@ -198,22 +199,25 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
             accent: accentChoice
         )
         let isPressed = configuration.isPressed && isEnabled && envIsEnabled
+        let isDark = theme.colorScheme == .dark
 
         // Press glow and paint-spill bleed remain disabled globally (M4.15);
-        // keep a crisp, strictly clipped per-button glass press highlight for M5.39–M5.41.
-        let _ = paintSpillColor
+        // keep crisp, strictly clipped per-button highlights for M5.39–M5.41/M5.48.
+        // `paintSpillScale` is retained for API compatibility; glints never scale
+        // outside the pressed button's shape.
         let _ = paintSpillScale
-        let _ = allowsPaintSpill
-        let _ = isFlashing
-        let _ = flashResetTask
-
+        let accentTint = theme.accentGradientColor(for: token) ?? paintSpillColor
+        let pressColor = accentTint ?? theme.colors.primaryText
         let pressTint: Color? = {
             guard isPressed, !reduceTransparency else { return nil }
-            if let accent = theme.accentGradientColor(for: token) {
-                return accent.opacity(theme.colorScheme == .dark ? 0.24 : 0.16)
+            if let accentTint {
+                return accentTint.opacity(isDark ? 0.24 : 0.16)
             }
-            return theme.colors.primaryText.opacity(theme.colorScheme == .dark ? 0.12 : 0.08)
+            return theme.colors.primaryText.opacity(isDark ? 0.12 : 0.08)
         }()
+        let showsGlint = isPressed && allowsPaintSpill && !reduceTransparency
+        let glintFill = pressColor.opacity(isDark ? 0.10 : 0.07)
+        let glintRim = pressColor.opacity(isDark ? 0.45 : 0.32)
 
         configuration.label
             .remoteGlass(token, in: shape)
@@ -221,7 +225,21 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
                 if let pressTint {
                     shape
                         .fill(pressTint)
+                        .clipShape(shape)
                         .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                if showsGlint {
+                    ZStack {
+                        shape
+                            .fill(glintFill)
+                            .clipShape(shape)
+                        shape
+                            .stroke(glintRim, lineWidth: 1.5)
+                            .clipShape(shape)
+                    }
+                    .allowsHitTesting(false)
                 }
             }
             .overlay {
@@ -237,6 +255,10 @@ private struct RemoteGlassButtonBody<S: Shape>: View {
             .opacity(reduceTransparency && isPressed ? 0.85 : 1.0)
             .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
             .animation(reduceMotion ? nil : RemoteMotion.quick, value: isPressed)
+            .animation(
+                reduceMotion ? nil : .smooth(duration: 0.24),
+                value: token
+            )
     }
 }
 

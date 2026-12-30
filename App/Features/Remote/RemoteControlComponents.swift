@@ -458,7 +458,7 @@ struct CircularDPadView: View {
                 token: .glassPrimary,
                 shape: shape,
                 isEnabled: isEnabled,
-                allowsPaintSpill: false
+                allowsPaintSpill: true
             )
         )
         .contentShape(shape)
@@ -658,7 +658,7 @@ struct RemoteVerticalSlider: View {
 // MARK: - Color key button
 
 /// Color key with a semantic colored swatch inside its glass surface and a
-/// matching ~1.5x paint-spill blot underneath while pressed.
+/// matching strictly clipped per-button press glint while pressed.
 struct RemoteColorKeyButton: View {
     @Environment(WebOSStore.self) private var store
 
