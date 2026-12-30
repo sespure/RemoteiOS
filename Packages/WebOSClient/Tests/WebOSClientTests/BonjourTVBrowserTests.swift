@@ -471,6 +471,38 @@ struct BonjourTVBrowserTests {
         #expect(await collect(stream) == [discoveredTV(for: livingRoomService)])
     }
 
+    @Test func browserStateAggregationWaitsForEveryServiceTypeToFailOrCancel() {
+        #expect(BonjourBrowserStateAggregator.aggregate([:], expectedCount: 3) == nil)
+
+        #expect(BonjourBrowserStateAggregator.aggregate(
+            [0: .failed("primary failed"), 1: .setup, 2: .waiting("permission required")],
+            expectedCount: 3
+        ) == .waiting("permission required"))
+        #expect(BonjourBrowserStateAggregator.aggregate(
+            [0: .failed("primary failed"), 1: .ready],
+            expectedCount: 3
+        ) == .ready)
+        #expect(BonjourBrowserStateAggregator.aggregate(
+            [0: .failed("primary failed"), 1: .failed("fallback failed"), 2: .failed("other failed")],
+            expectedCount: 3
+        ) == .failed("primary failed"))
+        #expect(BonjourBrowserStateAggregator.aggregate(
+            [0: .cancelled, 1: .cancelled, 2: .cancelled],
+            expectedCount: 3
+        ) == .cancelled)
+        #expect(BonjourBrowserStateAggregator.aggregate(
+            [0: .failed("primary failed"), 1: .cancelled, 2: .cancelled],
+            expectedCount: 3
+        ) == .failed("primary failed"))
+    }
+
+    @Test func endpointResolverBoundsInvalidTimeouts() {
+        #expect(NWBonjourEndpointResolver(timeoutSeconds: -1).timeoutSeconds == 0)
+        #expect(NWBonjourEndpointResolver(timeoutSeconds: .nan).timeoutSeconds == 3)
+        #expect(NWBonjourEndpointResolver(timeoutSeconds: .infinity).timeoutSeconds == 3)
+        #expect(NWBonjourEndpointResolver(timeoutSeconds: .greatestFiniteMagnitude).timeoutSeconds == 30)
+    }
+
     @Test func consumerStoppingIterationCancelsSession() async {
         let factory = FakeBonjourSessionFactory()
         let browser = makeBrowser(factory: factory)
@@ -488,6 +520,10 @@ struct BonjourTVBrowserTests {
         outcome.session.emitResults([bedroomService])
         await browser.stop()
         #expect(outcome.session.cancelCount == 1)
+    }
+
+    @Test func fallbackServiceTypesCoverSupportedLGAdvertisements() {
+        #expect(NWBrowserSession.fallbackServiceTypes == ["_lg-smart-device._tcp", "_lge-ssap._tcp"])
     }
 
     @Test func forwardsServiceTypeToSessionFactory() async {

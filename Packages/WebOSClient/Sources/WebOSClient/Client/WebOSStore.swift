@@ -4,6 +4,11 @@
 import Foundation
 import Observation
 
+private struct CachedAppsAndInputs: Codable, Sendable {
+    let apps: [AppInfo]
+    let inputs: [InputInfo]
+}
+
 /// Observable application store bridging `WebOSClient`, `PointerInputClient`,
 /// `TVProfileStore`, Wake-on-LAN, and app foreground/background lifecycle.
 @Observable
@@ -46,6 +51,7 @@ public final class WebOSStore {
     @ObservationIgnored private let client: WebOSClient
     @ObservationIgnored private let pointerClient: PointerInputClient
     @ObservationIgnored private let profileStore: TVProfileStore
+    @ObservationIgnored private let dataStore: any KeyValueDataStore
     @ObservationIgnored private let keychain: any KeychainStoring
     @ObservationIgnored private let wakeOnLAN: any WakeOnLANSender
     @ObservationIgnored private let discovery: any TVDiscovering
@@ -54,6 +60,13 @@ public final class WebOSStore {
     @ObservationIgnored private var discoveryTask: Task<Void, Never>?
     @ObservationIgnored private var discoveryGeneration: UInt64 = 0
     @ObservationIgnored private var shouldReconnectOnForeground = false
+    @ObservationIgnored private var foregroundReconnectProfileID: UUID?
+    @ObservationIgnored private var isStoreInitiatedConnect = false
+    @ObservationIgnored private var appsInputsProfileID: UUID?
+    @ObservationIgnored private var appsInputsCache: [UUID: CachedAppsAndInputs] = [:]
+    @ObservationIgnored private var appsInputsRefreshTask: Task<Void, Never>?
+    @ObservationIgnored private var autoReconnectEnabled = true
+    @ObservationIgnored private var autoReconnectAttempted = false
     @ObservationIgnored private var localMuteOverride: Bool?
     @ObservationIgnored private var lastReportedMute: Bool?
 
@@ -62,6 +75,7 @@ public final class WebOSStore {
         pointerTransport: any WebSocketTransport = URLSessionWebSocketTransport(),
         keychain: any KeychainStoring = KeychainClientKeyStore(),
         profileStore: TVProfileStore = TVProfileStore(),
+        dataStore: any KeyValueDataStore = UserDefaultsDataStore(),
         wakeOnLAN: any WakeOnLANSender = UnicastWoLClient(),
         sleeper: any TaskSleeper = ContinuousClockSleeper(),
         randomSource: any RandomUnitSource = SystemRandomUnitSource(),
@@ -84,6 +98,7 @@ public final class WebOSStore {
             configuration: pointerConfiguration
         )
         self.profileStore = profileStore
+        self.dataStore = dataStore
         self.keychain = keychain
         self.wakeOnLAN = wakeOnLAN
         self.discovery = discovery
@@ -96,6 +111,7 @@ public final class WebOSStore {
         connectionObservationTask?.cancel()
         tvStateObservationTask?.cancel()
         discoveryTask?.cancel()
+        appsInputsRefreshTask?.cancel()
     }
 
     // MARK: - Observation lifecycle
@@ -104,6 +120,9 @@ public final class WebOSStore {
     /// and synchronizes the published state with the client actor.
     public func bootstrap() async {
         await reloadProfiles()
+        if let activeProfile {
+            restoreAppsAndInputs(for: activeProfile.id)
+        }
         if !isObserving {
             isObserving = true
             startObservationTasks()
@@ -117,6 +136,9 @@ public final class WebOSStore {
         stopObservationTasks()
         isObserving = false
         shouldReconnectOnForeground = false
+        foregroundReconnectProfileID = nil
+        appsInputsRefreshTask?.cancel()
+        appsInputsRefreshTask = nil
         await stopDiscovery()
         await client.disconnect()
         await pointerClient.stop()
@@ -160,6 +182,7 @@ public final class WebOSStore {
     }
 
     private func applyConnectionState(_ state: ConnectionState) {
+        let wasConnected = connectionState == .connected
         connectionState = state
         switch state {
         case .pairingPromptWaiting:
@@ -174,6 +197,13 @@ public final class WebOSStore {
             lastError = nil
         case .disconnected, .connecting, .reconnecting:
             pairingDeadline = nil
+        }
+
+        if state == .connected, !wasConnected, !isStoreInitiatedConnect {
+            appsInputsRefreshTask?.cancel()
+            appsInputsRefreshTask = Task { [weak self] in
+                _ = await self?.refreshAppsAndInputs()
+            }
         }
     }
 
@@ -191,7 +221,13 @@ public final class WebOSStore {
     }
 
     private func applyTVState(_ state: TVState) {
-        tvState = state
+        var scopedState = state
+        if let appsInputsProfileID {
+            let cached = appsInputsCache[appsInputsProfileID]
+            scopedState.apps = cached?.apps ?? []
+            scopedState.inputs = cached?.inputs ?? []
+        }
+        tvState = scopedState
         if let reported = state.volume?.isMuted {
             if reported != lastReportedMute {
                 lastReportedMute = reported
@@ -203,6 +239,29 @@ public final class WebOSStore {
         } else if localMuteOverride == nil {
             effectiveIsMuted = false
         }
+    }
+
+    private func restoreAppsAndInputs(for profileID: UUID) {
+        appsInputsProfileID = profileID
+        if appsInputsCache[profileID] == nil,
+           let data = dataStore.data(forKey: Self.appsInputsCacheKey(for: profileID)),
+           let cached = try? JSONDecoder().decode(CachedAppsAndInputs.self, from: data) {
+            appsInputsCache[profileID] = cached
+        }
+        let cached = appsInputsCache[profileID]
+        tvState.apps = cached?.apps ?? []
+        tvState.inputs = cached?.inputs ?? []
+    }
+
+    private func persistAppsAndInputs(_ state: TVState, for profileID: UUID) {
+        let cached = CachedAppsAndInputs(apps: state.apps, inputs: state.inputs)
+        guard let data = try? JSONEncoder().encode(cached) else { return }
+        appsInputsCache[profileID] = cached
+        dataStore.set(data, forKey: Self.appsInputsCacheKey(for: profileID))
+    }
+
+    private static func appsInputsCacheKey(for profileID: UUID) -> String {
+        "remoteios.tvAppsInputs.\(profileID.uuidString)"
     }
 
     // MARK: - Profiles
@@ -225,14 +284,26 @@ public final class WebOSStore {
         if activeProfile?.id == id || clientProfileID == id {
             await disconnect()
         }
+        dataStore.set(nil, forKey: Self.appsInputsCacheKey(for: id))
+        appsInputsCache[id] = nil
+        if appsInputsProfileID == id {
+            appsInputsProfileID = nil
+        }
         await profileStore.delete(id: id)
         await reloadProfiles()
+        if let activeProfile {
+            restoreAppsAndInputs(for: activeProfile.id)
+        } else {
+            tvState.apps = []
+            tvState.inputs = []
+        }
     }
 
     public func selectProfile(id: UUID) async {
         await profileStore.setActive(id: id)
         await reloadProfiles()
         guard let selected = activeProfile, selected.id == id else { return }
+        restoreAppsAndInputs(for: selected.id)
 
         let state = await client.connectionState
         let sessionProfile = await client.activeProfile
@@ -250,6 +321,37 @@ public final class WebOSStore {
     }
 
     // MARK: - Connection
+
+    /// Updates the user preference controlling startup and foreground auto-reconnect.
+    public func setAutoReconnectEnabled(_ enabled: Bool) {
+        guard autoReconnectEnabled != enabled else { return }
+        autoReconnectEnabled = enabled
+        if enabled {
+            autoReconnectAttempted = false
+        } else {
+            shouldReconnectOnForeground = false
+            foregroundReconnectProfileID = nil
+        }
+    }
+
+    /// Reconnects once to the profile with the most recent successful connection timestamp.
+    /// A configured profile without a successful connection is never selected automatically.
+    public func autoReconnectIfNeeded() async {
+        guard autoReconnectEnabled,
+              !autoReconnectAttempted,
+              lifecycleState == .active,
+              connectionState == .disconnected else { return }
+        // Claim the one-shot before crossing the profileStore actor boundary so
+        // concurrent cold-launch and lifecycle triggers cannot start duplicate connects.
+        autoReconnectAttempted = true
+        let mostRecentProfile = await profileStore.allProfiles()
+            .filter { $0.lastConnectedAt != nil }
+            .max { lhs, rhs in
+                (lhs.lastConnectedAt ?? .distantPast) < (rhs.lastConnectedAt ?? .distantPast)
+            }
+        guard let mostRecentProfile else { return }
+        _ = await connect(to: mostRecentProfile)
+    }
 
     @discardableResult
     public func connect(to profile: TVProfile? = nil) async -> Bool {
@@ -270,12 +372,16 @@ public final class WebOSStore {
             await reloadProfiles()
         }
 
+        restoreAppsAndInputs(for: target.id)
+        isStoreInitiatedConnect = true
+        defer { isStoreInitiatedConnect = false }
         lastError = nil
         do {
             try await client.connect(to: target)
             await syncSnapshotFromClient()
             lastError = nil
             await persistLastConnected(for: target.id)
+            _ = await refreshAppsAndInputs()
             return true
         } catch {
             let mapped = Self.mapError(error)
@@ -297,6 +403,7 @@ public final class WebOSStore {
     /// Manually disconnects the primary session and clears the transient error surface.
     public func disconnect() async {
         shouldReconnectOnForeground = false
+        foregroundReconnectProfileID = nil
         await client.disconnect()
         await syncSnapshotFromClient()
         lastError = nil
@@ -389,6 +496,22 @@ public final class WebOSStore {
         do {
             _ = try await client.sendCommand(.listLaunchPoints)
             _ = try await client.sendCommand(.listExternalInputs)
+            var refreshedState = await client.tvState
+            if let profileID = appsInputsProfileID {
+                // A transient empty listing should not erase a previously useful
+                // per-TV cache. Keep legitimate non-empty server results current.
+                if refreshedState.apps.isEmpty,
+                   let cachedApps = appsInputsCache[profileID]?.apps,
+                   !cachedApps.isEmpty {
+                    refreshedState.apps = cachedApps
+                }
+                if refreshedState.inputs.isEmpty,
+                   let cachedInputs = appsInputsCache[profileID]?.inputs,
+                   !cachedInputs.isEmpty {
+                    refreshedState.inputs = cachedInputs
+                }
+                persistAppsAndInputs(refreshedState, for: profileID)
+            }
             await syncTVStateFromClient()
             lastError = nil
             return true
@@ -624,17 +747,24 @@ public final class WebOSStore {
             break
 
         case .background:
-            if Self.isActiveOrPendingSession(connectionState) {
-                shouldReconnectOnForeground = true
+            if autoReconnectEnabled && Self.isActiveOrPendingSession(connectionState) {
+                foregroundReconnectProfileID = await client.activeProfile?.id
+                shouldReconnectOnForeground = foregroundReconnectProfileID != nil
             }
             await client.disconnect()
             await syncSnapshotFromClient()
 
         case .active:
             if previousState == .background || shouldReconnectOnForeground {
-                guard shouldReconnectOnForeground else { break }
+                guard shouldReconnectOnForeground, autoReconnectEnabled else {
+                    shouldReconnectOnForeground = false
+                    break
+                }
                 shouldReconnectOnForeground = false
-                guard let profile = activeProfile else { break }
+                let profileID = foregroundReconnectProfileID
+                foregroundReconnectProfileID = nil
+                guard let profileID,
+                      let profile = profiles.first(where: { $0.id == profileID }) else { break }
                 let currentState = await client.connectionState
                 if currentState == .disconnected {
                     _ = await connect(to: profile)

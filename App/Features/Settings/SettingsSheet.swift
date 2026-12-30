@@ -162,6 +162,7 @@ struct SettingsSheet: View {
             touchpadSensitivity: 1.6,
             invertTouchpadScroll: true,
             prefersTLSByDefault: false,
+            autoReconnectToLastTV: false,
             wolRetries: 2,
             showScreenOffButton: false,
             pinnedAppTileCount: 4,

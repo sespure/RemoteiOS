@@ -331,6 +331,9 @@ public actor WebOSClient {
         do {
             return try await sendRequest(uri: SSAPURI.setSystemSettings, payload: payload)
         } catch let error as WebOSError {
+            if case .tvError(let code, let message) = error, code == 401 {
+                throw WebOSError.authorizationRequired(code: code, message: message)
+            }
             guard case .tvError(let code, let message) = error,
                   code == 404 || message.localizedCaseInsensitiveContains("no such service") else {
                 throw error
@@ -341,6 +344,9 @@ public actor WebOSClient {
                 if case .tvError(let fallbackCode, let fallbackMessage) = fallbackError,
                    fallbackCode == 404 || fallbackMessage.localizedCaseInsensitiveContains("no such service") {
                     throw WebOSError.unsupportedOnModel(command: SSAPURI.setSystemSettings)
+                }
+                if case .tvError(let fallbackCode, let fallbackMessage) = fallbackError, fallbackCode == 401 {
+                    throw WebOSError.authorizationRequired(code: fallbackCode, message: fallbackMessage)
                 }
                 throw fallbackError
             }

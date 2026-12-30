@@ -1765,9 +1765,6 @@
         }
       }
     },
-    "LG webOS TVs do not always advertise over Bonjour. Make sure both devices share the same network, or add the TV manually with its IPv4 address." : {
-
-    },
     "License" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3708,17 +3705,6 @@
         }
       }
     },
-    "Tap Refresh to load installed apps and inputs from the TV." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap Refresh to load installed apps and inputs from the TV."
-          }
-        }
-      }
-    },
     "Tertiary text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4321,6 +4307,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yellow"
+          }
+        }
+      }
+    },
+    "Apps and inputs will refresh automatically when connected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps and inputs will refresh automatically when connected."
+          }
+        }
+      }
+    },
+    "Connect to your TV to load installed apps and inputs." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to your TV to load installed apps and inputs."
+          }
+        }
+      }
+    },
+    "Auto-Reconnect to Last TV" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Reconnect to Last TV"
+          }
+        }
+      }
+    },
+    "Automatically reconnects to the previously connected TV on launch and when returning from the background." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically reconnects to the previously connected TV on launch and when returning from the background."
+          }
+        }
+      }
+    },
+    "Automatically reconnects to the previously connected TV on launch and when returning from the background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically reconnects to the previously connected TV on launch and when returning from the background"
+          }
+        }
+      }
+    },
+    "TV denied this settings request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV denied this settings request"
+          }
+        }
+      }
+    },
+    "Confirm the selected TV. If this persists, remove RemoteiOS from the TV’s paired-device list and pair again by approving the prompt on the TV." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm the selected TV. If this persists, remove RemoteiOS from the TV’s paired-device list and pair again by approving the prompt on the TV."
+          }
+        }
+      }
+    },
+    "LG webOS TVs do not always advertise over Bonjour. Allow Local Network access when prompted; if access was denied earlier, enable RemoteiOS in Settings > Privacy & Security > Local Network. Make sure both devices share the same network, or add the TV manually with its IPv4 address." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LG webOS TVs do not always advertise over Bonjour. Allow Local Network access when prompted; if access was denied earlier, enable RemoteiOS in Settings > Privacy & Security > Local Network. Make sure both devices share the same network, or add the TV manually with its IPv4 address."
           }
         }
       }

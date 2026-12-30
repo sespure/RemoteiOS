@@ -67,6 +67,8 @@ struct ShellPresentationTests {
             .requestTimedOut(uri: "ssap://audio/getVolume"),
             .tvError(code: 404, message: "no such app"),
             .tvError(code: nil, message: ""),
+            .authorizationRequired(code: 401, message: "401 insufficient permission"),
+            .authorizationRequired(code: nil, message: ""),
             .malformedMessage("bad frame"),
             .pointerSocketUnavailable,
             .unsupportedOnModel(command: "screenOff"),

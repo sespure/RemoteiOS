@@ -59,11 +59,14 @@ internal enum BonjourEndpointMapper {
 /// timeout, or task cancellation resolves to `nil`.
 internal struct NWBonjourEndpointResolver: BonjourEndpointResolving {
     static let defaultTimeoutSeconds: Double = 3.0
+    private static let maximumTimeoutSeconds: Double = 30.0
 
     let timeoutSeconds: Double
 
     init(timeoutSeconds: Double = NWBonjourEndpointResolver.defaultTimeoutSeconds) {
-        self.timeoutSeconds = timeoutSeconds
+        self.timeoutSeconds = timeoutSeconds.isFinite
+            ? min(max(0, timeoutSeconds), Self.maximumTimeoutSeconds)
+            : Self.defaultTimeoutSeconds
     }
 
     func resolveEndpoint(for service: BonjourServiceResult) async -> BonjourResolvedEndpoint? {
@@ -101,7 +104,10 @@ internal struct NWBonjourEndpointResolver: BonjourEndpointResolving {
                     box.finish(with: nil)
                     return
                 }
-                connection.start(queue: queue)
+                guard handle.start(on: queue) else {
+                    box.finish(with: nil)
+                    return
+                }
                 queue.asyncAfter(deadline: .now() + timeoutSeconds) {
                     box.finish(with: nil)
                 }
@@ -127,6 +133,14 @@ private final class BonjourConnectionHandle: @unchecked Sendable {
 
     init(_ connection: NWConnection) {
         self.connection = connection
+    }
+
+    func start(on queue: DispatchQueue) -> Bool {
+        lock.withLock {
+            guard !isCancelled else { return false }
+            connection.start(queue: queue)
+            return true
+        }
     }
 
     func cancel() {
@@ -188,6 +202,48 @@ internal enum BonjourBrowserState: Sendable, Equatable {
     case cancelled
 }
 
+/// Aggregates lifecycle updates from the parallel Bonjour service-type browsers.
+/// A single type failing or cancelling must not end discovery while another is active.
+internal enum BonjourBrowserStateAggregator {
+    static func aggregate(
+        _ statesByIndex: [Int: BonjourBrowserState],
+        expectedCount: Int
+    ) -> BonjourBrowserState? {
+        guard expectedCount > 0 else { return nil }
+
+        let states = statesByIndex.sorted { $0.key < $1.key }.map(\.value)
+        if states.count == expectedCount,
+           states.allSatisfy({ state in
+               switch state {
+               case .failed, .cancelled: true
+               case .setup, .waiting, .ready: false
+               }
+           }) {
+            if let failure = states.compactMap({ state -> String? in
+                guard case let .failed(message) = state else { return nil }
+                return message
+            }).first {
+                return .failed(failure)
+            }
+            return .cancelled
+        }
+
+        if states.contains(where: { if case .ready = $0 { true } else { false } }) {
+            return .ready
+        }
+        if let message = states.compactMap({ state -> String? in
+            guard case let .waiting(message) = state else { return nil }
+            return message
+        }).first {
+            return .waiting(message)
+        }
+        if states.contains(where: { if case .setup = $0 { true } else { false } }) {
+            return .setup
+        }
+        return nil
+    }
+}
+
 /// Testable seam around `NWBrowser`: starts browsing and reports discovered services and state changes.
 internal protocol BonjourBrowserSession: AnyObject, Sendable {
     func start(
@@ -214,7 +270,7 @@ internal final class NWBrowserSession: BonjourBrowserSession, @unchecked Sendabl
     private var isStarted = false
     private var isCancelled = false
     private var resultsByBrowserIndex: [Int: [BonjourServiceResult]] = [:]
-    private var failedBrowserIndices: Set<Int> = []
+    private var statesByBrowserIndex: [Int: BonjourBrowserState] = [:]
 
     init(serviceType: String) {
         var types = [serviceType]
@@ -274,29 +330,41 @@ internal final class NWBrowserSession: BonjourBrowserSession, @unchecked Sendabl
 
             browser.stateUpdateHandler = { [weak self] state in
                 guard let self else { return }
+                let browserState: BonjourBrowserState
                 switch state {
                 case .setup:
-                    if index == 0 { stateHandler(.setup) }
+                    browserState = .setup
                 case .waiting(let error):
-                    if index == 0 { stateHandler(.waiting(error.localizedDescription)) }
+                    browserState = .waiting(error.localizedDescription)
                 case .ready:
-                    if index == 0 { stateHandler(.ready) }
+                    browserState = .ready
                 case .failed(let error):
-                    let allFailed = self.lock.withLock { () -> Bool in
-                        self.failedBrowserIndices.insert(index)
-                        return self.failedBrowserIndices.count >= totalCount
-                    }
-                    if allFailed {
-                        stateHandler(.failed(error.localizedDescription))
-                    }
+                    browserState = .failed(error.localizedDescription)
                 case .cancelled:
-                    if index == 0 { stateHandler(.cancelled) }
+                    browserState = .cancelled
                 @unknown default:
-                    break
+                    return
+                }
+
+                let aggregate = self.lock.withLock { () -> BonjourBrowserState? in
+                    guard !self.isCancelled else { return nil }
+                    self.statesByBrowserIndex[index] = browserState
+                    return BonjourBrowserStateAggregator.aggregate(
+                        self.statesByBrowserIndex,
+                        expectedCount: totalCount
+                    )
+                }
+                if let aggregate {
+                    stateHandler(aggregate)
                 }
             }
 
-            browser.start(queue: queue)
+            let shouldStart = lock.withLock { () -> Bool in
+                guard !isCancelled else { return false }
+                browser.start(queue: queue)
+                return true
+            }
+            guard shouldStart else { return }
         }
     }
 

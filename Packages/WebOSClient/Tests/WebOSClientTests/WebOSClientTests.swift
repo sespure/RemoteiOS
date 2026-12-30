@@ -255,6 +255,45 @@ struct WebOSClientTests {
         await client.disconnect()
     }
 
+    @Test func brightnessAuthorizationFailureSuggestsRepairWithoutDeletingSavedKey() async throws {
+        let transport = MockWebSocketTransport()
+        let keychain = InMemoryKeychainStore()
+        try keychain.saveString("stored-test-key", forAccount: profile.keychainAccount)
+        transport.onSend = { text, mock in
+            guard let env = try? SSAPCodec.decode(text), let id = env.id else { return }
+            switch env.type {
+            case .register:
+                let registered = SSAPEnvelope(id: id, type: .registered)
+                if let json = try? SSAPCodec.encode(registered) { mock.enqueueInbound(json) }
+            case .subscribe, .request:
+                let error: SSAPEnvelope
+                if env.uri == SSAPURI.setSystemSettings {
+                    error = SSAPEnvelope(id: id, type: .error, error: "404 No such service")
+                } else if env.uri == SSAPURI.setSystemSettingsFallback {
+                    error = SSAPEnvelope(id: id, type: .error, error: "401 Access denied")
+                } else {
+                    error = SSAPEnvelope(id: id, type: .response, uri: env.uri, payload: Self.cannedPayload(for: env.uri))
+                }
+                if let json = try? SSAPCodec.encode(error) { mock.enqueueInbound(json) }
+            default:
+                break
+            }
+        }
+
+        let client = WebOSClient(transport: transport, keychain: keychain, sleeper: RecordingSleeper())
+        try await client.connect(to: profile)
+        transport.resetSentFrames()
+        await #expect(throws: WebOSError.authorizationRequired(code: 401, message: "401 Access denied")) {
+            _ = try await client.sendCommand(.setBrightness(40))
+        }
+        #expect(transport.allSentEnvelopes.compactMap(\.uri) == [
+            SSAPURI.setSystemSettings,
+            SSAPURI.setSystemSettingsFallback
+        ])
+        #expect(try keychain.readString(forAccount: profile.keychainAccount) == "stored-test-key")
+        await client.disconnect()
+    }
+
     @Test func keepaliveFailureTriggersReconnectAndResubscribes() async throws {
         let transport = MockWebSocketTransport()
         let keychain = InMemoryKeychainStore()

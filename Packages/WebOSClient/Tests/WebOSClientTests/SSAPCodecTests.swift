@@ -25,6 +25,10 @@ struct SSAPCodecTests {
         #expect(withoutKey.payload?["client-key"] == nil)
         let permissions = withoutKey.payload?["manifest"]?.objectValue?["permissions"]?.arrayValue ?? []
         #expect(!permissions.isEmpty)
+        #expect(permissions.contains(.string("READ_SETTINGS")))
+        #expect(permissions.contains(.string("WRITE_SETTINGS")))
+        #expect(SSAPURI.setSystemSettings == "ssap://settings/setSystemSettings")
+        #expect(SSAPURI.setSystemSettingsFallback == "ssap://com.webos.service.settings/setSystemSettings")
 
         let withKey = RegistrationPayload.makeRegisterEnvelope(id: "reg_2", clientKey: "secret-key")
         #expect(withKey.payload?["client-key"]?.stringValue == "secret-key")

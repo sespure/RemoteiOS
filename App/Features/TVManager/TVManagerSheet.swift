@@ -575,7 +575,7 @@ struct TVManagerSheet: View {
                         .font(RemoteiOSTypography.subheadline.weight(.semibold))
                         .foregroundStyle(theme.colors.primaryText)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("LG webOS TVs do not always advertise over Bonjour. Make sure both devices share the same network, or add the TV manually with its IPv4 address.")
+                    Text("LG webOS TVs do not always advertise over Bonjour. Allow Local Network access when prompted; if access was denied earlier, enable RemoteiOS in Settings > Privacy & Security > Local Network. Make sure both devices share the same network, or add the TV manually with its IPv4 address.")
                         .font(RemoteiOSTypography.footnote)
                         .foregroundStyle(theme.colors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)

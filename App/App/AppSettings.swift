@@ -42,6 +42,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     static let wolRetryRange: ClosedRange<Int> = minWoLRetries...maxWoLRetries
     static let allowedPinnedAppTileCounts: [Int] = [4]
     static let defaultPinnedAppTileCount = 4
+    static let defaultAutoReconnectToLastTV = true
 
     var appearance: AppAppearance
     var accent: AccentChoice
@@ -49,6 +50,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var touchpadSensitivity: Double
     var invertTouchpadScroll: Bool
     var prefersTLSByDefault: Bool
+    var autoReconnectToLastTV: Bool
     var wolRetries: Int
     var showScreenOffButton: Bool
     var pinnedAppTileCount: Int
@@ -61,6 +63,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         touchpadSensitivity: Double = AppSettings.defaultTouchpadSensitivity,
         invertTouchpadScroll: Bool = false,
         prefersTLSByDefault: Bool = true,
+        autoReconnectToLastTV: Bool = AppSettings.defaultAutoReconnectToLastTV,
         wolRetries: Int = UnicastWoLClient.defaultRetries,
         showScreenOffButton: Bool = true,
         pinnedAppTileCount: Int = AppSettings.defaultPinnedAppTileCount,
@@ -72,6 +75,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.touchpadSensitivity = Self.clampSensitivity(touchpadSensitivity)
         self.invertTouchpadScroll = invertTouchpadScroll
         self.prefersTLSByDefault = prefersTLSByDefault
+        self.autoReconnectToLastTV = autoReconnectToLastTV
         self.wolRetries = Self.clampWoLRetries(wolRetries)
         self.showScreenOffButton = showScreenOffButton
         self.pinnedAppTileCount = Self.normalizePinnedAppTileCount(pinnedAppTileCount)
@@ -85,6 +89,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         case touchpadSensitivity
         case invertTouchpadScroll
         case prefersTLSByDefault
+        case autoReconnectToLastTV
         case wolRetries
         case showScreenOffButton
         case pinnedAppTileCount
@@ -94,6 +99,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Tolerant decoder so missing keys fall back to defaults across app updates.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        let autoReconnectToLastTV = (try? container.decodeIfPresent(Bool.self, forKey: .autoReconnectToLastTV))
+            ?? Self.defaultAutoReconnectToLastTV
         self.init(
             appearance: try container.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system,
             accent: try container.decodeIfPresent(AccentChoice.self, forKey: .accent) ?? .neutral,
@@ -102,6 +109,7 @@ struct AppSettings: Codable, Equatable, Sendable {
                 ?? Self.defaultTouchpadSensitivity,
             invertTouchpadScroll: try container.decodeIfPresent(Bool.self, forKey: .invertTouchpadScroll) ?? false,
             prefersTLSByDefault: try container.decodeIfPresent(Bool.self, forKey: .prefersTLSByDefault) ?? true,
+            autoReconnectToLastTV: autoReconnectToLastTV,
             wolRetries: try container.decodeIfPresent(Int.self, forKey: .wolRetries)
                 ?? UnicastWoLClient.defaultRetries,
             showScreenOffButton: try container.decodeIfPresent(Bool.self, forKey: .showScreenOffButton) ?? true,
@@ -119,6 +127,7 @@ struct AppSettings: Codable, Equatable, Sendable {
             touchpadSensitivity: touchpadSensitivity,
             invertTouchpadScroll: invertTouchpadScroll,
             prefersTLSByDefault: prefersTLSByDefault,
+            autoReconnectToLastTV: autoReconnectToLastTV,
             wolRetries: wolRetries,
             showScreenOffButton: showScreenOffButton,
             pinnedAppTileCount: pinnedAppTileCount,
@@ -235,6 +244,11 @@ final class AppSettingsStore {
     var prefersTLSByDefault: Bool {
         get { settings.prefersTLSByDefault }
         set { update { $0.prefersTLSByDefault = newValue } }
+    }
+
+    var autoReconnectToLastTV: Bool {
+        get { settings.autoReconnectToLastTV }
+        set { update { $0.autoReconnectToLastTV = newValue } }
     }
 
     var wolRetries: Int {

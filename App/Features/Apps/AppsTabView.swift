@@ -7,8 +7,8 @@ import WebOSClient
 /// Apps tab: searchable 2-column tile grid of HDMI inputs and installed webOS apps.
 ///
 /// Inputs appear first (connected first, then label), followed by sorted apps
-/// in a balanced 2-column grid. Tiles launch apps or switch inputs; refresh is
-/// the only action that performs network requests.
+/// in a balanced 2-column grid. Metadata stays visible from the per-TV cache and
+/// refreshes automatically on connection; the button remains for manual reloads.
 struct AppsTabView: View {
     @Environment(WebOSStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
@@ -81,8 +81,8 @@ struct AppsTabView: View {
 
     private var emptySectionMessage: LocalizedStringKey {
         isConnected
-            ? "Tap Refresh to load installed apps and inputs from the TV."
-            : "Connect to your TV to see installed apps and inputs."
+            ? "Apps and inputs will refresh automatically when connected."
+            : "Connect to your TV to load installed apps and inputs."
     }
 
     private var appsEmptyIdentifier: String {

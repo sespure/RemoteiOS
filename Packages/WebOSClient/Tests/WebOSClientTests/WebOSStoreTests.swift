@@ -201,6 +201,7 @@ private struct StoreHarness {
             pointerTransport: pointer,
             keychain: keychain,
             profileStore: resolvedProfileStore,
+            dataStore: resolvedDataStore,
             wakeOnLAN: wakeSender,
             sleeper: sleeper,
             randomSource: FixedRandomSource(value: 0.5),
@@ -318,6 +319,8 @@ struct WebOSStoreTests {
         #expect(harness.store.tvState.powerState == .active)
         #expect(harness.store.tvState.currentChannelNumber == "7")
         #expect(harness.store.tvState.currentChannelName == "News")
+        #expect(harness.store.tvState.apps == [AppInfo(id: "netflix", title: "Netflix")])
+        #expect(harness.store.tvState.inputs == [InputInfo(id: "HDMI_1", label: "HDMI 1", isConnected: true)])
 
         let persistedActive = await harness.profileStore.activeProfile()
         #expect(persistedActive?.id == second.id)
@@ -536,10 +539,14 @@ struct WebOSStoreTests {
         #expect(await harness.store.connect())
         #expect(harness.store.activeProfile?.id == tvA.id)
         #expect(harness.store.connectionState == .connected)
+        let tvAAppsCacheKey = "remoteios.tvAppsInputs.\(tvA.id.uuidString)"
+        let tvBAppsCacheKey = "remoteios.tvAppsInputs.\(tvB.id.uuidString)"
+        #expect(dataStore.data(forKey: tvAAppsCacheKey) != nil)
 
-        // Deleting an inactive profile keeps the active connection alive.
+        // Deleting an inactive profile keeps the active connection alive and clears its cache.
         let disconnectBaseline = harness.primaryTransport.disconnectCount
         await harness.store.deleteProfile(id: tvB.id)
+        #expect(dataStore.data(forKey: tvBAppsCacheKey) == nil)
         #expect(harness.store.profiles.map(\.id) == [tvA.id])
         #expect(harness.store.activeProfile?.id == tvA.id)
         #expect(harness.store.connectionState == .connected)
@@ -657,6 +664,64 @@ struct WebOSStoreTests {
         #expect(disconnected.store.tvState.apps.isEmpty)
         #expect(disconnected.store.tvState.inputs.isEmpty)
         await disconnected.store.shutdown()
+    }
+
+    @Test func appsAndInputsArePersistedAndRestoredPerTVProfile() async {
+        let dataStore = InMemoryDataStore()
+        let profileStore = TVProfileStore(store: dataStore)
+        let harness = StoreHarness(dataStore: dataStore, profileStore: profileStore)
+        await harness.store.bootstrap()
+
+        let tvA = makeProfile(id: UUID(), name: "TV A", host: "192.168.1.10")
+        let tvB = makeProfile(id: UUID(), name: "TV B", host: "192.168.1.20")
+        #expect(await harness.store.saveProfile(tvA))
+        #expect(await harness.store.saveProfile(tvB))
+        harness.primaryTransport.onSend = { text, mock in
+            guard let env = try? SSAPCodec.decode(text), let id = env.id else { return }
+            if env.type == .register {
+                let registered = SSAPEnvelope(id: id, type: .registered)
+                if let json = try? SSAPCodec.encode(registered) { mock.enqueueInbound(json) }
+                return
+            }
+            guard env.type == .subscribe || env.type == .request else { return }
+            let host = mock.connectedURLs.last?.0.host
+            let appID = host == "192.168.1.10" ? "app.tvA" : "app.tvB"
+            let inputID = host == "192.168.1.10" ? "HDMI_A" : "HDMI_B"
+            let payload: [String: JSONValue]
+            if env.uri == SSAPURI.listLaunchPoints {
+                payload = ["launchPoints": .array([.object([
+                    "id": .string(appID), "title": .string(appID), "icon": .string("http://192.168.1.42/icon.png")
+                ])])]
+            } else if env.uri == SSAPURI.getExternalInputList {
+                payload = ["devices": .array([.object([
+                    "id": .string(inputID), "label": .string(inputID), "connected": .bool(true)
+                ])])]
+            } else {
+                payload = cannedPayload(for: env.uri)
+            }
+            let response = SSAPEnvelope(id: id, type: .response, uri: env.uri, payload: payload)
+            if let json = try? SSAPCodec.encode(response) { mock.enqueueInbound(json) }
+        }
+
+        #expect(await harness.store.connect(to: tvA))
+        #expect(harness.store.tvState.apps.map(\.id) == ["app.tvA"])
+        #expect(harness.store.tvState.inputs.map(\.id) == ["HDMI_A"])
+        #expect(await harness.store.connect(to: tvB))
+        #expect(harness.store.tvState.apps.map(\.id) == ["app.tvB"])
+        #expect(harness.store.tvState.inputs.map(\.id) == ["HDMI_B"])
+
+        await harness.store.disconnect()
+        await harness.store.selectProfile(id: tvA.id)
+        #expect(harness.store.tvState.apps.map(\.id) == ["app.tvA"])
+        #expect(harness.store.tvState.inputs.map(\.id) == ["HDMI_A"])
+
+        let relaunched = StoreHarness(dataStore: dataStore, profileStore: profileStore)
+        await relaunched.store.bootstrap()
+        #expect(relaunched.store.activeProfile?.id == tvA.id)
+        #expect(relaunched.store.tvState.apps.map(\.id) == ["app.tvA"])
+        #expect(relaunched.store.tvState.inputs.map(\.id) == ["HDMI_A"])
+        await relaunched.store.shutdown()
+        await harness.store.shutdown()
     }
 
     // MARK: - 7. Wake-on-LAN
@@ -863,6 +928,60 @@ struct WebOSStoreTests {
         #expect(harness.primaryTransport.connectedURLs.count == connectionsAfterInitial + 1)
         #expect(harness.store.connectionState == .connected)
 
+        await harness.store.shutdown()
+    }
+
+    @Test func autoReconnectUsesOnlyMostRecentlySuccessfulProfileAndIsIdempotent() async {
+        let harness = StoreHarness()
+        let older = makeProfile(id: UUID(), name: "Older TV", host: "192.168.1.10")
+        let newer = makeProfile(id: UUID(), name: "Last TV", host: "192.168.1.20")
+        var savedOlder = older
+        savedOlder.lastConnectedAt = Date(timeIntervalSince1970: 100)
+        var savedNewer = newer
+        savedNewer.lastConnectedAt = Date(timeIntervalSince1970: 200)
+        try? await harness.profileStore.save(savedOlder)
+        try? await harness.profileStore.save(savedNewer)
+        await harness.store.bootstrap()
+
+        harness.store.setAutoReconnectEnabled(true)
+        await harness.store.autoReconnectIfNeeded()
+        #expect(harness.store.connectionState == .connected)
+        #expect(harness.primaryTransport.connectedURLs.count == 1)
+        #expect(harness.primaryTransport.connectedURLs.first?.0.host == "192.168.1.20")
+
+        await harness.store.autoReconnectIfNeeded()
+        #expect(harness.primaryTransport.connectedURLs.count == 1)
+        await harness.store.shutdown()
+    }
+
+    @Test func disabledAutoReconnectSkipsAPreviouslyConnectedTVOnStartup() async {
+        let harness = StoreHarness()
+        var lastConnected = makeProfile()
+        lastConnected.lastConnectedAt = Date(timeIntervalSince1970: 100)
+        try? await harness.profileStore.save(lastConnected)
+        await harness.store.bootstrap()
+
+        harness.store.setAutoReconnectEnabled(false)
+        await harness.store.autoReconnectIfNeeded()
+        #expect(harness.store.connectionState == .disconnected)
+        #expect(harness.primaryTransport.connectedURLs.isEmpty)
+        await harness.store.shutdown()
+    }
+
+    @Test func disabledAutoReconnectSkipsForegroundReconnect() async {
+        let harness = StoreHarness()
+        let profile = makeProfile()
+        #expect(await harness.store.saveProfile(profile))
+        #expect(await harness.store.connect())
+        let connectionsAfterConnect = harness.primaryTransport.connectedURLs.count
+
+        harness.store.setAutoReconnectEnabled(false)
+        await harness.store.handleLifecycleChange(.background)
+        await harness.store.handleLifecycleChange(.active)
+        #expect(harness.store.connectionState == .disconnected)
+        #expect(harness.primaryTransport.connectedURLs.count == connectionsAfterConnect)
+        await harness.store.autoReconnectIfNeeded()
+        #expect(harness.primaryTransport.connectedURLs.count == connectionsAfterConnect)
         await harness.store.shutdown()
     }
 

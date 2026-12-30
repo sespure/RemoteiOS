@@ -18,6 +18,9 @@ public enum WebOSError: Error, Sendable, Equatable {
     case clientKeyExpired
     case requestTimedOut(uri: String)
     case tvError(code: Int?, message: String)
+    /// A TV rejected a settings request with an authorization response. The original
+    /// code/message are retained for diagnosis; the saved client key is not changed.
+    case authorizationRequired(code: Int?, message: String)
     case malformedMessage(String)
     case pointerSocketUnavailable
     case unsupportedOnModel(command: String)
@@ -34,7 +37,7 @@ public enum WebOSError: Error, Sendable, Equatable {
             return true
         case .invalidAddress, .nonPrivateAddress, .invalidPort, .invalidMACAddress,
              .localNetworkPermissionDenied, .tlsValidationFailed, .pairingRejected,
-             .pairingTimedOut, .clientKeyExpired, .tvError, .malformedMessage,
+             .pairingTimedOut, .clientKeyExpired, .tvError, .authorizationRequired, .malformedMessage,
              .pointerSocketUnavailable, .unsupportedOnModel, .wakeOnLANFailed,
              .keychainError, .notConnected, .cancelled:
             return false

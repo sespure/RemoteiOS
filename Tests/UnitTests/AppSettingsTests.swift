@@ -17,6 +17,7 @@ struct AppSettingsTests {
         #expect(settings.touchpadSensitivity == 1.0)
         #expect(!settings.invertTouchpadScroll)
         #expect(settings.prefersTLSByDefault)
+        #expect(settings.autoReconnectToLastTV)
         #expect(settings.wolRetries == 3)
         #expect(settings.showScreenOffButton)
         #expect(settings.pinnedAppTileCount == 4)
@@ -29,7 +30,15 @@ struct AppSettingsTests {
         #expect(AppSettings.minWoLRetries == 2)
         #expect(AppSettings.maxWoLRetries == 3)
         #expect(AppSettings.wolRetryRange == 2...3)
+        #expect(AppSettings.defaultAutoReconnectToLastTV)
         #expect(AppSettings().wolRetries == UnicastWoLClient.defaultRetries)
+    }
+
+    @Test func autoReconnectDefaultsToTrueAndIsConfigurable() {
+        #expect(AppSettings().autoReconnectToLastTV == AppSettings.defaultAutoReconnectToLastTV)
+        #expect(AppSettings().autoReconnectToLastTV)
+        #expect(AppSettings(autoReconnectToLastTV: true).autoReconnectToLastTV)
+        #expect(!AppSettings(autoReconnectToLastTV: false).autoReconnectToLastTV)
     }
 
     @Test func initClampsSensitivityAndWoLRetries() {
@@ -70,6 +79,7 @@ struct AppSettingsTests {
         settings.touchpadSensitivity = 5.0
         settings.invertTouchpadScroll = true
         settings.prefersTLSByDefault = false
+        settings.autoReconnectToLastTV = false
         settings.wolRetries = 10
         settings.showScreenOffButton = false
 
@@ -80,6 +90,7 @@ struct AppSettingsTests {
         #expect(normalized.touchpadSensitivity == 2.0)
         #expect(normalized.invertTouchpadScroll)
         #expect(!normalized.prefersTLSByDefault)
+        #expect(!normalized.autoReconnectToLastTV)
         #expect(normalized.wolRetries == 3)
         #expect(!normalized.showScreenOffButton)
 
@@ -100,6 +111,7 @@ struct AppSettingsTests {
             touchpadSensitivity: 1.5,
             invertTouchpadScroll: true,
             prefersTLSByDefault: false,
+            autoReconnectToLastTV: false,
             wolRetries: 2,
             showScreenOffButton: false
         )
@@ -110,6 +122,7 @@ struct AppSettingsTests {
         let emptyJSON = Data("{}".utf8)
         let decodedEmpty = try JSONDecoder().decode(AppSettings.self, from: emptyJSON)
         #expect(decodedEmpty == AppSettings())
+        #expect(decodedEmpty.autoReconnectToLastTV == AppSettings.defaultAutoReconnectToLastTV)
 
         let partialJSON = Data("""
         {
@@ -126,6 +139,7 @@ struct AppSettingsTests {
         #expect(partial.touchpadSensitivity == 2.0)
         #expect(!partial.invertTouchpadScroll)
         #expect(partial.prefersTLSByDefault)
+        #expect(partial.autoReconnectToLastTV)
         #expect(partial.wolRetries == 3)
         #expect(partial.showScreenOffButton)
 
@@ -136,6 +150,7 @@ struct AppSettingsTests {
             touchpadSensitivity: 1.25,
             invertTouchpadScroll: true,
             prefersTLSByDefault: false,
+            autoReconnectToLastTV: false,
             wolRetries: 2,
             showScreenOffButton: false,
             pinnedAppTileCount: 4,
@@ -144,9 +159,24 @@ struct AppSettingsTests {
         let encoded = try JSONEncoder().encode(valid)
         let roundTripped = try JSONDecoder().decode(AppSettings.self, from: encoded)
         #expect(roundTripped == valid)
+        #expect(!roundTripped.autoReconnectToLastTV)
 
         #expect(partial.pinnedAppTileCount == 4)
         #expect(partial.pinnedAppIDs.isEmpty)
+    }
+
+    @Test func tolerantDecoderFallsBackForInvalidAutoReconnectValue() throws {
+        for invalidValue in ["\"not-a-bool\"", "{\"enabled\": true}", "[]"] {
+            let json = Data("""
+            {
+              "appearance": "light",
+              "autoReconnectToLastTV": \(invalidValue)
+            }
+            """.utf8)
+            let decoded = try JSONDecoder().decode(AppSettings.self, from: json)
+            #expect(decoded.appearance == .light)
+            #expect(decoded.autoReconnectToLastTV == AppSettings.defaultAutoReconnectToLastTV)
+        }
     }
 
     @Test func appearanceCasesAndColorSchemes() {
@@ -185,6 +215,7 @@ struct AppSettingsStoreTests {
         first.touchpadSensitivity = 1.5
         first.invertTouchpadScroll = true
         first.prefersTLSByDefault = false
+        first.autoReconnectToLastTV = false
         first.wolRetries = 2
         first.showScreenOffButton = false
         first.pinnedAppTileCount = 6
@@ -197,6 +228,7 @@ struct AppSettingsStoreTests {
         #expect(reloaded.settings.touchpadSensitivity == 1.5)
         #expect(reloaded.settings.invertTouchpadScroll)
         #expect(!reloaded.settings.prefersTLSByDefault)
+        #expect(!reloaded.settings.autoReconnectToLastTV)
         #expect(reloaded.settings.wolRetries == 2)
         #expect(!reloaded.settings.showScreenOffButton)
         #expect(reloaded.settings.pinnedAppTileCount == 4)
@@ -250,6 +282,8 @@ struct AppSettingsStoreTests {
         #expect(store.wolRetries == 3)
         store.wolRetries = -100
         #expect(store.wolRetries == 2)
+        store.autoReconnectToLastTV = false
+        #expect(!store.autoReconnectToLastTV)
 
         let outOfRangeJSON = Data("""
         {
@@ -263,6 +297,21 @@ struct AppSettingsStoreTests {
         #expect(loaded.appearance == .light)
         #expect(loaded.touchpadSensitivity == 2.0)
         #expect(loaded.wolRetries == 2)
+        #expect(loaded.autoReconnectToLastTV)
+
+        let invalidAutoReconnectJSON = Data("""
+        {
+          "appearance": "dark",
+          "autoReconnectToLastTV": "invalid"
+        }
+        """.utf8)
+        dataStore.set(invalidAutoReconnectJSON, forKey: "test.settings.invalidAutoReconnect")
+        let invalidLoaded = AppSettingsStore(
+            dataStore: dataStore,
+            storageKey: "test.settings.invalidAutoReconnect"
+        )
+        #expect(invalidLoaded.appearance == .dark)
+        #expect(invalidLoaded.autoReconnectToLastTV == AppSettings.defaultAutoReconnectToLastTV)
     }
 
     @Test func corruptStoredDataFallsBackToDefaults() {
@@ -282,14 +331,17 @@ struct AppSettingsStoreTests {
         store.touchpadSensitivity = 1.9
         store.invertTouchpadScroll = true
         store.prefersTLSByDefault = false
+        store.autoReconnectToLastTV = false
         store.wolRetries = 2
         store.showScreenOffButton = false
 
         store.resetToDefaults()
         #expect(store.settings == AppSettings())
+        #expect(store.autoReconnectToLastTV)
 
         let reloaded = AppSettingsStore(dataStore: dataStore, storageKey: key)
         #expect(reloaded.settings == AppSettings())
+        #expect(reloaded.autoReconnectToLastTV)
     }
 
     @Test func previewNormalizesAndDoesNotTouchSharedDefaults() {

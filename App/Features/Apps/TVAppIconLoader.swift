@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RemoteiOS Contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import CryptoKit
 import Foundation
 import UIKit
 import WebOSClient
@@ -20,6 +21,10 @@ actor TVAppIconLoader {
         if let cached = cache.object(forKey: url as NSURL) {
             return cached
         }
+        if let cached = readDiskCache(for: url) {
+            cache.setObject(cached, forKey: url as NSURL)
+            return cached
+        }
         if let existing = inFlight[url] {
             return await existing.value
         }
@@ -33,8 +38,38 @@ actor TVAppIconLoader {
         inFlight[url] = nil
         if let result {
             cache.setObject(result, forKey: url as NSURL)
+            writeDiskCache(result, for: url)
         }
         return result
+    }
+
+    private func readDiskCache(for url: URL) -> UIImage? {
+        guard let fileURL = diskCacheURL(for: url),
+              let data = try? Data(contentsOf: fileURL) else { return nil }
+        return UIImage(data: data)
+    }
+
+    private func writeDiskCache(_ image: UIImage, for url: URL) {
+        guard let fileURL = diskCacheURL(for: url), let data = image.pngData() else { return }
+        let directory = fileURL.deletingLastPathComponent()
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            // Icon caching is best-effort; do not make a fetched icon unavailable.
+        }
+    }
+
+    private func diskCacheURL(for url: URL) -> URL? {
+        guard let cacheDirectory = FileManager.default.urls(
+            for: .cachesDirectory,
+            in: .userDomainMask
+        ).first else { return nil }
+        let directory = cacheDirectory.appendingPathComponent("TVAppIcons", isDirectory: true)
+        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        return directory.appendingPathComponent(digest).appendingPathExtension("png")
     }
 
     private func fetch(url: URL) async -> UIImage? {

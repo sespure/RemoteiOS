@@ -110,6 +110,8 @@ extension WebOSError {
             return "requestTimedOut"
         case .tvError(let code, _):
             return code.map { "tvError(\($0))" } ?? "tvError"
+        case .authorizationRequired(let code, _):
+            return code.map { "authorizationRequired(\($0))" } ?? "authorizationRequired"
         case .malformedMessage:
             return "malformedMessage"
         case .pointerSocketUnavailable:

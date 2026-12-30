@@ -323,6 +323,7 @@ struct DiagnosticsSnapshotTests {
             (.requestTimedOut(uri: secret), "requestTimedOut"),
             (.tvError(code: 404, message: secret), "tvError(404)"),
             (.tvError(code: nil, message: secret), "tvError"),
+            (.authorizationRequired(code: 401, message: secret), "authorizationRequired(401)"),
             (.malformedMessage(secret), "malformedMessage"),
             (.pointerSocketUnavailable, "pointerSocketUnavailable"),
             (.unsupportedOnModel(command: secret), "unsupportedOnModel"),

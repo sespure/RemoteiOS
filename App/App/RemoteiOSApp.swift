@@ -8,7 +8,6 @@ import WebOSClient
 struct RemoteiOSApp: App {
     @State private var store: WebOSStore
     @State private var appSettings: AppSettingsStore
-    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         #if DEBUG
@@ -19,38 +18,74 @@ struct RemoteiOSApp: App {
             defaults.removeObject(forKey: "remoteios.appSettings")
         }
         #endif
-        _store = State(initialValue: WebOSStore())
-        _appSettings = State(initialValue: AppSettingsStore())
+        let store = WebOSStore()
+        let appSettings = AppSettingsStore()
+        #if DEBUG
+        if !DebugMockScenario.isRequestedInProcessArguments {
+            store.setAutoReconnectEnabled(appSettings.autoReconnectToLastTV)
+        }
+        #else
+        store.setAutoReconnectEnabled(appSettings.autoReconnectToLastTV)
+        #endif
+        _store = State(initialValue: store)
+        _appSettings = State(initialValue: appSettings)
     }
 
     var body: some Scene {
         WindowGroup {
-            RootShellView()
+            AppRootView()
                 .environment(store)
                 .environment(appSettings)
-                .task {
-                    #if DEBUG
-                    if let scenario = DebugMockScenario.fromProcessArguments() {
-                        await MainActor.run {
-                            scenario.apply(to: store)
-                        }
-                        return
-                    }
-                    #endif
-                    await store.bootstrap()
-                }
-                .onChange(of: scenePhase, initial: true) { _, newPhase in
-                    #if DEBUG
-                    if DebugMockScenario.isRequestedInProcessArguments {
-                        return
-                    }
-                    #endif
-                    let lifecycleState = Self.lifecycleState(for: newPhase)
-                    Task {
-                        await store.handleLifecycleChange(lifecycleState)
-                    }
-                }
         }
+    }
+}
+
+/// Root scene content that forwards app lifecycle and persisted auto-reconnect
+/// preferences to `WebOSStore`.
+private struct AppRootView: View {
+    @Environment(WebOSStore.self) private var store
+    @Environment(AppSettingsStore.self) private var appSettings
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        RootShellView()
+            .task {
+                #if DEBUG
+                if let scenario = DebugMockScenario.fromProcessArguments() {
+                    await MainActor.run {
+                        scenario.apply(to: store)
+                    }
+                    return
+                }
+                #endif
+                await store.bootstrap()
+                store.setAutoReconnectEnabled(appSettings.autoReconnectToLastTV)
+                await store.autoReconnectIfNeeded()
+            }
+            .onChange(of: scenePhase, initial: true) { _, newPhase in
+                #if DEBUG
+                if DebugMockScenario.isRequestedInProcessArguments {
+                    return
+                }
+                #endif
+                let lifecycleState = Self.lifecycleState(for: newPhase)
+                Task {
+                    await store.handleLifecycleChange(lifecycleState)
+                }
+            }
+            .onChange(of: appSettings.autoReconnectToLastTV) { _, newValue in
+                #if DEBUG
+                if DebugMockScenario.isRequestedInProcessArguments {
+                    return
+                }
+                #endif
+                store.setAutoReconnectEnabled(newValue)
+                if newValue {
+                    Task {
+                        await store.autoReconnectIfNeeded()
+                    }
+                }
+            }
     }
 
     /// Maps SwiftUI scene phases onto `WebOSStore.LifecycleState`.

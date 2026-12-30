@@ -612,6 +612,15 @@ struct SettingsConnectionSection: View {
         )
     }
 
+    private var autoReconnectBinding: Binding<Bool> {
+        Binding(
+            get: { appSettings.autoReconnectToLastTV },
+            set: { newValue in
+                appSettings.autoReconnectToLastTV = newValue
+            }
+        )
+    }
+
     private var wolRetriesBinding: Binding<Int> {
         Binding(
             get: { appSettings.wolRetries },
@@ -639,6 +648,15 @@ struct SettingsConnectionSection: View {
             ShellSectionHeader(title: "Connection & Wake-on-LAN")
             SettingsSectionCard {
                 transportRow(theme: theme)
+                SettingsSeparator()
+                SettingsToggleRow(
+                    title: "Auto-Reconnect to Last TV",
+                    subtitle: "Automatically reconnects to the previously connected TV on launch and when returning from the background.",
+                    isOn: autoReconnectBinding,
+                    identifier: "settings.autoReconnectToggle",
+                    accessibilityLabel: "Auto-Reconnect to Last TV",
+                    accessibilityHint: "Automatically reconnects to the previously connected TV on launch and when returning from the background"
+                )
                 SettingsSeparator()
                 wolRetriesRow(theme: theme)
             }
@@ -1006,6 +1024,7 @@ struct SettingsResetSection: View {
             Button("Reset Settings", role: .destructive) {
                 appSettings.resetToDefaults()
                 store.wakeOnLANRetries = appSettings.wolRetries
+                store.setAutoReconnectEnabled(appSettings.autoReconnectToLastTV)
                 resetFeedbackTrigger += 1
             }
         } message: {

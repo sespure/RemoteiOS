@@ -143,6 +143,10 @@ extension WebOSError {
             let summary = String(localized: "TV error")
             let codeSuffix = code.map { " \($0)" } ?? ""
             return message.isEmpty ? "\(summary)\(codeSuffix)" : "\(summary)\(codeSuffix): \(message)"
+        case .authorizationRequired(let code, _):
+            let summary = String(localized: "TV denied this settings request")
+            let pairingGuidance = String(localized: "Confirm the selected TV. If this persists, remove RemoteiOS from the TV’s paired-device list and pair again by approving the prompt on the TV.")
+            return "\(summary) (\(code ?? 401)). \(pairingGuidance)"
         case .malformedMessage:
             return String(localized: "Unexpected response from the TV")
         case .pointerSocketUnavailable:
