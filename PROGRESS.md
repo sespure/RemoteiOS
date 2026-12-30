@@ -1,7 +1,7 @@
 # RemoteiOS — Progress Tracker
 
 > Live tracking document synchronized 1:1 with [PLAN.md](PLAN.md).
-> Last updated: 2026-12-29 (Queued `M1.11`, `M2.7`, `M4.21`–`M4.22`, and `M5.39`–`M5.44` before `M6`).
+> Last updated: 2026-12-30 (Completed `M1.12`–`M1.13`, `M2.8`, `M4.23`, `M5.45`–`M5.49`, and `M6.1`–`M6.6`; M7 device verification remains).
 
 ---
 
@@ -27,6 +27,8 @@
 - [x] `M1.9` Fix `Screen Off` `401 insufficient permissions` error: expanded `RegistrationPayload.defaultPermissions` with `CONTROL_TV_SCREEN`, `CONTROL_TV_STANBY`, `READ_SETTINGS`, `WRITE_SETTINGS`, `UPDATE_NOTIFICATION_TOAST`, and `CONTROL_USER_INFO` (re-pairing on the TV is required so the issued `client-key` receives the new permissions).
 - [x] `M1.10` Fix Brightness `404 no such service or method` error: switched primary `SSAPURI.setSystemSettings` to `ssap://settings/setSystemSettings`, added `ssap://com.webos.service.settings/setSystemSettings` fallback on 404, and mapped final 404 responses to `WebOSError.unsupportedOnModel(command:)`.
 - [x] `M1.11` Fix idle connection freeze/unresponsiveness: added immediate keepalive health-probe on `requestTimedOut`, foreground `.inactive -> .active` keepalive verification, and single transparent pointer-socket retry on stale socket failure in `WebOSStore`.
+- [x] `M1.12` Fix TV Brightness slider `401 insufficient permission` error: confirmed the `ssap://settings/setSystemSettings` request and `READ_SETTINGS`/`WRITE_SETTINGS` permissions; map settings `401` responses to actionable re-pair guidance while retaining the original TV code/message for diagnostics and preserving the saved key. Added direct and 404-fallback 401 tests; real-TV permission behavior remains for M7.
+- [x] `M1.13` Add auto-reconnect option for the previously connected TV: persist the user-toggleable **Auto-Reconnect to Last TV** preference (default on), expose it in Settings, reconnect to the most recently successful TV on cold launch and foreground return, and deduplicate concurrent attempts.
 
 ### M2 — Transport, TLS, Keychain & Wake-on-LAN
 - [x] `M2.1` Implement `URLSessionWebSocketTransport` (`wss://` 3001 + `ws://` 3000 fallback, ping/pong keepalive).
@@ -36,6 +38,7 @@
 - [x] `M2.5` Implement optional `BonjourTVBrowser` (`NWBrowser`) behind `TVDiscovering`.
 - [x] `M2.6` Implement `TVProfileStore` and unit tests covering magic packet bytes, Keychain wrapper contract, and TLS host/IP guard logic.
 - [x] `M2.7` Fix `Scan Local Network` TV discovery: browse `_webos._tcp`, `_lg-smart-device._tcp`, and `_lge-ssap._tcp` in parallel (declared in `Info.plist`), increase endpoint resolution timeout to `3.0s`, and clarify Bonjour limitations in the empty-scan hint.
+- [x] `M2.8` Fix `Scan Local Network` still failing to discover TVs (follow-up to `M2.7`): aggregate all parallel Bonjour browser states so one failed service cannot prematurely end the scan, bound and serialize resolution cancellation, and show Local Network permission/Settings guidance. Service declarations match the browsers; real LG webOS 25 advertisements still require M7 hardware verification.
 - **M2 completion notes (2026-12-27):**
   - Verified via `swift test` (host macOS `.v27` test-only platform added to `Package.swift`): **178 tests in 15 suites passed, 0 failures/warnings**. `xcodebuild build -scheme RemoteiOS` succeeds for iOS 27.0 Simulator; both `Info.plist` files pass `plutil -lint`.
   - `M2.1`/`M2.2`: transport validates `ws`/`wss`, ports, private/link-local IPv4 host and exact host match; maps transport errors and honors cancellation. `.ws` fallback is profile/helper-driven (`plaintextFallback()`), not automatic. TOFU pinning applies when a `KeychainStoring` is injected into the transport; pin reset uses `clearPinnedFingerprint(forHost:)`. Real TLS/ping/pin verification remains in `M7.2`.
@@ -81,6 +84,7 @@
 - [x] `M4.20` Swap top-right Power and Settings buttons: swap the positions of the Power/Wake button and the Settings button in the top-right header cluster.
 - [x] `M4.21` Fix TV switcher button-to-menu morph transition: switched `tvSwitcherMenu` to native `.buttonStyle(.glass)` + `.buttonBorderShape(.capsule)` so the Liquid Glass button smoothly morphs into the pop-up menu without staying duplicated behind it.
 - [x] `M4.22` Unify message, empty-state, and info block fills with Settings: aligned `RemoteiOSSemanticColors.cardFill` to `Color(uiColor: .secondarySystemGroupedBackground)` so empty-state, message, and info cards match Settings surfaces.
+- [x] `M4.23` Investigate and harden against iPhone crash/respring during active use: audited owned UI paths for runaway timers, geometry feedback, nested glass and excessive redraw/compositing; removed dead flash-task state, scoped Touchpad connection animation away from Canvas layout, and corrected Remote deck overflow. No device crash log was available to prove a single root cause; recurrence/profiling remains a physical-device M7 check.
 - **M4 completion notes (2026-12-28):**
   - Verified via `swift test` in `Packages/WebOSClient`: **238 tests in 18 suites passed** (23 new `WebOSStore` tests). `xcodebuild` Debug and Release simulator builds succeed with **0 compiler warnings/errors**. `xcodebuild test` on iPhone 18 Pro (iOS 27.0 Simulator) passed **10 tests**: `ShellPresentationTests` (7), `appLinksWebOSClient` (1), and `RemoteiOSUITests` (2: tabs/header controls; Settings and TV Manager sheets open/dismiss). `App/Resources/Localizable.xcstrings` (87 English keys) passes JSON validation, compiles with `xcstringstool`, and ships as `en.lproj/Localizable.strings` in the app bundle.
   - `M4.1`/`M4.2`: `App/DesignSystem` provides `RemoteiOSSpacing` (4pt grid), `RemoteiOSLayout` (44pt hit target, screen/card/cluster constants), `RemoteiOSShape` (`ConcentricRectangle` with minimum radii so standalone 44pt controls render as circles/capsules and cards keep a rounded silhouette), `RemoteiOSTypography` (monospaced-digit helpers for numeric text), `AccentChoice` (neutral + blue/violet/amber/green), `RemoteiOSSemanticColors`, `RemoteiOSTheme`, `RemoteiOSBackdrop`, named glass tokens (`glassControl`, `glassPrimary`, `glassTintedDestructive`, `glassTintedStandby`, `glassClearOverlay`), `GlassCluster`, `.remoteGlass`, and `.remoteCardSurface`. Tinted glass tokens use partial-alpha tints so refraction stays visible and labels remain legible on both backdrops (verified on simulator in dark/light). Reduce Transparency swaps in opaque semantic fills, a 1pt (2pt Increased Contrast) border, and `.glassEffect(.identity)`; Increased Contrast strengthens text, card borders, and glass borders; `RemoteMotion`/`.remoteAnimation`/`.remoteTransition` honor Reduce Motion with an opacity cross-fade.
@@ -135,6 +139,11 @@
 - [x] `M5.42` Unify `TV Manager` option fills with `Settings`: switched `TVManagerSheet` background and `presentationBackground` to `Color(uiColor: .systemGroupedBackground)` and cards to `secondarySystemGroupedBackground` via `cardFill`.
 - [x] `M5.43` Clean up Add TV screen header and fills: hid the redundant Back button on Add TV (keeping `Cancel`) and aligned `ProfileEditorView` background and card fills to `Settings`.
 - [x] `M5.44` Unify `Diagnostics` colors with `Settings`: aligned `DiagnosticsView` / `DiagnosticsContentView` backgrounds and card fills to `Settings`.
+- [x] `M5.45` Fix pinned app tiles and `Apps` tab list disappearing/corrupting after sleep or relaunch: persist app/input metadata per TV profile, restore it at bootstrap and profile switch, refresh on connection/reconnect, retain useful cache on empty refresh responses, clear deleted-profile cache, and store fetched TV icons in a URL-keyed disk cache.
+- [x] `M5.46` Fix `Touchpad` quick-action strip (`Back`, `Home`, `Mute`) flicker on tab switch: stabilized 44pt button geometry and prevented inherited tab-transition animation from morphing the glass strip during initial layout.
+- [x] `M5.47` Smooth out `Mute` / `Unmute` toggle animation: fixed label width, cross-faded the stable icon/title, and animated glass token changes without moving layout; respects Reduce Motion.
+- [x] `M5.48` Match D-Pad arrow press glint/highlight effect to `OK` button: added a strictly segment-clipped directional press glint/rim matching OK without neighboring-segment bleed; Reduce Transparency and Reduce Motion remain respected.
+- [x] `M5.49` Reposition `Back` button in `D-Pad` mode and stretch remaining 4 nav buttons: moved Back beside Picture Mode below Brightness, expanded Home/Inputs/Menu/Info across their row, and corrected deck/slider column sizing to avoid overflow.
 - **M5.13–M5.18 implementation notes (2026-12-29, uncommitted as requested):**
   - `M5.13`: `DPadArcSegmentShape` defaults to `cornerRadius = 0` with straight radial arrow edges. `CircularDPadView` uses `GlassCluster(spacing: 0)` and disables paint-spill bleed on overlapping arc segments while keeping strictly clipped per-button press gradients; standalone/color-key buttons (`RemoteColorKeyButton`, `OK`, `Play/Pause`) render a `~1.5×` blurred same-color paint-spill blot underneath while pressed (honoring Reduce Transparency / Reduce Motion).
   - `M5.14`: `dpadDiameter` enlarged to `204/236pt` and `sliderWidth` to `48/54pt`; the 5 navigation buttons and 4 color buttons expand full-width across their rows; `Screen Off` uses `.glassControl` when active and `.glassPrimary` only when screen is off.
@@ -159,12 +168,22 @@
   - M5 compliance scan: zero banned APIs (`#available`, `PreviewProvider`, `Text + Text`, `openAppWhenRun`, `ForegroundContinuableIntent`, `IntentTimelineProvider`), zero nested glass, no `client-key` secrets in feature/UI code or diagnostics output, SPDX headers present on all new/modified Swift files. Live LAN/TLS/pairing/gesture feel remains device-verification work tracked under `M7`.
 
 ### M6 — Widgets & Control Center Extensions
-- [ ] `M6.1` Create shared `Controls/Intents` module (`TVAppEntity`, `OpenRemoteIntent`, `OpenTouchpadIntent`, `WakeTVIntent`, authenticated SSAP intents using `supportedModes`).
-- [ ] `M6.2` Implement Personal Team execution split: Open & authenticated SSAP default to Foreground Handoff (`.foreground(.immediate)` / `.dynamic`); WoL executes in `.background` using intent-configured static IP + MAC.
-- [ ] `M6.3` Build `Controls/Widgets` (`systemSmall`, `systemMedium`, `systemLarge`), `Button(intent:)`, `.fullColor`/`.accented`/`.vibrant`, `.containerBackground(for: .widget)`, `.supportedMountingStyles([.elevated, .recessed])`, `levelOfDetail`, timestamps, `.invalidatableContent()`.
-- [ ] `M6.4` Build `Controls/ControlCenter` (`ControlWidget`, `ControlWidgetButton`, `AppIntentControlConfiguration`, `.promptsForUserConfiguration()`, `actionLabel`, `.disabled`, `.controlWidgetStatus`, `2–3s` timeout).
-- [ ] `M6.5` Declare `NSLocalNetworkUsageDescription` in extension `Info.plist` files.
-- [ ] `M6.6` Add unit tests for intent execution modes, URL/handoff routing, and WoL background payload validation.
+- [x] `M6.1` Create shared `Controls/Intents` module with `TVAppEntity`, open-tab intents, validated background `WakeTVIntent`, and foreground-handoff authenticated SSAP command intent.
+- [x] `M6.2` Implement Personal Team execution split: open and authenticated SSAP intents use `.foreground(.immediate)` handoff URLs; configured WoL validates static IPv4 + MAC and runs in `.background` without App Groups/shared Keychain.
+- [x] `M6.3` Build small/medium/large interactive widgets with intent buttons, fullColor/accented/vibrant adaptations, widget container background/mounting styles, level-of-detail layouts, update timestamps, and invalidatable content.
+- [x] `M6.4` Build a configured Control Center `ControlWidgetButton` with running action label, disabled state and status guidance; unicast WoL is bounded by a 2.5s timeout.
+- [x] `M6.5` Confirm `NSLocalNetworkUsageDescription` is declared in the widget/Control Center extension `Info.plist` (shared extension target; plist lint passes).
+- [x] `M6.6` Add unit tests for foreground/background intent modes, allow-listed URL route round-trips/rejection, and valid/invalid WoL IP/MAC payloads.
+
+**M1.12–M6 completion notes (2026-12-30):**
+- `M1.12`: settings-write `401` responses map to `authorizationRequired` with concise re-pair guidance. The original TV code/message remain available to diagnostics, but the UI does not print raw TV text and the stored client key is not deleted. Package tests cover the primary and fallback-service paths.
+- `M1.13`: `AppSettings.autoReconnectToLastTV` is persisted (default on), exposed in Settings, and wired through cold-launch/background lifecycle. `WebOSStore` picks the latest successfully connected profile and guards one-shot startup reconnect.
+- `M2.8`: Bonjour state aggregation waits for every service browser to fail/cancel before terminating discovery; resolution timeout/cancellation is bounded and Local Network permission guidance is shown. No real TV was available to verify live advertisements.
+- `M4.23`: completed a focused static UI/compositing/geometry audit and applied layout/animation hardening. The reported respring could not be tied to a single cause without physical-device crash logs; recurrence remains a M7 check.
+- `M5.45`: app/input metadata is cached per profile and restored before network refresh; a transient empty refresh preserves prior non-empty data; deleted profile cache is cleared; downloaded icons persist in the Caches directory. Connected/reconnected stores refresh in the background, and the Apps empty-state now describes automatic refresh.
+- `M5.46`–`M5.49`: stabilized the Touchpad quick strip, smoothed mute transitions, added D-Pad segment-isolated glints, and moved Back beside Picture Mode while stretching the remaining navigation row.
+- `M6.1`–`M6.6`: added shared AppIntents, foreground handoff URL routing, background validated unicast WoL, systemSmall/medium/large widgets, a configured Control Center Wake TV control, extension local-network usage text, and mode/router/WoL payload tests. `remoteios://` routes are handled by `RootShellView`; no App Group/shared Keychain/multicast entitlement is used.
+- Validation (2026-12-30): `swift test` passed **264 tests in 20 suites**; `xcodebuild build` succeeded for the iPhone 17e (iOS 27.0 Simulator) app + widget/Control Center extension; Xcode unit tests passed **27 tests** (including new `ControlsIntentsTests`) and UI tests passed **8 tests** (`TEST SUCCEEDED`); both plists and `project.pbxproj` pass lint; banned-API/SPDX scans and Swift parse checks are clean. UI tests were updated for the M4 TV quick-switch menu and the removed tile-count picker, and the Remote screen's container accessibility identifier now preserves child identifiers. Real-TV/LAN/device checks remain tracked in M7.
 
 ### M7 — Real-Device Verification, Accessibility & Hardening
 - [ ] `M7.1` Verify Developer Mode, device trust, and 7-day Personal Team signing workflow.
@@ -229,4 +248,4 @@
 
 ## Next Step
 
-**Next step:** Complete the newly queued polish/bugfix items (`M1.11`, `M2.7`, `M4.21`–`M4.22`, `M5.39`–`M5.44`), then proceed to **Milestone `M6`** (`M6.1`–`M6.6`: Widgets & Control Center Extensions), run a full `xcodebuild` Simulator build/UI test pass in Xcode (`DEVELOPER_DIR` in CLI only has Command Line Tools), and verify hardware-dependent fixes (`M1.9` re-pairing, `M1.10` brightness fallback, `M1.11` idle keepalive, `M2.7` local network discovery) in **M7** (`M7.3`–`M7.5`).
+**Next step:** Continue with **M7** real-device/accessibility verification: test TV brightness permission/re-pairing (`M1.12`), Bonjour service advertisements (`M2.8`), app metadata/icon persistence and reconnect behavior, crash/respring recurrence, and widget/Control Center LAN/handoff UX. Simulator/package coverage and the M6 implementation are complete; no physical LG webOS TV is available in this environment.

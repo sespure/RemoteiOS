@@ -58,11 +58,14 @@ flowchart LR
   - `M1.9` Fix `Screen Off` `401 insufficient permissions` error: audit and update the SSAP registration permissions manifest (and document re-pairing if needed) so `turnOffScreen`/`turnOnScreen` are authorized on webOS 25.
   - `M1.10` Fix Brightness `404 no such service or method` error: investigate the supported webOS 25 SSAP service/method for TV brightness control (replacing the failing URI/method) or gracefully handle unsupported firmware responses.
   - `M1.11` Fix idle connection freeze/unresponsiveness: diagnose why the remote stops responding after sitting idle (recovering only after manual disconnect/reconnect) and harden keepalive, stale SSAP/pointer socket detection, and automatic reconnect/re-fetch.
+  - `M1.12` Fix TV Brightness slider `401 insufficient permission` error: investigate why `ssap://settings/setSystemSettings` (switched in `M1.10`) returns `401 insufficient permission` on webOS 25, audit required registration permissions/SSAP method, and ensure re-pairing guidance or graceful handling.
+  - `M1.13` Add auto-reconnect option for the previously connected TV: persist a user-toggleable **Auto-Reconnect to Last TV** preference in `AppSettings` (exposed in `Settings`) and automatically reconnect to the last connected TV on cold launch and return from background without requiring the user to tap Connect.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Flaky timing tests* → Inject deterministic clock/sleeper seam; zero real `Task.sleep` waits in tests.
   - *SSAP payload variance across webOS < 26 firmware* → Tolerant optional decoding with unit test fixtures.
 - **Definition of Done:** `swift test` / `xcodebuild test` passes all `WebOSClient` core unit tests with zero Swift 6.4 strict-concurrency warnings.
+- **Completion update (2026-12-30):** Settings-write 401 errors now use a typed authorization failure and actionable UI re-pair guidance without deleting the saved key. Auto-reconnect is persisted, user-toggleable, tied to the most recently successful TV profile, and guarded against duplicate startup connects.
 
 ---
 
@@ -77,11 +80,13 @@ flowchart LR
   - `M2.5` Implement optional `BonjourTVBrowser` (`NWBrowser`) behind `TVDiscovering`.
   - `M2.6` Implement `TVProfileStore` and unit tests covering magic packet bytes, Keychain wrapper contract, and TLS host/IP guard logic.
   - `M2.7` Fix `Scan Local Network` TV discovery: diagnose and fix why Bonjour/local network scanning fails to discover the LG webOS TV (service type, endpoint resolution, timeout, and error feedback).
+  - `M2.8` Fix `Scan Local Network` still failing to discover TVs (follow-up to `M2.7`): inspect live Bonjour/service advertisements from the LG webOS 25 TV, `Info.plist` `NSBonjourServices` entries, Local Network permission state, and endpoint resolution/timeout handling so scanning reliably finds TVs.
 - **Dependencies:** M1.
 - **Risks & Mitigations:**
   - *TLS delegate accidentally trusting non-LAN hosts* → Exhaustive unit tests for public IP/hostname rejection.
   - *ARP cache drop during WoL* → Document static IP + DHCP reservation/static ARP workaround and wired Ethernet preference.
 - **Definition of Done:** All transport, TLS rule, Keychain seam, and WoL unit tests pass; no `client-key` appears in any log/error string.
+- **Completion update (2026-12-30):** Bonjour discovery now aggregates all service-browser states instead of ending on one failed service, bounds resolver timeout/cancellation, and guides users to Local Network privacy settings. Unit tests cover the aggregation and timeout behavior; live TV advertisements remain unverified until M7.
 
 ---
 
@@ -128,11 +133,13 @@ flowchart LR
   - `M4.20` Swap top-right Power and Settings buttons: swap the positions of the Power/Wake button and the Settings button in the top-right header cluster.
   - `M4.21` Fix TV switcher button-to-menu morph transition: keep the Liquid Glass morph animation when tapping the `Living Room / Connected` button, but hide/morph the source button itself so it smoothly **becomes** the pop-up menu instead of remaining visible behind it (refining `M4.18`).
   - `M4.22` Unify message, empty-state, and info block fills with Settings: update the `No TV configured` card (`Add your LG webOS TV in TV Manager to get started`) and all similar message/status/info blocks across the app to share the exact same grouped surface fill as `Settings` for a unified color palette.
+  - `M4.23` Investigate and fix iPhone crash/respring during active app use: diagnose why the phone unexpectedly exited showing a small loading spinner (SpringBoard respring / watchdog hang / excessive memory or Liquid Glass compositing load) and eliminate the root cause.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Nested `.glassEffect` visual artifacts* → Enforce single `GlassEffectContainer(spacing:)` per cluster and semantic fills on static cards.
   - *Dynamic Island clipping* → Use `EnvironmentValues.isDynamicIslandLimitedInWidth` on top toolbar pills.
 - **Definition of Done:** App shell runs on iOS 27.0 simulator with placeholder/mock state, zero nested glass, zero banned APIs, and clean dark/light rendering.
+- **Completion update (2026-12-30):** Static audit of the reported respring paths found no provable device-level root cause without crash logs. Removed dead press-flash task state, kept Touchpad connection animation out of Canvas layout, and corrected Remote deck overflow; physical-device recurrence/profiling remains a M7 check.
 
 ---
 
@@ -184,6 +191,11 @@ flowchart LR
   - `M5.42` Unify `TV Manager` option fills with `Settings`: match section and option row fills in `TV Manager` to the grouped surface colors used in `Settings`.
   - `M5.43` Clean up Add TV screen header and fills: remove the redundant Back arrow button (keeping only `Cancel`) when adding a TV, and match its option/section fills to `Settings`.
   - `M5.44` Unify `Diagnostics` colors with `Settings`: align background, section, and option fills in the `Diagnostics` view with the grouped surface colors used in `Settings`.
+  - `M5.45` Fix pinned app tiles and `Apps` tab list disappearing/corrupting after sleep or relaunch: preserve cached app metadata (icons and display names) across sleep, backgrounding, and cold relaunch so pinned tiles never lose icons or show incorrect names, and keep the `Apps` tab populated while automatically refreshing apps/inputs without requiring manual Refresh.
+  - `M5.46` Fix `Touchpad` quick-action strip (`Back`, `Home`, `Mute`) flicker on tab switch: eliminate the transient incorrect layout and flickering that occurs when navigating to the `Touchpad` tab.
+  - `M5.47` Smooth out `Mute` / `Unmute` toggle animation: refine the press and state-transition animation on the `Mute` / `Unmute` button so it transitions smoothly without awkward visual jumps (refining `M5.41`).
+  - `M5.48` Match D-Pad arrow press glint/highlight effect to `OK` button: add the same glint/highlight press effect present on the central `OK` button to all four directional D-Pad arrow segments (refining `M5.39`).
+  - `M5.49` Reposition `Back` button in `D-Pad` mode and stretch remaining 4 nav buttons: move `Back` to sit in the corner to the right of the Picture Mode button directly underneath the Brightness slider, and stretch the remaining 4 navigation buttons (`Home`, `Inputs`, `Menu`, `Info`) across the full width of the row.
 - **Dependencies:** M2, M3, M4.
 - **Risks & Mitigations:**
   - *Dynamic Type clipping compact deck* → Cap compact hardware button glyphs while keeping lists/sheets scalable to AX5 and full VoiceOver labels.
@@ -195,6 +207,7 @@ flowchart LR
   - *Paint-spill bloom clipping or bleeding over neighbors* → Scale ~`1.5×` conditionally per button placement/role and render strictly behind the pressed button layer.
   - *Media top/bottom square control ambiguity* → Confirm exact command assigned to the top square slot (alongside bottom `Stop`) before implementing `M5.15`.
 - **Definition of Done:** Complete end-to-end mocked workflow works on iPhone 17e (iOS 27.0 Simulator) across all connection states, light/dark, Dynamic Type, VoiceOver, and RTL, including the `M5.7`–`M5.18` revision and polish items.
+- **Completion update (2026-12-30):** Added per-TV persisted app/input metadata, cache-safe automatic refresh after connect/reconnect, disk-backed TV icon images, stable Touchpad quick-action geometry, animated mute-state transitions, clipped D-pad glints, and the repositioned Back/four-button navigation layout. Icon, LAN and visual feel still need device review.
 
 ---
 
@@ -213,6 +226,7 @@ flowchart LR
   - *Extension hanging Control Center* → Enforce strict `2–3s` UDP/network timeout.
   - *Missing `NSLocalNetworkUsageDescription` in extension* → Verify explicitly in build checklist and audit.
 - **Definition of Done:** Widgets and Control Center controls compile and render on simulator, hand off cleanly to main app tabs/actions, and expose zero App Group dependencies.
+- **Completion notes (2026-12-30):** Added the shared AppIntents sources to the app and widget extension targets, `AppHandoffRoute` URL parser/allow-list, `remoteios` scheme declaration, intent mode and WoL payload tests, three widget families, and a configured Wake TV Control Center control. Authenticated controls hand off to the app; only validated unicast WoL runs in the extension. Full simulator build succeeds; package tests pass (264 tests); Xcode unit tests pass 27 tests and UI tests pass 8 tests on iPhone 17e (iOS 27.0 Simulator). Real LAN/handoff UX and TV behavior remain M7 hardware checks.
 
 ---
 

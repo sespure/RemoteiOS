@@ -20,6 +20,17 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.remoteios.handoff</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>remoteios</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -32,7 +43,7 @@
 		<string>_lge-ssap._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>RemoteiOS connects directly to your LG webOS TV on your local network to send remote commands and Wake-on-LAN packets.</string>
+	<string>RemoteiOS discovers nearby LG webOS TVs with Bonjour and connects directly to your TV on your local network to send remote commands and Wake-on-LAN packets.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

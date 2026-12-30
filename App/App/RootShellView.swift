@@ -79,6 +79,7 @@ struct RootShellView: View {
             }
         }
         .animation(reduceMotion ? nil : RemoteMotion.standard, value: store.lastError != nil)
+        .onOpenURL(perform: handleHandoff)
         .sheet(item: $presentedSheet) { sheet in
             switch sheet {
             case .tvManager:
@@ -96,6 +97,50 @@ struct RootShellView: View {
         }
         .onChange(of: appSettings.wolRetries) { _, newValue in
             store.wakeOnLANRetries = newValue
+        }
+    }
+
+    private func handleHandoff(_ url: URL) {
+        guard let route = AppHandoffRoute.parse(url) else { return }
+        switch route {
+        case .openRemote:
+            selectedTab = .remote
+        case .openTouchpad:
+            selectedTab = .touchpad
+        case .command(let action):
+            selectedTab = .remote
+            Task { @MainActor in
+                await store.bootstrap()
+                if store.connectionState != .connected {
+                    await store.autoReconnectIfNeeded()
+                }
+                _ = await store.sendCommand(action.remoteCommand)
+            }
+        }
+    }
+}
+
+extension AuthenticatedRemoteAction {
+    var remoteCommand: RemoteCommand {
+        switch self {
+        case .up: .up
+        case .down: .down
+        case .left: .left
+        case .right: .right
+        case .ok: .ok
+        case .back: .back
+        case .home: .home
+        case .menu: .menu
+        case .info: .info
+        case .volumeUp: .volumeUp
+        case .volumeDown: .volumeDown
+        case .channelUp: .channelUp
+        case .channelDown: .channelDown
+        case .play: .play
+        case .pause: .pause
+        case .stop: .stop
+        case .screenOff: .screenOff
+        case .screenOn: .screenOn
         }
     }
 }

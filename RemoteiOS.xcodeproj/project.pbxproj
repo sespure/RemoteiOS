@@ -43,6 +43,7 @@
 				B001A9ED0C491B82329A3409 /* ShellPreviews.swift */,
 				F5D232AB97B5F41D9E7D2C8E /* AppSettings.swift */,
 				A09C4471811D87A0B351752B /* DebugMockState.swift */,
+				B3A1F4D6E8C0235791ABCD01 /* AppHandoffRouter.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -250,6 +251,7 @@
 				3E2753783D0059EE87335688 /* RemoteiOSUnitTests.swift in Sources */,
 				162A8CA7C42C9C97D610DB63 /* ShellPresentationTests.swift in Sources */,
 				A928B0D73D41EC95A5F4D335 /* AppSettingsTests.swift in Sources */,
+				B3BAF4D6E8C0235791ABCD1A /* ControlsIntentsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -333,6 +335,7 @@
 			children = (
 				3391A2DA5034C20A8159584A /* RemoteiOSControlsBundle.swift */,
 				4C0E7511446890CCB9E5CD04 /* Info.plist */,
+				B3A5F4D6E8C0235791ABCD05 /* RemoteWidgets.swift */,
 			);
 			path = Widgets;
 			sourceTree = "<group>";
@@ -449,6 +452,10 @@
 				590BBC49EBD829A099840BE4 /* TVManagerPreviews.swift in Sources */,
 				D18F4397EE72FA178085AB5F /* TouchpadAccessibilityToolbar.swift in Sources */,
 				502EF86FFE9B44202491180C /* TouchpadGestureSurface.swift in Sources */,
+				B3B1F4D6E8C0235791ABCD11 /* AppHandoffRouter.swift in Sources */,
+				B3B2F4D6E8C0235791ABCD12 /* TVAppEntity.swift in Sources */,
+				B3B3F4D6E8C0235791ABCD13 /* RemoteIntents.swift in Sources */,
+				B3B4F4D6E8C0235791ABCD14 /* WakeTVIntent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -494,6 +501,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				77129676BA37530999E34901 /* RemoteiOSControlsBundle.swift in Sources */,
+				B3B5F4D6E8C0235791ABCD15 /* RemoteWidgets.swift in Sources */,
+				B3B6F4D6E8C0235791ABCD16 /* RemoteControlWidget.swift in Sources */,
+				B3B7F4D6E8C0235791ABCD17 /* TVAppEntity.swift in Sources */,
+				B3B8F4D6E8C0235791ABCD18 /* RemoteIntents.swift in Sources */,
+				B3B9F4D6E8C0235791ABCD19 /* WakeTVIntent.swift in Sources */,
+				B3BBF4D6E8C0235791ABCD1B /* AppHandoffRouter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -559,6 +572,9 @@
 			dependencies = (
 			);
 			name = RemoteiOSControls;
+			packageProductDependencies = (
+				B3C1F4D6E8C0235791ABCD21 /* WebOSClient */,
+			);
 			productName = RemoteiOSControls;
 			productReference = E4FE8DD11E308B9C1E392ABF /* RemoteiOSControls.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -607,6 +623,8 @@
 			isa = PBXGroup;
 			children = (
 				5DA04838B5AA04F73DC543B6 /* Widgets */,
+				B3A8F4D6E8C0235791ABCD08 /* Intents */,
+				B3A9F4D6E8C0235791ABCD09 /* ControlCenter */,
 			);
 			path = Controls;
 			sourceTree = "<group>";
@@ -615,6 +633,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B3C2F4D6E8C0235791ABCD22 /* WebOSClient in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -651,6 +670,7 @@
 				9E98448BBCAD387AFC0DF4A2 /* RemoteiOSUnitTests.swift */,
 				638631AE344FE7784DA798C8 /* ShellPresentationTests.swift */,
 				4BD321E576038C4617F2ED29 /* AppSettingsTests.swift */,
+				B3A7F4D6E8C0235791ABCD07 /* ControlsIntentsTests.swift */,
 			);
 			path = UnitTests;
 			sourceTree = "<group>";
@@ -815,6 +835,28 @@
 		A928B0D73D41EC95A5F4D335 /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BD321E576038C4617F2ED29 /* AppSettingsTests.swift */; };
 		CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M5FlowUITests.swift; sourceTree = "<group>"; };
 		C604050A846C6854F8BD6477 /* M5FlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */; };
+		B3A1F4D6E8C0235791ABCD01 /* AppHandoffRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppHandoffRouter.swift; sourceTree = "<group>"; };
+		B3A2F4D6E8C0235791ABCD02 /* TVAppEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVAppEntity.swift; sourceTree = "<group>"; };
+		B3A3F4D6E8C0235791ABCD03 /* RemoteIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteIntents.swift; sourceTree = "<group>"; };
+		B3A4F4D6E8C0235791ABCD04 /* WakeTVIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeTVIntent.swift; sourceTree = "<group>"; };
+		B3A5F4D6E8C0235791ABCD05 /* RemoteWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWidgets.swift; sourceTree = "<group>"; };
+		B3A6F4D6E8C0235791ABCD06 /* RemoteControlWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteControlWidget.swift; sourceTree = "<group>"; };
+		B3A7F4D6E8C0235791ABCD07 /* ControlsIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlsIntentsTests.swift; sourceTree = "<group>"; };
+		B3A8F4D6E8C0235791ABCD08 /* Intents */ = {isa = PBXGroup; children = (B3A2F4D6E8C0235791ABCD02 /* TVAppEntity.swift */, B3A3F4D6E8C0235791ABCD03 /* RemoteIntents.swift */, B3A4F4D6E8C0235791ABCD04 /* WakeTVIntent.swift */, ); path = Intents; sourceTree = "<group>"; };
+		B3A9F4D6E8C0235791ABCD09 /* ControlCenter */ = {isa = PBXGroup; children = (B3A6F4D6E8C0235791ABCD06 /* RemoteControlWidget.swift */, ); path = ControlCenter; sourceTree = "<group>"; };
+		B3B1F4D6E8C0235791ABCD11 /* AppHandoffRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A1F4D6E8C0235791ABCD01 /* AppHandoffRouter.swift */; };
+		B3B2F4D6E8C0235791ABCD12 /* TVAppEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A2F4D6E8C0235791ABCD02 /* TVAppEntity.swift */; };
+		B3B3F4D6E8C0235791ABCD13 /* RemoteIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A3F4D6E8C0235791ABCD03 /* RemoteIntents.swift */; };
+		B3B4F4D6E8C0235791ABCD14 /* WakeTVIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A4F4D6E8C0235791ABCD04 /* WakeTVIntent.swift */; };
+		B3B5F4D6E8C0235791ABCD15 /* RemoteWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A5F4D6E8C0235791ABCD05 /* RemoteWidgets.swift */; };
+		B3B6F4D6E8C0235791ABCD16 /* RemoteControlWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A6F4D6E8C0235791ABCD06 /* RemoteControlWidget.swift */; };
+		B3B7F4D6E8C0235791ABCD17 /* TVAppEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A2F4D6E8C0235791ABCD02 /* TVAppEntity.swift */; };
+		B3B8F4D6E8C0235791ABCD18 /* RemoteIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A3F4D6E8C0235791ABCD03 /* RemoteIntents.swift */; };
+		B3B9F4D6E8C0235791ABCD19 /* WakeTVIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A4F4D6E8C0235791ABCD04 /* WakeTVIntent.swift */; };
+		B3BAF4D6E8C0235791ABCD1A /* ControlsIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A7F4D6E8C0235791ABCD07 /* ControlsIntentsTests.swift */; };
+		B3BBF4D6E8C0235791ABCD1B /* AppHandoffRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A1F4D6E8C0235791ABCD01 /* AppHandoffRouter.swift */; };
+		B3C1F4D6E8C0235791ABCD21 /* WebOSClient */ = {isa = XCSwiftPackageProductDependency; package = 07D8CDF99C8EA8679B703327 /* XCLocalSwiftPackageReference "Packages/WebOSClient" */; productName = WebOSClient; };
+		B3C2F4D6E8C0235791ABCD22 /* WebOSClient in Frameworks */ = {isa = PBXBuildFile; productRef = B3C1F4D6E8C0235791ABCD21 /* WebOSClient */; };
 	};
 	rootObject = 2020B86BADA5CB5021CAC040 /* Project object */;
 }
