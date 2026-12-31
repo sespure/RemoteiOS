@@ -65,6 +65,9 @@ struct SettingsSheet: View {
         .preferredColorScheme(appSettings.appearance.colorScheme)
         .accentChoice(appSettings.accent)
         .tint(theme.accentColor)
+        #if DEBUG
+        .debugAccessibilityOverrides()
+        #endif
     }
 }
 

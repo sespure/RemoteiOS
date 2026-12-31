@@ -268,6 +268,7 @@ struct RemotePinnedAppsGrid: View {
                 }
             }
         }
+        .hardwareGlyphDynamicTypeCap()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("remote.pinnedAppsGrid")
         .remoteSensoryFeedback(.press, trigger: pressTick)

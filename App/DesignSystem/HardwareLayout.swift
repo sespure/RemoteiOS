@@ -17,7 +17,16 @@ extension EnvironmentValues {
 
 /// Observes the viewport height and publishes `isCompactHeight` to descendants.
 private struct CompactHeightLayoutModifier: ViewModifier {
-    @State private var isCompactHeight = false
+    @State private var measuredIsCompactHeight = false
+
+    private var isCompactHeight: Bool {
+        #if DEBUG
+        if DebugAccessibilityConfiguration.current.forcesCompactHeight {
+            return true
+        }
+        #endif
+        return measuredIsCompactHeight
+    }
 
     func body(content: Content) -> some View {
         content
@@ -26,8 +35,8 @@ private struct CompactHeightLayoutModifier: ViewModifier {
                 let height = proxy.size.height
                 return height > 0 && height < RemoteiOSLayout.compactHeightThreshold
             } action: { newValue in
-                if newValue != isCompactHeight {
-                    isCompactHeight = newValue
+                if newValue != measuredIsCompactHeight {
+                    measuredIsCompactHeight = newValue
                 }
             }
     }

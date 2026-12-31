@@ -88,10 +88,20 @@ struct RootShellView: View {
                 SettingsSheet()
             }
         }
+        #if DEBUG
+        .overlay(alignment: .topLeading) {
+            if DebugAccessibilityConfiguration.current.exposesStateProbe {
+                DebugAccessibilityStateProbe()
+            }
+        }
+        #endif
         .preferredColorScheme(appSettings.appearance.colorScheme)
         .accentChoice(appSettings.accent)
         .hapticsEnabled(appSettings.hapticsEnabled)
         .compactHeightLayout()
+        #if DEBUG
+        .debugAccessibilityOverrides()
+        #endif
         .onAppear {
             store.wakeOnLANRetries = appSettings.wolRetries
         }

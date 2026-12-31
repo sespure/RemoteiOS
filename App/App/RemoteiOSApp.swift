@@ -19,8 +19,19 @@ struct RemoteiOSApp: App {
         }
         #endif
         let store = WebOSStore()
-        let appSettings = AppSettingsStore()
+        var appSettings = AppSettingsStore()
         #if DEBUG
+        let debugAccessibility = DebugAccessibilityConfiguration.current
+        if debugAccessibility.appearance != nil || debugAccessibility.accent != nil {
+            var debugSettings = appSettings.settings
+            if let appearance = debugAccessibility.appearance {
+                debugSettings.appearance = appearance
+            }
+            if let accent = debugAccessibility.accent {
+                debugSettings.accent = accent
+            }
+            appSettings = AppSettingsStore.preview(debugSettings)
+        }
         if !DebugMockScenario.isRequestedInProcessArguments {
             store.setAutoReconnectEnabled(appSettings.autoReconnectToLastTV)
         }

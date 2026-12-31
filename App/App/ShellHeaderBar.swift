@@ -31,6 +31,7 @@ struct ShellHeaderBar: View {
                 settingsButton(theme: theme)
                 powerButton(theme: theme)
             }
+            .hardwareGlyphDynamicTypeCap()
         }
     }
 

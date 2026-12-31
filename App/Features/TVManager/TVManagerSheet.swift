@@ -141,6 +141,9 @@ struct TVManagerSheet: View {
             trigger: deleteHapticTrigger,
             condition: { $0 != $1 }
         )
+        #if DEBUG
+        .debugAccessibilityOverrides()
+        #endif
     }
 
     // MARK: - Visibility

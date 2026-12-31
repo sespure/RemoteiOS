@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "%@" : {
+
+    },
     "%@×" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -406,6 +409,50 @@
         }
       }
     },
+    "Apps and inputs will refresh automatically when connected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps and inputs will refresh automatically when connected."
+          }
+        }
+      }
+    },
+    "Auto-Reconnect to Last TV" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Reconnect to Last TV"
+          }
+        }
+      }
+    },
+    "Automatically reconnects to the previously connected TV on launch and when returning from the background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically reconnects to the previously connected TV on launch and when returning from the background"
+          }
+        }
+      }
+    },
+    "Automatically reconnects to the previously connected TV on launch and when returning from the background." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically reconnects to the previously connected TV on launch and when returning from the background."
+          }
+        }
+      }
+    },
     "Available Apps" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -750,6 +797,9 @@
         }
       }
     },
+    "Command" : {
+
+    },
     "Compare this fingerprint with the certificate presented by your TV." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -768,6 +818,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm the pairing prompt on the TV screen to finish connecting."
+          }
+        }
+      }
+    },
+    "Confirm the selected TV. If this persists, remove RemoteiOS from the TV’s paired-device list and pair again by approving the prompt on the TV." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm the selected TV. If this persists, remove RemoteiOS from the TV’s paired-device list and pair again by approving the prompt on the TV."
           }
         }
       }
@@ -812,6 +873,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect to your TV in Remote or TV Manager to use the touchpad."
+          }
+        }
+      }
+    },
+    "Connect to your TV to load installed apps and inputs." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to your TV to load installed apps and inputs."
           }
         }
       }
@@ -1765,6 +1837,17 @@
         }
       }
     },
+    "LG webOS TVs do not always advertise over Bonjour. Allow Local Network access when prompted; if access was denied earlier, enable RemoteiOS in Settings > Privacy & Security > Local Network. Make sure both devices share the same network, or add the TV manually with its IPv4 address." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LG webOS TVs do not always advertise over Bonjour. Allow Local Network access when prompted; if access was denied earlier, enable RemoteiOS in Settings > Privacy & Security > Local Network. Make sure both devices share the same network, or add the TV manually with its IPv4 address."
+          }
+        }
+      }
+    },
     "License" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2317,6 +2400,18 @@
           }
         }
       }
+    },
+    "Open Remote" : {
+
+    },
+    "Open the RemoteiOS remote controls." : {
+
+    },
+    "Open the RemoteiOS touchpad." : {
+
+    },
+    "Open Touchpad" : {
+
     },
     "Opening a secure session with your TV." : {
       "extractionState" : "manual",
@@ -3369,6 +3464,15 @@
         }
       }
     },
+    "Send a unicast Wake-on-LAN packet to a configured TV." : {
+
+    },
+    "Send an authenticated command through RemoteiOS." : {
+
+    },
+    "Send TV Command" : {
+
+    },
     "Sends a Wake-on-LAN magic packet to the active TV" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3580,6 +3684,9 @@
           }
         }
       }
+    },
+    "Static IP Address" : {
+
     },
     "Stop" : {
       "extractionState" : "manual",
@@ -3793,6 +3900,12 @@
         }
       }
     },
+    "The TV's private static IPv4 address." : {
+
+    },
+    "The TV's six-byte MAC address." : {
+
+    },
     "This removes %@ and its saved pairing from this device." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3969,6 +4082,9 @@
         }
       }
     },
+    "TV command" : {
+
+    },
     "TV Controls" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3976,6 +4092,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TV Controls"
+          }
+        }
+      }
+    },
+    "TV denied this settings request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV denied this settings request"
           }
         }
       }
@@ -4307,94 +4434,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yellow"
-          }
-        }
-      }
-    },
-    "Apps and inputs will refresh automatically when connected." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps and inputs will refresh automatically when connected."
-          }
-        }
-      }
-    },
-    "Connect to your TV to load installed apps and inputs." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect to your TV to load installed apps and inputs."
-          }
-        }
-      }
-    },
-    "Auto-Reconnect to Last TV" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto-Reconnect to Last TV"
-          }
-        }
-      }
-    },
-    "Automatically reconnects to the previously connected TV on launch and when returning from the background." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatically reconnects to the previously connected TV on launch and when returning from the background."
-          }
-        }
-      }
-    },
-    "Automatically reconnects to the previously connected TV on launch and when returning from the background" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatically reconnects to the previously connected TV on launch and when returning from the background"
-          }
-        }
-      }
-    },
-    "TV denied this settings request" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TV denied this settings request"
-          }
-        }
-      }
-    },
-    "Confirm the selected TV. If this persists, remove RemoteiOS from the TV’s paired-device list and pair again by approving the prompt on the TV." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirm the selected TV. If this persists, remove RemoteiOS from the TV’s paired-device list and pair again by approving the prompt on the TV."
-          }
-        }
-      }
-    },
-    "LG webOS TVs do not always advertise over Bonjour. Allow Local Network access when prompted; if access was denied earlier, enable RemoteiOS in Settings > Privacy & Security > Local Network. Make sure both devices share the same network, or add the TV manually with its IPv4 address." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LG webOS TVs do not always advertise over Bonjour. Allow Local Network access when prompted; if access was denied earlier, enable RemoteiOS in Settings > Privacy & Security > Local Network. Make sure both devices share the same network, or add the TV manually with its IPv4 address."
           }
         }
       }

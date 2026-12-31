@@ -1038,6 +1038,7 @@ struct RemoteTabView: View {
 
                     if appSettings.showScreenOffButton {
                         screenOffButton(theme: theme)
+                            .hardwareGlyphDynamicTypeCap()
                             .frame(maxWidth: .infinity)
                     } else {
                         channelReadout(number: number, name: name, hasChannel: hasChannel, theme: theme)

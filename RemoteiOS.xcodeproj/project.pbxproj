@@ -168,6 +168,7 @@
 			children = (
 				AE536D6E370BB30143145913 /* RemoteiOSUITests.swift */,
 				CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */,
+				B7A100000000000000000001 /* AccessibilityPassUITests.swift */,
 			);
 			path = UITests;
 			sourceTree = "<group>";
@@ -346,6 +347,7 @@
 			files = (
 				E3D281F21A8E856D96C74CE9 /* RemoteiOSUITests.swift in Sources */,
 				C604050A846C6854F8BD6477 /* M5FlowUITests.swift in Sources */,
+				B7A100000000000000000002 /* AccessibilityPassUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -835,6 +837,8 @@
 		A928B0D73D41EC95A5F4D335 /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BD321E576038C4617F2ED29 /* AppSettingsTests.swift */; };
 		CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M5FlowUITests.swift; sourceTree = "<group>"; };
 		C604050A846C6854F8BD6477 /* M5FlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0AEEF6B0C04351743182A4 /* M5FlowUITests.swift */; };
+		B7A100000000000000000001 /* AccessibilityPassUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityPassUITests.swift; sourceTree = "<group>"; };
+		B7A100000000000000000002 /* AccessibilityPassUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A100000000000000000001 /* AccessibilityPassUITests.swift */; };
 		B3A1F4D6E8C0235791ABCD01 /* AppHandoffRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppHandoffRouter.swift; sourceTree = "<group>"; };
 		B3A2F4D6E8C0235791ABCD02 /* TVAppEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVAppEntity.swift; sourceTree = "<group>"; };
 		B3A3F4D6E8C0235791ABCD03 /* RemoteIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteIntents.swift; sourceTree = "<group>"; };
