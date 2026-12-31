@@ -71,8 +71,8 @@ public final class WebOSStore {
     @ObservationIgnored private var lastReportedMute: Bool?
 
     public init(
-        transport: any WebSocketTransport = URLSessionWebSocketTransport(),
-        pointerTransport: any WebSocketTransport = URLSessionWebSocketTransport(),
+        transport: (any WebSocketTransport)? = nil,
+        pointerTransport: (any WebSocketTransport)? = nil,
         keychain: any KeychainStoring = KeychainClientKeyStore(),
         profileStore: TVProfileStore = TVProfileStore(),
         dataStore: any KeyValueDataStore = UserDefaultsDataStore(),
@@ -83,8 +83,10 @@ public final class WebOSStore {
         clientConfiguration: WebOSClientConfiguration = WebOSClientConfiguration(),
         discovery: any TVDiscovering = BonjourTVBrowser()
     ) {
+        let resolvedTransport = transport ?? Self.makeDefaultTransport(keychain: keychain)
+        let resolvedPointerTransport = pointerTransport ?? Self.makeDefaultTransport(keychain: keychain)
         let client = WebOSClient(
-            transport: transport,
+            transport: resolvedTransport,
             keychain: keychain,
             sleeper: sleeper,
             randomSource: randomSource,
@@ -93,7 +95,7 @@ public final class WebOSStore {
         self.client = client
         self.pointerClient = PointerInputClient(
             provider: client,
-            transport: pointerTransport,
+            transport: resolvedPointerTransport,
             sleeper: sleeper,
             configuration: pointerConfiguration
         )
@@ -105,6 +107,12 @@ public final class WebOSStore {
         self.pairingTimeoutSeconds = clientConfiguration.pairingTimeoutSeconds
         self.wakeOnLANRetries = UnicastWoLClient.defaultRetries
         self.wakeOnLANRetryIntervalSeconds = UnicastWoLClient.defaultRetryIntervalSeconds
+    }
+
+    /// Production transports must share the store's Keychain so `LocalTLSDelegate`
+    /// can persist and verify TOFU certificate fingerprints for `wss://`.
+    static func makeDefaultTransport(keychain: any KeychainStoring) -> any WebSocketTransport {
+        URLSessionWebSocketTransport(keychain: keychain)
     }
 
     deinit {

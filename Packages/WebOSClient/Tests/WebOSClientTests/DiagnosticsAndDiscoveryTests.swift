@@ -348,6 +348,13 @@ struct DiagnosticsSnapshotTests {
 @Suite("WebOSStore diagnostics, pairing, discovery and preview state")
 @MainActor
 struct DiagnosticsAndDiscoveryStoreTests {
+    @Test func defaultTransportReceivesKeychainForTOFUPinning() async {
+        let keychain = InMemoryKeychainStore()
+        let transport = WebOSStore.makeDefaultTransport(keychain: keychain)
+        let urlSessionTransport = transport as? URLSessionWebSocketTransport
+        #expect(await urlSessionTransport?.isTOFUPinningKeychainConfigured == true)
+    }
+
     @Test func makeDiagnosticsSnapshotReflectsActiveProfileAndNeverLeaksClientKey() async throws {
         let harness = M5Harness()
         await harness.store.bootstrap()

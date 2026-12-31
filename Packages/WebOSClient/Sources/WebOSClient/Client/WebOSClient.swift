@@ -291,15 +291,19 @@ public actor WebOSClient {
         case .powerOff:
             return try await sendRequest(uri: SSAPURI.turnOff)
         case .screenOff:
-            return try await sendRequest(
+            let response = try await sendRequest(
                 uri: SSAPURI.turnOffScreen,
                 payload: ["standbyMode": .string("active")]
             )
+            publishPowerState(.screenOff)
+            return response
         case .screenOn:
-            return try await sendRequest(
+            let response = try await sendRequest(
                 uri: SSAPURI.turnOnScreen,
                 payload: ["standbyMode": .string("active")]
             )
+            publishPowerState(.active)
+            return response
         case .setBrightness(let brightness):
             let clamped = max(0, min(100, brightness))
             return try await sendSettingsUpdate([
@@ -324,6 +328,18 @@ public actor WebOSClient {
             return try await sendRequest(uri: SSAPURI.createToast, payload: ["message": .string(message)])
         default:
             throw WebOSError.pointerSocketUnavailable
+        }
+    }
+
+    /// Publishes a confirmed panel power transition so `WebOSStore` keeps the
+    /// optimistic screen state even when the TV does not push `getPowerState`.
+    private func publishPowerState(_ state: PowerState) {
+        var updated = tvState
+        updated.powerState = state
+        guard updated != tvState else { return }
+        tvState = updated
+        for listener in tvStateListeners.values {
+            listener.yield(updated)
         }
     }
 

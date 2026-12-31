@@ -294,6 +294,21 @@ struct WebOSClientTests {
         await client.disconnect()
     }
 
+    @Test func screenCommandsPublishPowerStateTransitions() async throws {
+        let transport = MockWebSocketTransport()
+        autoRespondRegistered(transport: transport)
+        let client = WebOSClient(transport: transport, keychain: InMemoryKeychainStore(), sleeper: RecordingSleeper())
+        try await client.connect(to: profile)
+
+        #expect(await client.tvState.powerState == .active)
+        _ = try await client.sendCommand(.screenOff)
+        #expect(await client.tvState.powerState == .screenOff)
+        _ = try await client.sendCommand(.screenOn)
+        #expect(await client.tvState.powerState == .active)
+
+        await client.disconnect()
+    }
+
     @Test func keepaliveFailureTriggersReconnectAndResubscribes() async throws {
         let transport = MockWebSocketTransport()
         let keychain = InMemoryKeychainStore()

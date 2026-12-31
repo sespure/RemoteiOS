@@ -32,6 +32,11 @@ public actor URLSessionWebSocketTransport: WebSocketTransport {
         self.enableTOFUPinning = enableTOFUPinning
     }
 
+    /// Test seam confirming a transport was constructed with TOFU Keychain access.
+    var isTOFUPinningKeychainConfigured: Bool {
+        keychain != nil
+    }
+
     /// Validates the URL scheme, port, allowed TV host, and exact host match without opening a network connection.
     static func validateEndpoint(url: URL, allowedLocalHost: String) throws(WebOSError) -> ValidatedEndpoint {
         guard let rawScheme = url.scheme?.lowercased(), rawScheme == "ws" || rawScheme == "wss" else {
