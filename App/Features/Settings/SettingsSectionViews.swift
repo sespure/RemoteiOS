@@ -10,27 +10,33 @@ import WebOSClient
 /// and compresses when the viewport is short.
 enum SettingsMetrics {
     static func sheetTopPadding(isCompactHeight: Bool) -> CGFloat {
-        isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
+        isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm
     }
 
     static func sheetBottomPadding(isCompactHeight: Bool) -> CGFloat {
-        isCompactHeight ? RemoteiOSSpacing.xxl : RemoteiOSSpacing.xxxl
+        isCompactHeight ? RemoteiOSSpacing.xl : RemoteiOSSpacing.xxl
     }
 
     static func sectionSpacing(isCompactHeight: Bool) -> CGFloat {
-        isCompactHeight ? RemoteiOSSpacing.lg : RemoteiOSSpacing.xl
+        isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSSpacing.lg
     }
 
     static func sectionHeaderSpacing(isCompactHeight: Bool) -> CGFloat {
-        isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
+        isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm
     }
 
+    /// Horizontal inner padding for grouped section cards.
     static func cardPadding(isCompactHeight: Bool) -> CGFloat {
         isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSLayout.cardPadding
     }
 
+    /// Vertical inner padding for grouped section cards.
+    static func cardVerticalPadding(isCompactHeight: Bool) -> CGFloat {
+        isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md
+    }
+
     static func rowVerticalPadding(isCompactHeight: Bool) -> CGFloat {
-        isCompactHeight ? RemoteiOSSpacing.xs : RemoteiOSSpacing.sm
+        isCompactHeight ? 0 : RemoteiOSSpacing.xs
     }
 
     static func controlSpacing(isCompactHeight: Bool) -> CGFloat {
@@ -65,7 +71,8 @@ struct SettingsSectionCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             content
         }
-        .padding(SettingsMetrics.cardPadding(isCompactHeight: isCompactHeight))
+        .padding(.horizontal, SettingsMetrics.cardPadding(isCompactHeight: isCompactHeight))
+        .padding(.vertical, SettingsMetrics.cardVerticalPadding(isCompactHeight: isCompactHeight))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(fill, in: shape)
         .overlay {

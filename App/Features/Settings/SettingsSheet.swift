@@ -53,6 +53,7 @@ struct SettingsSheet: View {
                 .accessibilityIdentifier("settingsContent")
             }
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
