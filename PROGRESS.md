@@ -167,6 +167,8 @@
 - [ ] `M5.61` Restore native interactive Liquid Glass press/hold/drag effect on `Apps` tab tiles while keeping `Active` badge removed and accent highlight intact.
 - [ ] `M5.62` Fix disappearing D-Pad Up/Down outer borders in light mode.
 - [ ] `M5.63` Decouple `Home` and `Mute` from `GlassCluster` so their spacing matches `Back` and Picture Mode (no metaball merging).
+- [ ] `M5.64` Restore dimensional Liquid Glass volume and specular depth on active `Apps` tab cards in light and dark modes (keep `Active` badge removed).
+- [ ] `M5.65` Wrap `Picture Mode` + `Back` and `Mute` + `Home` each in `GlassCluster(spacing: 2)` so they stay separate at rest and smoothly stick/merge on press and drag.
 - **M5.13–M5.18 implementation notes (2026-12-29, uncommitted as requested):**
   - `M5.13`: `DPadArcSegmentShape` defaults to `cornerRadius = 0` with straight radial arrow edges. `CircularDPadView` uses `GlassCluster(spacing: 0)` and disables paint-spill bleed on overlapping arc segments while keeping strictly clipped per-button press gradients; standalone/color-key buttons (`RemoteColorKeyButton`, `OK`, `Play/Pause`) render a `~1.5×` blurred same-color paint-spill blot underneath while pressed (honoring Reduce Transparency / Reduce Motion).
   - `M5.14`: `dpadDiameter` enlarged to `204/236pt` and `sliderWidth` to `48/54pt`; the 5 navigation buttons and 4 color buttons expand full-width across their rows; `Screen Off` uses `.glassControl` when active and `.glassPrimary` only when screen is off.
