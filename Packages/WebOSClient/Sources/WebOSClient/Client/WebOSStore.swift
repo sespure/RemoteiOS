@@ -45,6 +45,9 @@ public final class WebOSStore {
     public private(set) var effectiveIsMuted: Bool = false
     /// Local playback toggle state updated by `.play`, `.pause`, and `.stop` commands.
     public private(set) var isPlaying: Bool = false
+    /// Suppresses reconnect status cards during an automatic foreground return.
+    /// The top-left TV connection pill remains the only reconnect feedback.
+    public private(set) var isSilentForegroundReconnect = false
 
     // MARK: - Dependencies & internal state
 
@@ -199,11 +202,15 @@ public final class WebOSStore {
             }
         case .failed(let error):
             pairingDeadline = nil
+            isSilentForegroundReconnect = false
             lastError = error
         case .connected:
             pairingDeadline = nil
+            isSilentForegroundReconnect = false
             lastError = nil
-        case .disconnected, .connecting, .reconnecting:
+        case .disconnected:
+            pairingDeadline = nil
+        case .connecting, .reconnecting:
             pairingDeadline = nil
         }
 
@@ -410,6 +417,7 @@ public final class WebOSStore {
 
     /// Manually disconnects the primary session and clears the transient error surface.
     public func disconnect() async {
+        isSilentForegroundReconnect = false
         shouldReconnectOnForeground = false
         foregroundReconnectProfileID = nil
         await client.disconnect()
@@ -424,7 +432,8 @@ public final class WebOSStore {
 
     @discardableResult
     public func reconnect() async -> Bool {
-        await connect(to: activeProfile)
+        isSilentForegroundReconnect = false
+        return await connect(to: activeProfile)
     }
 
     // MARK: - Commands
@@ -731,7 +740,15 @@ public final class WebOSStore {
             return false
         }
         do {
-            try await pointerClient.button(for: command)
+            do {
+                try await pointerClient.button(for: command)
+            } catch {
+                guard connectionState == .connected, Self.shouldRetryPointerError(error) else {
+                    throw error
+                }
+                try await pointerClient.button(for: command)
+            }
+            lastError = nil
             return true
         } catch {
             lastError = Self.mapError(error)
@@ -755,6 +772,9 @@ public final class WebOSStore {
             break
 
         case .background:
+            if activeProfile?.alwaysReady == true {
+                break
+            }
             if autoReconnectEnabled && Self.isActiveOrPendingSession(connectionState) {
                 foregroundReconnectProfileID = await client.activeProfile?.id
                 shouldReconnectOnForeground = foregroundReconnectProfileID != nil
@@ -763,7 +783,15 @@ public final class WebOSStore {
             await syncSnapshotFromClient()
 
         case .active:
-            if previousState == .background || shouldReconnectOnForeground {
+            if activeProfile?.alwaysReady == true,
+               previousState == .background,
+               let profile = activeProfile {
+                let currentState = await client.connectionState
+                if currentState == .disconnected {
+                    isSilentForegroundReconnect = true
+                    _ = await connect(to: profile)
+                }
+            } else if previousState == .background || shouldReconnectOnForeground {
                 guard shouldReconnectOnForeground, autoReconnectEnabled else {
                     shouldReconnectOnForeground = false
                     break
@@ -775,6 +803,7 @@ public final class WebOSStore {
                       let profile = profiles.first(where: { $0.id == profileID }) else { break }
                 let currentState = await client.connectionState
                 if currentState == .disconnected {
+                    isSilentForegroundReconnect = true
                     _ = await connect(to: profile)
                 }
             } else if previousState == .inactive && connectionState == .connected {

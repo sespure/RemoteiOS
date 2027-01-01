@@ -62,7 +62,7 @@ struct RootShellView: View {
                 }
             }
 
-            if let error = store.lastError {
+            if let error = store.lastError, !store.isSilentForegroundReconnect {
                 ShellErrorPillBanner(error: error) {
                     withAnimation(reduceMotion ? nil : RemoteMotion.quick) {
                         store.clearLastError()
