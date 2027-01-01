@@ -3,6 +3,7 @@
 > Phased roadmap from repository initialization (M0) through open-source release (M8).
 > Milestones and task IDs match 1:1 with [PROGRESS.md](PROGRESS.md).
 > Target baseline: **iOS 27.0 (`24A434`)**, **Xcode 27.0 (`27A266a`)**, **Swift 6.4**, **iPhone-only**, **English-only**, **Free Personal Team**, **LG webOS 25 (`10.3.2-34`)**, **zero third-party dependencies**.
+> **AI Agent Rules:** See [AGENTS.md](AGENTS.md) for all mandatory build/test, device, commit/push, and coding rules.
 
 ---
 
@@ -32,7 +33,7 @@ flowchart LR
   - `M0.1` Create directory skeleton with `.gitkeep` placeholders.
   - `M0.2` Create comprehensive Swift/Xcode/macOS `.gitignore`.
   - `M0.3` Write `SPEC.md`, `PLAN.md`, and `PROGRESS.md` aligned to verified iOS 27.0 SDK findings.
-  - `M0.4` Add exact canonical GNU AGPL-3.0 text to `LICENSE`.
+  - `M0.4` Add canonical license text to `LICENSE` (originally AGPL-3.0; switched to MIT on 2027-01-01 for App Store & PR compatibility).
   - `M0.5` Confirm user clarifying answers (`RemoteiOS`, Personal Team, physical-remote-first MVP, iPhone-only, English-only, webOS 25 `10.3.2-34`, Apple TV Remote-style layout, full haptics enabled).
   - `M0.6` Create `Packages/WebOSClient/Package.swift` (`swift-tools-version: 6.4`, `.iOS(.v27)`, `.swiftLanguageMode(.v6)`) and base iPhone-only Xcode project (`TARGETED_DEVICE_FAMILY = 1`) with app, extension, and test targets.
 - **Dependencies:** None.
@@ -152,7 +153,7 @@ flowchart LR
   - `M5.2` Build `Touchpad` screen with drag/tap/two-finger scroll gestures, 30–60 Hz bridge, `glassClearOverlay` quick bar, and VoiceOver direct-interaction + accessible toolbar fallback. *(Revised by `M5.10`, `M5.16`, `M5.17`.)*
   - `M5.3` Build `Apps` screen (installed apps & HDMI inputs list, foreground badge, soft scroll edges, `.tabBarMinimizeBehavior(.onScrollDown)`). *(Revised by `M5.11`, `M5.18`.)*
   - `M5.4` Build `TVManager` sheets (profiles CRUD, RFC1918 IP validation, optional Bonjour scan, pairing countdown flow, privacy-safe Diagnostics excluding `client-key`).
-  - `M5.5` Build `Settings` sheet (appearance, accent, haptics, touchpad tuning, default `wss://`/`ws://`, WoL retries, Screen-Off visibility, AGPL-3.0 & privacy info). *(Extended by `M5.12` with pinned tile count/selection.)*
+  - `M5.5` Build `Settings` sheet (appearance, accent, haptics, touchpad tuning, default `wss://`/`ws://`, WoL retries, Screen-Off visibility, MIT license & privacy info). *(Extended by `M5.12` with pinned tile count/selection.)*
   - `M5.6` Implement compact-height (`< 750pt`) iPhone portrait layout safeguards and baseline LTR hardware-cluster ergonomics (additional languages / RTL deferred past v1).
   - `M5.7` Remote layout revision: remove the in-tab "Remote" title and duplicate TV Manager button; remove the TV name/IP/status summary card; replace it with a 2-column pinned app tile grid (4 or 6 pins selectable, with an app picker); remove bottom Power Off and Disconnect actions; move Screen Off/On between the Channel Up/Down buttons; remove 1-step Volume Up/Down buttons.
   - `M5.8` Physical-remote controls & press feedback: circular D-pad ring with four arrow segments and a large inset central OK filling the interior with a small separation margin (small outer ring margins); vertical TV brightness slider left of main controls and vertical volume slider right with a single Mute button directly beneath it; accent-tinted main controls retain Liquid Glass; pressing an accent-tinted control reveals a same-color gradient.
@@ -256,14 +257,14 @@ flowchart LR
 
 ## M8 — Open-Source Release & Documentation
 
-- **Goal:** Prepare a clean, auditable, AGPL-3.0–compliant open-source release.
+- **Goal:** Prepare a clean, auditable, MIT-licensed open-source release ready for GitHub and the Apple App Store.
 - **Tasks:**
-  - `M8.1` Write user-facing `README.md` (features, LG TV prerequisites, WoL/static-IP setup, Personal Team 7-day signing notes, build instructions, AGPL-3.0 notice).
+  - `M8.1` Write user-facing `README.md` (features, LG TV prerequisites, WoL/static-IP setup, Personal Team 7-day signing notes, build instructions, MIT notice).
   - `M8.2` Add `CONTRIBUTING.md` (English Conventional Commits, banned API rules, testing expectations) and `PRIVACY.md` (local-only, zero telemetry).
-  - `M8.3` Verify copyright & `SPDX-License-Identifier: AGPL-3.0-or-later` headers across all source files and confirm verbatim `LICENSE`.
+  - `M8.3` Verify copyright & `SPDX-License-Identifier: MIT` headers across all source files and confirm verbatim `LICENSE`.
   - `M8.4` Run final clean-room audit (no secrets, no `client-key` samples, no unused files, zero banned APIs, zero `#available` guards).
   - `M8.5` Tag initial release (`v0.1.0` / `v1.0.0`, TBD).
 - **Dependencies:** M7.
 - **Risks & Mitigations:**
-  - *Missing canonical `LICENSE` text* → Release is blocked until exact GNU AGPL-3.0 text is committed.
-- **Definition of Done:** Clean repository ready for public publication with verified AGPL-3.0 compliance, passing tests, and complete documentation.
+  - *Missing canonical `LICENSE` text* → Resolved (`LICENSE` contains verbatim MIT text).
+- **Definition of Done:** Clean repository ready for public publication with verified MIT compliance, passing tests, and complete documentation.

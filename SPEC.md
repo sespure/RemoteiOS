@@ -6,7 +6,7 @@
 > **Target Device & Locale:** iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), English-only UI for v1
 > **Primary Test TV:** LG **webOS 25** (`10.3.2-34`)
 > **Signing Model:** Free Apple **Personal Team** (no App Groups, no shared Keychain, no multicast entitlement, 7-day signing)
-> **License:** GNU AGPL-3.0 ([LICENSE](LICENSE) present verbatim)
+> **License:** MIT ([LICENSE](LICENSE) present verbatim)
 
 ---
 
@@ -228,7 +228,7 @@ Because the deployment target is iOS 27.0, the following rules are strictly enfo
   - **Diagnostics view (privacy-safe):** Uses the **same colors and grouped surface fills as `Settings`** (`M5.44`). Shows connection state, endpoint (`ip:port`), scheme, last error code, latency, reconnect attempt count, and certificate SHA-256 fingerprint. **MUST NEVER print, log, or export `client-key`.**
 - **Settings:**
   - Vertical-only scrolling (no unintended left/right horizontal scroll). Align the **`Settings` title horizontally opposite the `Done` button** and shift `Appearance` and subsequent sections upward to remove unused top space, while keeping existing scroll behavior unchanged (`M4.24`). Section blocks use **iOS Settings–style grouped fills** — gray in dark mode and white in light mode depending on the active theme. Tighten excessive empty vertical padding inside the **`Haptics` card and all similar grouped section cards/cells** so text sits higher/more compactly (`M4.24`).
-  - Appearance (System / Dark / Light, Accent choice — manual theme changes apply **immediately to the open Settings sheet** without close/reopen), **Auto-Reconnect to Last TV** toggle (automatically connects to the previously connected TV on app launch or foreground return without tapping Connect; see `M1.13`), **Swap Volume & Brightness Sides** toggle (`M5.53` — swaps the left/right placement of the Brightness + Picture Mode + `Back` group and the Volume + `Mute` + `Home` group together), Haptics toggle, Touchpad sensitivity & scroll inversion, Default transport preference (`wss://` vs `ws://`), WoL retry count (2–3), Screen-Off button visibility, **pinned app selection fixed to 4 default tiles** (6-tile option removed), About / Open-Source License (AGPL-3.0) / Privacy statement (local-only, zero telemetry).
+  - Appearance (System / Dark / Light, Accent choice — manual theme changes apply **immediately to the open Settings sheet** without close/reopen), **Auto-Reconnect to Last TV** toggle (automatically connects to the previously connected TV on app launch or foreground return without tapping Connect; see `M1.13`), **Swap Volume & Brightness Sides** toggle (`M5.53` — swaps the left/right placement of the Brightness + Picture Mode + `Back` group and the Volume + `Mute` + `Home` group together), Haptics toggle, Touchpad sensitivity & scroll inversion, Default transport preference (`wss://` vs `ws://`), WoL retry count (2–3), Screen-Off button visibility, **pinned app selection fixed to 4 default tiles** (6-tile option removed), About / Open-Source License (MIT) / Privacy statement (local-only, zero telemetry).
 
 ### 4.4 Device, Layout & Localization Notes
 
@@ -488,23 +488,24 @@ Because free Personal Teams lack App Groups (`group.*`) and shared Keychain acce
 ### Extensions & Release
 - [x] Home Screen widgets (`small`, `medium`, `large`) and Control Center `ControlWidgetButton` implement the Personal Team execution split (`Open` & authenticated SSAP foreground handoff, configured WoL background).
 - [x] `NSLocalNetworkUsageDescription` present in both main app and extension `Info.plist`.
-- [ ] Full canonical GNU AGPL-3.0 `LICENSE` present; privacy policy states local-only / zero telemetry.
+- [x] Full canonical MIT `LICENSE` present; privacy policy states local-only / zero telemetry.
 - [ ] All repository docs, comments, identifiers, and commit messages are in English.
 
 ---
 
 ## 11. Licensing, Privacy & Commit Conventions
 
-### 11.1 GNU AGPL-3.0 Summary
+### 11.1 MIT License Summary
 
-`RemoteiOS` is intended to be licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**:
+`RemoteiOS` is licensed under the **MIT License** (switched from GNU AGPL-3.0 on 2027-01-01 to allow seamless App Store publication and external contributions without requiring a CLA):
 
-- **Copyleft:** Derivative works and modified versions distributed to others must also be licensed under AGPL-3.0 with full corresponding source code provided.
-- **Network interaction clause:** If a modified version is made available to users over a network, those users must be given an opportunity to receive the corresponding source code.
+- **Permissive:** Anyone may use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software.
+- **App Store & contributions:** External pull requests can be accepted directly and published to the Apple App Store without GPL/AGPL DRM conflicts.
+- **Notice requirement:** The copyright notice and permission notice must be included in all copies or substantial portions of the software.
 - **No warranty:** Software is provided as-is, without warranty of any kind.
-- **Source headers:** New source files carry a concise copyright & `SPDX-License-Identifier: AGPL-3.0-or-later` header (exact copyright holder name TBD).
+- **Source headers:** All source files carry `// SPDX-License-Identifier: MIT`.
 
-*(This is an engineering summary, not legal advice. The exact canonical GNU AGPL-3.0 text must be placed in `LICENSE` prior to public release.)*
+*(This is an engineering summary, not legal advice. The exact canonical MIT text is in `LICENSE`.)*
 
 ### 11.2 Privacy Stance
 
@@ -521,3 +522,7 @@ All commit messages use English **Conventional Commits**:
 - `refactor:` — code restructuring without behavior change
 - `test:` — adding or updating tests
 - `chore:` — tooling, skeleton, build config, maintenance
+
+### 11.4 AI Agent Workflow Rules
+
+See [AGENTS.md](AGENTS.md) for the consolidated mandatory rules (iPhone 17e simulator-only builds/tests, physical iPhone 15 restriction, per-task commits, auto-push, banned APIs, Liquid Glass, accessibility, security, and Personal Team rules).

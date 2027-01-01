@@ -2,6 +2,7 @@
 
 > Live tracking document synchronized 1:1 with [PLAN.md](PLAN.md).
 > Last updated: 2026-12-31 (`M7.7` complete; `M7.6` simulator pass complete on iPhone 17e + iPhone 18 Pro; `M7.1`–`M7.5` audit/runbook complete and a partial real-LG-TV pass executed via simulator/host scripts; fixed `WebOSStore` TOFU Keychain wiring bug; queued UI polish `M4.24`, `M5.50`–`M5.53` not started; physical-iPhone M7 items remain pending under the user's simulator-only build constraint).
+> **AI Agent Rules:** See [AGENTS.md](AGENTS.md) for all mandatory build/test, device, commit/push, and coding rules.
 
 ---
 
@@ -11,7 +12,7 @@
 - [x] `M0.1` Create directory skeleton with `.gitkeep` placeholders.
 - [x] `M0.2` Create comprehensive Swift/Xcode/macOS `.gitignore`.
 - [x] `M0.3` Write `SPEC.md`, `PLAN.md`, and `PROGRESS.md` aligned to verified iOS 27.0 SDK findings.
-- [x] `M0.4` Add exact canonical GNU AGPL-3.0 text to `LICENSE` (661 lines, 34,523 bytes fetched verbatim from GNU).
+- [x] `M0.4` Add canonical license text to `LICENSE` (originally AGPL-3.0; switched to MIT on 2027-01-01).
 - [x] `M0.5` Confirm user clarifying answers (`RemoteiOS`, Personal Team, physical-remote-first MVP, iPhone-only, English-only, webOS 25 `10.3.2-34`, Apple TV Remote-style layout, full haptics enabled).
 - [x] `M0.6` Create `Packages/WebOSClient/Package.swift` (`swift-tools-version: 6.4`, `.iOS(.v27)`, `.swiftLanguageMode(.v6)`) and base iPhone-only Xcode project (`TARGETED_DEVICE_FAMILY = 1`) with app, extension, and test targets.
 
@@ -100,7 +101,7 @@
 - [x] `M5.2` Build `Touchpad` screen with drag/tap/two-finger scroll gestures, 30–60 Hz bridge, `glassClearOverlay` quick bar, and VoiceOver direct-interaction + accessible toolbar fallback.
 - [x] `M5.3` Build `Apps` screen (installed apps & HDMI inputs list, foreground badge, soft scroll edges, `.tabBarMinimizeBehavior(.onScrollDown)`).
 - [x] `M5.4` Build `TVManager` sheets (profiles CRUD, RFC1918 IP validation, optional Bonjour scan, pairing countdown flow, privacy-safe Diagnostics excluding `client-key`).
-- [x] `M5.5` Build `Settings` sheet (appearance, accent, haptics, touchpad tuning, default `wss://`/`ws://`, WoL retries, Screen-Off visibility, AGPL-3.0 & privacy info).
+- [x] `M5.5` Build `Settings` sheet (appearance, accent, haptics, touchpad tuning, default `wss://`/`ws://`, WoL retries, Screen-Off visibility, MIT license & privacy info).
 - [x] `M5.6` Implement compact-height (`< 750pt`) iPhone portrait layout safeguards and baseline LTR hardware-cluster ergonomics (additional languages / RTL deferred past v1).
 - [x] `M5.7` Remote layout revision: remove in-tab "Remote" title and duplicate TV Manager button; replace TV name/IP/status summary card with 2-column pinned app tiles (4 or 6 selectable, app picker); remove bottom Power Off and Disconnect; move Screen Off/On between Channel Up/Down; remove 1-step Volume Up/Down buttons.
 - [x] `M5.8` Physical-remote controls & press feedback: circular D-pad ring with four arrow segments and large inset OK; vertical brightness slider left, vertical volume slider right with Mute beneath; accent-tinted Liquid Glass main controls reveal a same-color gradient on press.
@@ -209,9 +210,9 @@
 - Validation (2026-12-31): `swift test --package-path Packages/WebOSClient` passed **266 tests in 20 suites**; Release simulator build (`generic/platform=iOS Simulator`) succeeded with zero warnings/errors; Xcode unit tests passed **27 tests**; rewritten UI tests passed **8/8** twice; accessibility pass **11/11** on iPhone 17e and **11/11** on iPhone 18 Pro; full `xcodebuild test` on iPhone 17e passed **all targets** (46 tests: 27 unit + 8 UI + 11 accessibility); both `Info.plist` files and `project.pbxproj` pass `plutil -lint`; SPDX and banned-API scans are clean.
 
 ### M8 — Open-Source Release & Documentation
-- [ ] `M8.1` Write user-facing `README.md` (features, LG TV prerequisites, WoL/static-IP setup, Personal Team 7-day signing notes, build instructions, AGPL-3.0 notice).
+- [ ] `M8.1` Write user-facing `README.md` (features, LG TV prerequisites, WoL/static-IP setup, Personal Team 7-day signing notes, build instructions, MIT notice).
 - [ ] `M8.2` Add `CONTRIBUTING.md` (English Conventional Commits, banned API rules, testing expectations) and `PRIVACY.md` (local-only, zero telemetry).
-- [ ] `M8.3` Verify copyright & `SPDX-License-Identifier: AGPL-3.0-or-later` headers across all source files and confirm verbatim `LICENSE`.
+- [ ] `M8.3` Verify copyright & `SPDX-License-Identifier: MIT` headers across all source files and confirm verbatim `LICENSE`.
 - [ ] `M8.4` Run final clean-room audit (no secrets, no `client-key` samples, no unused files, zero banned APIs, zero `#available` guards).
 - [ ] `M8.5` Tag initial release (`v0.1.0` / `v1.0.0`, TBD).
 
@@ -228,14 +229,15 @@
 | **ADR-005** | **3-tab floating Liquid Glass `TabView` (`Remote`, `Touchpad`, `Apps`)** + in-Remote `D-Pad \| Media \| 123` | Reduces tab-bar crowding and keeps thumb travel shorter compared to a 4-tab layout | Accepted |
 | **ADR-006** | **Personal Team zero-App-Group split** for intents (Open & SSAP = Foreground Handoff; WoL = background) | Free Personal Teams have no App Groups or shared Keychain access group; keeps `client-key` private with paid-team `accessGroup` seam ready | Accepted |
 | **ADR-007** | Enforce `AppIntent.supportedModes` (ban deprecated `openAppWhenRun` and `ForegroundContinuableIntent`) | Clean iOS 27.0 alignment and explicit background vs. foreground execution modeling | Accepted |
-| **ADR-008** | License under **GNU AGPL-3.0** | Strong copyleft including network interaction disclosure; matches project open-source intent | Accepted |
+| **ADR-008** | License under **GNU AGPL-3.0** | Initial copyleft choice | Superseded by ADR-009 |
+| **ADR-009** | Switch license to **MIT** (2027-01-01) | App Store compatible and allows accepting external PRs without requiring a CLA | Accepted |
 
 ---
 
 ## Risks, Blockers & Open Questions
 
 ### Active Blockers
-- None (`LICENSE` resolved with canonical GNU AGPL-3.0 text from `https://www.gnu.org/licenses/agpl-3.0.txt`).
+- None (`LICENSE` contains verbatim MIT License text).
 
 ### Confirmed Decisions (from User Answers)
 1. **App Name:** `RemoteiOS` (Bundle ID prefix `com.example.remoteios` and copyright holder name still editable before signing/release).
@@ -247,7 +249,7 @@
 7. **Design & Haptics:** **Apple TV Remote–inspired** Liquid Glass layout (dark-room minimalist, clean centered clickpad/D-pad, uncluttered circular controls) with **full haptics enabled by default**.
 
 ### Remaining Open Details (Non-Blocking for `M0.6`)
-- **Bundle ID prefix & AGPL-3.0 copyright holder name** (defaulting to `com.example.remoteios` until user supplies personal domain/name).
+- **Bundle ID prefix & copyright holder name** (defaulting to `com.example.remoteios` until user supplies personal domain/name).
 - **Physical iPhone LAN access & TV network mode** (confirm Ethernet vs. Wi-Fi and static IP/DHCP reservation before `M7`).
 
 ### Technical Risks & Testing Gaps
