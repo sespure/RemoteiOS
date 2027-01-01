@@ -291,19 +291,15 @@ public actor WebOSClient {
         case .powerOff:
             return try await sendRequest(uri: SSAPURI.turnOff)
         case .screenOff:
-            let response = try await sendRequest(
+            return try await sendScreenCommand(
                 uri: SSAPURI.turnOffScreen,
-                payload: ["standbyMode": .string("active")]
+                resultingPowerState: .screenOff
             )
-            publishPowerState(.screenOff)
-            return response
         case .screenOn:
-            let response = try await sendRequest(
+            return try await sendScreenCommand(
                 uri: SSAPURI.turnOnScreen,
-                payload: ["standbyMode": .string("active")]
+                resultingPowerState: .active
             )
-            publishPowerState(.active)
-            return response
         case .setBrightness(let brightness):
             let clamped = max(0, min(100, brightness))
             return try await sendSettingsUpdate([
@@ -328,6 +324,27 @@ public actor WebOSClient {
             return try await sendRequest(uri: SSAPURI.createToast, payload: ["message": .string(message)])
         default:
             throw WebOSError.pointerSocketUnavailable
+        }
+    }
+
+    /// Sends a screen power command, mapping TV `401` denials to
+    /// `authorizationRequired` and publishing the new power state only on success.
+    private func sendScreenCommand(
+        uri: String,
+        resultingPowerState: PowerState
+    ) async throws -> SSAPEnvelope {
+        do {
+            let response = try await sendRequest(
+                uri: uri,
+                payload: ["standbyMode": .string("active")]
+            )
+            publishPowerState(resultingPowerState)
+            return response
+        } catch let error as WebOSError {
+            if case .tvError(let code, let message) = error, code == 401 {
+                throw WebOSError.authorizationRequired(code: 401, message: message)
+            }
+            throw error
         }
     }
 

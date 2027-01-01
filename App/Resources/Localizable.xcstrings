@@ -4129,13 +4129,13 @@
         }
       }
     },
-    "TV denied this settings request" : {
+    "TV denied this request" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TV denied this settings request"
+            "value" : "TV denied this request"
           }
         }
       }

@@ -309,6 +309,120 @@ struct WebOSClientTests {
         await client.disconnect()
     }
 
+    @Test func screenOffAuthorizationFailureSuggestsRepairWithoutDeletingSavedKey() async throws {
+        let transport = MockWebSocketTransport()
+        let keychain = InMemoryKeychainStore()
+        try keychain.saveString("stored-test-key", forAccount: profile.keychainAccount)
+        transport.onSend = { text, mock in
+            guard let env = try? SSAPCodec.decode(text), let id = env.id else { return }
+            switch env.type {
+            case .register:
+                let registered = SSAPEnvelope(id: id, type: .registered)
+                if let json = try? SSAPCodec.encode(registered) { mock.enqueueInbound(json) }
+            case .subscribe, .request:
+                let reply: SSAPEnvelope
+                if env.uri == SSAPURI.turnOffScreen {
+                    reply = SSAPEnvelope(id: id, type: .error, error: "401 insufficient permissions")
+                } else {
+                    reply = SSAPEnvelope(
+                        id: id,
+                        type: .response,
+                        uri: env.uri,
+                        payload: Self.cannedPayload(for: env.uri)
+                    )
+                }
+                if let json = try? SSAPCodec.encode(reply) { mock.enqueueInbound(json) }
+            default:
+                break
+            }
+        }
+
+        let client = WebOSClient(transport: transport, keychain: keychain, sleeper: RecordingSleeper())
+        try await client.connect(to: profile)
+        #expect(await client.tvState.powerState == .active)
+        transport.resetSentFrames()
+        await #expect(throws: WebOSError.authorizationRequired(code: 401, message: "401 insufficient permissions")) {
+            _ = try await client.sendCommand(.screenOff)
+        }
+        #expect(transport.allSentEnvelopes.compactMap(\.uri) == [SSAPURI.turnOffScreen])
+        #expect(try keychain.readString(forAccount: profile.keychainAccount) == "stored-test-key")
+        #expect(await client.tvState.powerState == .active)
+        await client.disconnect()
+    }
+
+    @Test func screenOnAuthorizationFailureSuggestsRepairWithoutDeletingSavedKey() async throws {
+        let transport = MockWebSocketTransport()
+        let keychain = InMemoryKeychainStore()
+        try keychain.saveString("stored-test-key", forAccount: profile.keychainAccount)
+        transport.onSend = { text, mock in
+            guard let env = try? SSAPCodec.decode(text), let id = env.id else { return }
+            switch env.type {
+            case .register:
+                let registered = SSAPEnvelope(id: id, type: .registered)
+                if let json = try? SSAPCodec.encode(registered) { mock.enqueueInbound(json) }
+            case .subscribe, .request:
+                let reply: SSAPEnvelope
+                if env.uri == SSAPURI.turnOnScreen {
+                    reply = SSAPEnvelope(id: id, type: .error, error: "401 insufficient permissions")
+                } else {
+                    reply = SSAPEnvelope(
+                        id: id,
+                        type: .response,
+                        uri: env.uri,
+                        payload: Self.cannedPayload(for: env.uri)
+                    )
+                }
+                if let json = try? SSAPCodec.encode(reply) { mock.enqueueInbound(json) }
+            default:
+                break
+            }
+        }
+
+        let client = WebOSClient(transport: transport, keychain: keychain, sleeper: RecordingSleeper())
+        try await client.connect(to: profile)
+        _ = try await client.sendCommand(.screenOff)
+        #expect(await client.tvState.powerState == .screenOff)
+        transport.resetSentFrames()
+        await #expect(throws: WebOSError.authorizationRequired(code: 401, message: "401 insufficient permissions")) {
+            _ = try await client.sendCommand(.screenOn)
+        }
+        #expect(transport.allSentEnvelopes.compactMap(\.uri) == [SSAPURI.turnOnScreen])
+        #expect(try keychain.readString(forAccount: profile.keychainAccount) == "stored-test-key")
+        #expect(await client.tvState.powerState == .screenOff)
+        await client.disconnect()
+    }
+
+    @Test func screenCommandNonAuthorizationFailureRemainsTVErrorWithoutChangingPowerState() async throws {
+        let transport = MockWebSocketTransport()
+        autoRespondRegistered(transport: transport)
+        let handled = transport.onSend
+        transport.onSend = { text, mock in
+            if let env = try? SSAPCodec.decode(text),
+               env.uri == SSAPURI.turnOffScreen || env.uri == SSAPURI.turnOnScreen,
+               let id = env.id {
+                let error = SSAPEnvelope(id: id, type: .error, error: "500 Internal Server Error")
+                if let json = try? SSAPCodec.encode(error) { mock.enqueueInbound(json) }
+                return
+            }
+            handled?(text, mock)
+        }
+
+        let client = WebOSClient(transport: transport, keychain: InMemoryKeychainStore(), sleeper: RecordingSleeper())
+        try await client.connect(to: profile)
+        #expect(await client.tvState.powerState == .active)
+
+        await #expect(throws: WebOSError.tvError(code: 500, message: "500 Internal Server Error")) {
+            _ = try await client.sendCommand(.screenOff)
+        }
+        #expect(await client.tvState.powerState == .active)
+
+        await #expect(throws: WebOSError.tvError(code: 500, message: "500 Internal Server Error")) {
+            _ = try await client.sendCommand(.screenOn)
+        }
+        #expect(await client.tvState.powerState == .active)
+        await client.disconnect()
+    }
+
     @Test func keepaliveFailureTriggersReconnectAndResubscribes() async throws {
         let transport = MockWebSocketTransport()
         let keychain = InMemoryKeychainStore()

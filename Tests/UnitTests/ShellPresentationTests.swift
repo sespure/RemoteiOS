@@ -86,4 +86,17 @@ struct ShellPresentationTests {
             #expect(!summary.localizedCaseInsensitiveContains("client-key"))
         }
     }
+
+    @Test func authorizationRequiredSummaryIncludesRepairGuidance() {
+        let summary = WebOSError.authorizationRequired(
+            code: 401,
+            message: "401 insufficient permissions"
+        ).shellSummary
+
+        #expect(summary.localizedCaseInsensitiveContains("denied"))
+        #expect(summary.contains("401"))
+        #expect(summary.localizedCaseInsensitiveContains("pair again"))
+        #expect(!summary.localizedCaseInsensitiveContains("client-key"))
+        #expect(!summary.localizedCaseInsensitiveContains("insufficient permissions"))
+    }
 }
