@@ -455,7 +455,7 @@ struct CircularDPadView: View {
         }
         .buttonStyle(
             RemoteGlassButtonStyle(
-                token: .glassPrimary,
+                token: .glassClearOverlay,
                 shape: shape,
                 isEnabled: isEnabled,
                 allowsPaintSpill: true
@@ -485,7 +485,7 @@ struct CircularDPadView: View {
         }
         .buttonStyle(
             RemoteGlassButtonStyle(
-                token: .glassPrimary,
+                token: .glassClearOverlay,
                 shape: Circle(),
                 isEnabled: isEnabled,
                 paintSpillScale: 1.45,
@@ -598,7 +598,7 @@ struct RemoteVerticalSlider: View {
     private var sliderTrack: some View {
         let trackShape = Capsule()
         let isDark = theme.colorScheme == .dark
-        let trackBacking = theme.colors.elevatedFill.opacity(isDark ? 0.55 : 0.85)
+        let trackBacking = theme.colors.elevatedFill.opacity(isDark ? 0.30 : 0.42)
         let borderColor = theme.colors.separator.opacity(isDark ? 0.55 : 0.45)
         let dividerColor = theme.colors.separator
         let dividerThickness: CGFloat = theme.contrast == .increased ? 1.5 : 1
@@ -621,9 +621,11 @@ struct RemoteVerticalSlider: View {
             )
 
             ZStack(alignment: .bottom) {
-                // Solid adaptive backing keeps light-mode sliders crisp and legible (M5.28).
+                // Frosted translucent backing keeps the slider crisp while retaining
+                // genuine glass refraction in both light and dark modes (M4.26).
                 trackShape
-                    .fill(trackBacking)
+                    .fill(.ultraThinMaterial)
+                    .overlay(trackShape.fill(trackBacking))
 
                 // Accent fill growing from the bottom inside the capsule.
                 Rectangle()
@@ -652,12 +654,11 @@ struct RemoteVerticalSlider: View {
                         .accessibilityHidden(true)
                 }
 
-                if normalizedValue > 0.08 {
-                    Capsule()
-                        .fill(theme.colors.primaryText.opacity(isDark ? 0.82 : 0.72))
-                        .frame(width: thumbWidth, height: thumbHeight)
-                        .padding(.bottom, thumbBottomInset)
-                }
+                Capsule()
+                    .fill(theme.colors.primaryText.opacity(isDark ? 0.82 : 0.72))
+                    .frame(width: thumbWidth, height: thumbHeight)
+                    .padding(.bottom, thumbBottomInset)
+                    .accessibilityHidden(true)
 
                 if let lowerSystemImage {
                     // Centered speaker icons in equal upper and lower halves (M5.50).
