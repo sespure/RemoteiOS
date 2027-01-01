@@ -653,7 +653,8 @@ struct RemoteTabView: View {
             VStack(spacing: RemoteiOSSpacing.sm) {
                 RemoteVerticalSlider(
                     title: "Volume",
-                    systemImage: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                    systemImage: "speaker.wave.2.fill",
+                    lowerSystemImage: "speaker.wave.1.fill",
                     value: $localVolume,
                     identifier: "remote.volumeSlider",
                     accessibilityHint: "Adjusts the TV volume in steps of 5 percent",
@@ -662,7 +663,8 @@ struct RemoteTabView: View {
                     width: sliderWidth,
                     height: sliderHeight,
                     onEditingChanged: handleVolumeEditing,
-                    onAdjust: { delta in adjustVolume(by: delta) }
+                    onAdjust: { delta in adjustVolume(by: delta) },
+                    onStep: { delta in adjustVolume(by: delta) }
                 )
                 RemoteToggleGlassButton(
                     identifier: "remote.volume.mute",

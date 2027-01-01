@@ -503,12 +503,36 @@ struct CircularDPadView: View {
 
 // MARK: - Vertical capsule slider
 
+/// Pure geometry helpers for the split-half Volume slider tap zones and
+/// tap-versus-drag classification (M5.50).
+enum RemoteVerticalSliderInteraction {
+    /// Maximum touch travel in points still treated as a tap.
+    static let dragThreshold: CGFloat = 6
+
+    /// Returns `true` when touch travel reaches the drag threshold.
+    static func isDrag(translation: CGSize, threshold: CGFloat = dragThreshold) -> Bool {
+        let dx = translation.width
+        let dy = translation.height
+        return (dx * dx + dy * dy).squareRoot() >= threshold
+    }
+
+    /// Returns `+1` for a tap in the upper half and `-1` for the lower half.
+    /// `locationY` uses top-down coordinates; the exact midpoint maps to the
+    /// lower half.
+    static func tapStep(locationY: CGFloat, trackHeight: CGFloat) -> Int {
+        locationY < trackHeight / 2 ? 1 : -1
+    }
+}
+
 /// Custom vertical capsule slider for Brightness and Volume with Liquid Glass
 /// track, bottom-anchored accent fill, crisp thumb indicator, and VoiceOver
-/// +/- 5% adjustment.
+/// +/- 5% adjustment. When `lowerSystemImage` and `onStep` are provided, the
+/// track is split into upper and lower halves with centered icons and tap
+/// zones that step the value by +/- 1 (M5.50).
 struct RemoteVerticalSlider: View {
     let title: LocalizedStringKey
     let systemImage: String
+    var lowerSystemImage: String? = nil
     @Binding var value: Double
     var range: ClosedRange<Double> = 0...100
     let identifier: String
@@ -519,6 +543,7 @@ struct RemoteVerticalSlider: View {
     var height: CGFloat = 236
     var onEditingChanged: (Bool) -> Void
     var onAdjust: (Int) -> Void
+    var onStep: ((Int) -> Void)? = nil
 
     @State private var isDragging = false
 
@@ -575,7 +600,15 @@ struct RemoteVerticalSlider: View {
         let isDark = theme.colorScheme == .dark
         let trackBacking = theme.colors.elevatedFill.opacity(isDark ? 0.55 : 0.85)
         let borderColor = theme.colors.separator.opacity(isDark ? 0.55 : 0.45)
+        let dividerColor = theme.colors.separator
+        let dividerThickness: CGFloat = theme.contrast == .increased ? 1.5 : 1
         let iconColor: Color = normalizedValue > 0.82 ? theme.colors.primaryText : (isDark ? theme.colors.primaryText : theme.colors.secondaryText)
+        let upperIconColor: Color = isDark || normalizedValue >= 0.75
+            ? theme.colors.primaryText
+            : theme.colors.secondaryText
+        let lowerIconColor: Color = isDark || normalizedValue >= 0.25
+            ? theme.colors.primaryText
+            : theme.colors.secondaryText
 
         return GeometryReader { proxy in
             let trackHeight = proxy.size.height
@@ -607,6 +640,18 @@ struct RemoteVerticalSlider: View {
                     .frame(height: fillHeight)
                     .animation(isDragging ? nil : .smooth(duration: 0.16), value: normalizedValue)
 
+                // Midpoint divider for the split-half Volume slider (M5.50).
+                if lowerSystemImage != nil {
+                    Rectangle()
+                        .fill(dividerColor)
+                        .frame(
+                            width: max(0, proxy.size.width - RemoteiOSSpacing.sm),
+                            height: dividerThickness
+                        )
+                        .position(x: proxy.size.width / 2, y: trackHeight / 2)
+                        .accessibilityHidden(true)
+                }
+
                 if normalizedValue > 0.08 {
                     Capsule()
                         .fill(theme.colors.primaryText.opacity(isDark ? 0.82 : 0.72))
@@ -614,15 +659,31 @@ struct RemoteVerticalSlider: View {
                         .padding(.bottom, thumbBottomInset)
                 }
 
-                // Icon positioned in the top portion of the slider (M5.35).
-                VStack {
-                    Image(systemName: systemImage)
-                        .font(RemoteiOSTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(iconColor)
-                        .padding(.top, RemoteiOSSpacing.md)
-                    Spacer(minLength: 0)
+                if let lowerSystemImage {
+                    // Centered speaker icons in equal upper and lower halves (M5.50).
+                    VStack(spacing: 0) {
+                        Image(systemName: systemImage)
+                            .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                            .foregroundStyle(upperIconColor)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Image(systemName: lowerSystemImage)
+                            .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                            .foregroundStyle(lowerIconColor)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityHidden(true)
+                } else {
+                    // Icon positioned in the top portion of the slider (M5.35).
+                    VStack {
+                        Image(systemName: systemImage)
+                            .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                            .foregroundStyle(iconColor)
+                            .padding(.top, RemoteiOSSpacing.md)
+                        Spacer(minLength: 0)
+                    }
+                    .accessibilityHidden(true)
                 }
-                .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .clipShape(trackShape)
@@ -636,22 +697,44 @@ struct RemoteVerticalSlider: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { gesture in
                         guard isEnabled else { return }
+                        if onStep != nil {
+                            // Split-half tap zones (M5.50): defer drag updates
+                            // until the touch moves beyond the tap threshold.
+                            guard isDragging
+                                || RemoteVerticalSliderInteraction.isDrag(translation: gesture.translation)
+                            else { return }
+                        }
                         if !isDragging {
                             isDragging = true
                             onEditingChanged(true)
                         }
-                        let fraction = 1 - min(max(gesture.location.y / max(1, trackHeight), 0), 1)
-                        value = (range.lowerBound + Double(fraction) * span).rounded()
+                        updateValue(for: gesture.location.y, trackHeight: trackHeight)
                     }
                     .onEnded { gesture in
                         guard isEnabled else { return }
-                        let fraction = 1 - min(max(gesture.location.y / max(1, trackHeight), 0), 1)
-                        value = (range.lowerBound + Double(fraction) * span).rounded()
+                        if let onStep, !isDragging {
+                            // Quick tap without meaningful drag: step +/- 1
+                            // without jumping to the tapped location or
+                            // firing the drag-release callback.
+                            onStep(
+                                RemoteVerticalSliderInteraction.tapStep(
+                                    locationY: gesture.location.y,
+                                    trackHeight: trackHeight
+                                )
+                            )
+                            return
+                        }
+                        updateValue(for: gesture.location.y, trackHeight: trackHeight)
                         isDragging = false
                         onEditingChanged(false)
                     }
             )
         }
+    }
+
+    private func updateValue(for locationY: CGFloat, trackHeight: CGFloat) {
+        let fraction = 1 - min(max(locationY / max(1, trackHeight), 0), 1)
+        value = (range.lowerBound + Double(fraction) * span).rounded()
     }
 }
 
