@@ -216,7 +216,6 @@ struct ShellErrorPillBanner: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accentChoice) private var accentChoice
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @State private var dragOffset: CGSize = .zero
 
@@ -227,7 +226,6 @@ struct ShellErrorPillBanner: View {
             accent: accentChoice
         )
         let shape = Capsule()
-        let borderOpacity: Double = colorSchemeContrast == .increased ? 0.9 : 0.45
 
         HStack(spacing: RemoteiOSSpacing.sm) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -246,19 +244,7 @@ struct ShellErrorPillBanner: View {
         .padding(.horizontal, RemoteiOSSpacing.lg)
         .padding(.vertical, RemoteiOSSpacing.sm + 2)
         .frame(maxWidth: .infinity, minHeight: RemoteiOSLayout.minimumHitTarget, alignment: .leading)
-        .background {
-            if reduceTransparency {
-                shape.fill(theme.colors.cardFill)
-            } else {
-                shape.fill(.ultraThinMaterial)
-            }
-        }
-        .overlay {
-            shape.stroke(
-                theme.colors.error.opacity(borderOpacity),
-                lineWidth: colorSchemeContrast == .increased ? 2 : 1
-            )
-        }
+        .remoteGlass(.glassTintedDestructive, in: shape)
         .shadow(color: theme.colors.error.opacity(colorScheme == .dark ? 0.25 : 0.12), radius: 12, x: 0, y: 6)
         .offset(x: dragOffset.width, y: max(0, dragOffset.height))
         .opacity(dismissOpacity)

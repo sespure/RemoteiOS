@@ -637,11 +637,11 @@ struct RemoteVerticalSlider: View {
             )
 
             ZStack(alignment: .bottom) {
-                // Frosted translucent backing keeps the slider crisp while retaining
-                // genuine glass refraction in both light and dark modes (M4.26).
+                // Native Liquid Glass track responds directly to the system
+                // Liquid Glass Tinted ↔ Clear setting (M4.30).
                 trackShape
-                    .fill(.ultraThinMaterial)
-                    .overlay(trackShape.fill(trackBacking))
+                    .fill(trackBacking)
+                    .remoteGlass(.glassControl, in: trackShape)
 
                 // Accent fill growing from the bottom inside the capsule.
                 Rectangle()
