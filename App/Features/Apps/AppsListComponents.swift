@@ -226,6 +226,41 @@ struct AppsStatusBadge: View {
 
 // MARK: - Tiles
 
+private enum AppsTileStyle {
+    /// Matches `RemoteiOSShape.card`'s 20pt minimum corner radius.
+    static let cornerRadius: CGFloat = 20
+}
+
+/// Applies native interactive Liquid Glass press/hold feedback to full-card
+/// Apps tiles. The native `.glass` button style owns the glass surface (never
+/// nest `.remoteGlass` or `.glassEffect` inside it) and uses the rounded card
+/// border shape. When Reduce Transparency is enabled, falls back to the
+/// design-system opaque glass treatment so tiles stay solid with a hairline
+/// border and no translucent material.
+private struct AppsTileButtonStyleModifier: ViewModifier {
+    let token: GlassToken
+    let theme: RemoteiOSTheme
+    let isEnabled: Bool
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content.buttonStyle(
+                RemoteGlassButtonStyle(
+                    token: token,
+                    shape: RemoteiOSShape.card,
+                    isEnabled: isEnabled
+                )
+            )
+        } else {
+            content
+                .buttonStyle(.glass(theme.glass(token)))
+                .buttonBorderShape(.roundedRectangle(radius: AppsTileStyle.cornerRadius))
+        }
+    }
+}
+
 struct AppsInputTile: View {
     let input: InputInfo
     let isForeground: Bool
@@ -247,6 +282,7 @@ struct AppsInputTile: View {
 
     var body: some View {
         let shape = RemoteiOSShape.card
+        let token: GlassToken = isForeground ? .glassPrimary : .glassControl
         Button {
             tapTick &+= 1
             Task {
@@ -256,10 +292,10 @@ struct AppsInputTile: View {
             tileContent
                 .contentShape(shape)
         }
-        .buttonStyle(
-            RemoteGlassButtonStyle(
-                token: isForeground ? .glassPrimary : .glassControl,
-                shape: shape,
+        .modifier(
+            AppsTileButtonStyleModifier(
+                token: token,
+                theme: theme,
                 isEnabled: isEnabled
             )
         )
@@ -385,6 +421,7 @@ struct AppsAppTile: View {
 
     var body: some View {
         let shape = RemoteiOSShape.card
+        let token: GlassToken = isForeground ? .glassPrimary : .glassControl
         Button {
             tapTick &+= 1
             Task {
@@ -394,10 +431,10 @@ struct AppsAppTile: View {
             tileContent
                 .contentShape(shape)
         }
-        .buttonStyle(
-            RemoteGlassButtonStyle(
-                token: isForeground ? .glassPrimary : .glassControl,
-                shape: shape,
+        .modifier(
+            AppsTileButtonStyleModifier(
+                token: token,
+                theme: theme,
                 isEnabled: isEnabled
             )
         )
