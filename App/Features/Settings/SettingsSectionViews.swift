@@ -302,10 +302,6 @@ struct SettingsAppearanceSection: View {
                     alignment: .leading,
                     spacing: SettingsMetrics.controlSpacing(isCompactHeight: isCompactHeight)
                 ) {
-                    Text("Appearance")
-                        .font(RemoteiOSTypography.body)
-                        .foregroundStyle(theme.colors.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
                     SettingsSegmentedChoice(
                         title: "Appearance",
                         options: AppAppearance.allCases.map { appearance in
