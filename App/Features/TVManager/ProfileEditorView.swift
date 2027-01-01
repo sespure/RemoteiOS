@@ -24,6 +24,7 @@ struct ProfileEditorView: View {
     @State private var portText: String
     @State private var useTLS: Bool
     @State private var macAddress: String
+    @State private var alwaysReady: Bool
     @State private var formError: String?
     @State private var didAttemptSave = false
     @State private var isSaving = false
@@ -50,6 +51,7 @@ struct ProfileEditorView: View {
         let initialTLS: Bool
         let initialPort: Int
         let initialMAC: String
+        let initialAlwaysReady: Bool
 
         if let existingProfile {
             initialName = existingProfile.name
@@ -57,6 +59,7 @@ struct ProfileEditorView: View {
             initialTLS = existingProfile.useTLS
             initialPort = existingProfile.port
             initialMAC = existingProfile.macAddress ?? ""
+            initialAlwaysReady = existingProfile.alwaysReady
         } else if let prefill {
             initialName = prefill.name
             initialHost = prefill.host ?? ""
@@ -70,6 +73,7 @@ struct ProfileEditorView: View {
                     : TVProfile.defaultPlaintextPort
             }
             initialMAC = ""
+            initialAlwaysReady = false
         } else {
             initialName = ""
             initialHost = ""
@@ -78,6 +82,7 @@ struct ProfileEditorView: View {
                 ? TVProfile.defaultTLSPort
                 : TVProfile.defaultPlaintextPort
             initialMAC = ""
+            initialAlwaysReady = false
         }
 
         _name = State(initialValue: initialName)
@@ -85,6 +90,7 @@ struct ProfileEditorView: View {
         _portText = State(initialValue: String(initialPort))
         _useTLS = State(initialValue: initialTLS)
         _macAddress = State(initialValue: initialMAC)
+        _alwaysReady = State(initialValue: initialAlwaysReady)
     }
 
     var body: some View {
@@ -185,7 +191,7 @@ struct ProfileEditorView: View {
     }
 
     private var fieldSnapshot: String {
-        "\(name)|\(host)|\(portText)|\(useTLS)|\(macAddress)"
+        "\(name)|\(host)|\(portText)|\(useTLS)|\(macAddress)|\(alwaysReady)"
     }
 
     private var nameError: String? {
@@ -272,7 +278,8 @@ struct ProfileEditorView: View {
             port: port,
             useTLS: useTLS,
             macAddress: normalizedMAC,
-            lastConnectedAt: existingProfile?.lastConnectedAt
+            lastConnectedAt: existingProfile?.lastConnectedAt,
+            alwaysReady: alwaysReady
         )
         return (profile, nil)
     }
@@ -454,6 +461,20 @@ struct ProfileEditorView: View {
                 theme: theme,
                 keyboardType: .numbersAndPunctuation
             )
+            Toggle(isOn: $alwaysReady) {
+                VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
+                    Text("Always Ready")
+                        .font(RemoteiOSTypography.headline)
+                        .foregroundStyle(theme.colors.primaryText)
+                    Text("Keep standby/deep-sleep network access enabled on the TV")
+                        .font(RemoteiOSTypography.footnote)
+                        .foregroundStyle(theme.colors.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(theme.accentColor)
+            .frame(minHeight: RemoteiOSLayout.minimumHitTarget)
+            .accessibilityIdentifier("tvManager.editor.alwaysReady")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .remoteCardSurface(padding: isCompactHeight ? RemoteiOSSpacing.md : RemoteiOSLayout.cardPadding)

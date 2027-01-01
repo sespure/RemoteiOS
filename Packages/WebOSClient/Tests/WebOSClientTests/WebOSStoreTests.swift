@@ -102,7 +102,8 @@ private func makeProfile(
     host: String = "192.168.1.42",
     port: Int = 3001,
     useTLS: Bool = true,
-    macAddress: String? = "AA:BB:CC:DD:EE:01"
+    macAddress: String? = "AA:BB:CC:DD:EE:01",
+    alwaysReady: Bool = false
 ) -> TVProfile {
     TVProfile(
         id: id,
@@ -110,7 +111,8 @@ private func makeProfile(
         host: host,
         port: port,
         useTLS: useTLS,
-        macAddress: macAddress
+        macAddress: macAddress,
+        alwaysReady: alwaysReady
     )
 }
 
@@ -927,6 +929,32 @@ struct WebOSStoreTests {
         await harness.store.handleLifecycleChange(.active)
         #expect(harness.primaryTransport.connectedURLs.count == connectionsAfterInitial + 1)
         #expect(harness.store.connectionState == .connected)
+
+        await harness.store.shutdown()
+    }
+
+    @Test func alwaysReadyBackgroundKeepsSessionAndForegroundReconnectIsSilent() async {
+        let harness = StoreHarness()
+        await harness.store.bootstrap()
+        let profile = makeProfile(alwaysReady: true)
+        #expect(await harness.store.saveProfile(profile))
+        #expect(await harness.store.connect())
+        #expect(harness.store.connectionState == .connected)
+
+        await harness.store.handleLifecycleChange(.background)
+        #expect(harness.store.lifecycleState == .background)
+        #expect(harness.store.connectionState == .connected)
+
+        await harness.store.handleLifecycleChange(.active)
+        #expect(harness.store.lifecycleState == .active)
+        #expect(harness.store.connectionState == .connected)
+
+        await harness.store.disconnect()
+        #expect(harness.store.connectionState == .disconnected)
+        await harness.store.handleLifecycleChange(.background)
+        await harness.store.handleLifecycleChange(.active)
+        #expect(harness.store.connectionState == .connected)
+        #expect(harness.store.isSilentForegroundReconnect == false)
 
         await harness.store.shutdown()
     }

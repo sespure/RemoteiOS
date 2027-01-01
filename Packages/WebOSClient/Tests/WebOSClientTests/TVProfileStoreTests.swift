@@ -316,4 +316,27 @@ struct TVProfileStoreTests {
         #expect(!json.lowercased().contains("client-key"))
         #expect(!json.lowercased().contains("clientkey"))
     }
+
+    @Test func alwaysReadyRoundTripsAndLegacyJSONDefaultsToFalse() throws {
+        let id = UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
+        let profile = TVProfile(
+            id: id,
+            name: "Always Ready TV",
+            host: "192.168.1.42",
+            macAddress: "AA:BB:CC:DD:EE:FF",
+            alwaysReady: true
+        )
+        let encoded = try JSONEncoder().encode(profile)
+        let decoded = try JSONDecoder().decode(TVProfile.self, from: encoded)
+        #expect(decoded.alwaysReady)
+
+        let legacy = """
+        {"id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","name":"Legacy TV","host":"192.168.1.43","port":3001,"useTLS":true,"macAddress":"AA:BB:CC:DD:EE:FE","lastConnectedAt":null}
+        """
+        let legacyProfile = try JSONDecoder().decode(
+            TVProfile.self,
+            from: Data(legacy.utf8)
+        )
+        #expect(!legacyProfile.alwaysReady)
+    }
 }
