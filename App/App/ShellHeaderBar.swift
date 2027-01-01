@@ -31,8 +31,6 @@ struct ShellHeaderBar: View {
                 settingsButton(theme: theme)
                 powerButton(theme: theme)
             }
-            .padding(.horizontal, RemoteiOSSpacing.xs)
-            .background(.ultraThinMaterial, in: ConcentricRectangle(corners: .concentric(minimum: .fixed(22)), isUniform: true))
             .hardwareGlyphDynamicTypeCap()
         }
     }
