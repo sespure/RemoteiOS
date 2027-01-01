@@ -544,9 +544,6 @@ struct PinnedAppsPickerSheet: View {
             appSettings.togglePinnedApp(app.id)
         } label: {
             HStack(spacing: RemoteiOSSpacing.md) {
-                Image(systemName: isPinned ? "pin.fill" : "app")
-                    .foregroundStyle(isPinned ? theme.accentColor : theme.colors.secondaryText)
-                    .accessibilityHidden(true)
                 Text(verbatim: app.title)
                     .font(RemoteiOSTypography.body)
                     .foregroundStyle(theme.colors.primaryText)
@@ -554,10 +551,18 @@ struct PinnedAppsPickerSheet: View {
                 if isPinned {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(theme.accentColor)
+                        .frame(
+                            minWidth: RemoteiOSLayout.minimumHitTarget,
+                            minHeight: RemoteiOSLayout.minimumHitTarget
+                        )
                         .accessibilityHidden(true)
                 } else if canToggle {
                     Image(systemName: "plus.circle")
                         .foregroundStyle(theme.colors.secondaryText)
+                        .frame(
+                            minWidth: RemoteiOSLayout.minimumHitTarget,
+                            minHeight: RemoteiOSLayout.minimumHitTarget
+                        )
                         .accessibilityHidden(true)
                 }
             }
