@@ -2793,6 +2793,17 @@
         }
       }
     },
+    "Places Volume, Mute, and Home on the left and Brightness, Picture Mode, and Back on the right." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Places Volume, Mute, and Home on the left and Brightness, Picture Mode, and Back on the right."
+          }
+        }
+      }
+    },
     "Plays media on the TV" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3739,6 +3750,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suspended"
+          }
+        }
+      }
+    },
+    "Swap Volume & Brightness Sides" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap Volume & Brightness Sides"
+          }
+        }
+      }
+    },
+    "Swaps the left and right slider control groups on the Remote tab" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swaps the left and right slider control groups on the Remote tab"
           }
         }
       }

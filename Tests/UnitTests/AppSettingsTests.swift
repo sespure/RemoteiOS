@@ -22,7 +22,9 @@ struct AppSettingsTests {
         #expect(settings.showScreenOffButton)
         #expect(settings.pinnedAppTileCount == 4)
         #expect(settings.pinnedAppIDs.isEmpty)
+        #expect(!settings.swapVolumeAndBrightnessSides)
 
+        #expect(AppSettings.defaultSwapVolumeAndBrightnessSides == false)
         #expect(AppSettings.allowedPinnedAppTileCounts == [4])
         #expect(AppSettings.defaultPinnedAppTileCount == 4)
         #expect(AppSettings.sensitivityRange == 0.5...2.0)
@@ -82,6 +84,7 @@ struct AppSettingsTests {
         settings.autoReconnectToLastTV = false
         settings.wolRetries = 10
         settings.showScreenOffButton = false
+        settings.swapVolumeAndBrightnessSides = true
 
         let normalized = settings.normalized()
         #expect(normalized.appearance == .dark)
@@ -93,6 +96,7 @@ struct AppSettingsTests {
         #expect(!normalized.autoReconnectToLastTV)
         #expect(normalized.wolRetries == 3)
         #expect(!normalized.showScreenOffButton)
+        #expect(normalized.swapVolumeAndBrightnessSides)
 
         settings.touchpadSensitivity = -3.0
         settings.wolRetries = -1
@@ -113,9 +117,11 @@ struct AppSettingsTests {
             prefersTLSByDefault: false,
             autoReconnectToLastTV: false,
             wolRetries: 2,
-            showScreenOffButton: false
+            showScreenOffButton: false,
+            swapVolumeAndBrightnessSides: true
         )
         #expect(valid.normalized() == valid)
+        #expect(valid.normalized().swapVolumeAndBrightnessSides)
     }
 
     @Test func tolerantDecoderFallsBackToDefaultsForMissingKeys() throws {
@@ -123,6 +129,7 @@ struct AppSettingsTests {
         let decodedEmpty = try JSONDecoder().decode(AppSettings.self, from: emptyJSON)
         #expect(decodedEmpty == AppSettings())
         #expect(decodedEmpty.autoReconnectToLastTV == AppSettings.defaultAutoReconnectToLastTV)
+        #expect(!decodedEmpty.swapVolumeAndBrightnessSides)
 
         let partialJSON = Data("""
         {
@@ -142,6 +149,7 @@ struct AppSettingsTests {
         #expect(partial.autoReconnectToLastTV)
         #expect(partial.wolRetries == 3)
         #expect(partial.showScreenOffButton)
+        #expect(!partial.swapVolumeAndBrightnessSides)
 
         let valid = AppSettings(
             appearance: .light,
@@ -154,12 +162,14 @@ struct AppSettingsTests {
             wolRetries: 2,
             showScreenOffButton: false,
             pinnedAppTileCount: 4,
-            pinnedAppIDs: ["netflix", "youtube"]
+            pinnedAppIDs: ["netflix", "youtube"],
+            swapVolumeAndBrightnessSides: true
         )
         let encoded = try JSONEncoder().encode(valid)
         let roundTripped = try JSONDecoder().decode(AppSettings.self, from: encoded)
         #expect(roundTripped == valid)
         #expect(!roundTripped.autoReconnectToLastTV)
+        #expect(roundTripped.swapVolumeAndBrightnessSides)
 
         #expect(partial.pinnedAppTileCount == 4)
         #expect(partial.pinnedAppIDs.isEmpty)
@@ -176,6 +186,20 @@ struct AppSettingsTests {
             let decoded = try JSONDecoder().decode(AppSettings.self, from: json)
             #expect(decoded.appearance == .light)
             #expect(decoded.autoReconnectToLastTV == AppSettings.defaultAutoReconnectToLastTV)
+        }
+    }
+
+    @Test func tolerantDecoderFallsBackForInvalidSwapSidesValue() throws {
+        for invalidValue in ["\"yes\"", "{\"enabled\": true}", "[]"] {
+            let json = Data("""
+            {
+              "appearance": "light",
+              "swapVolumeAndBrightnessSides": \(invalidValue)
+            }
+            """.utf8)
+            let decoded = try JSONDecoder().decode(AppSettings.self, from: json)
+            #expect(decoded.appearance == .light)
+            #expect(!decoded.swapVolumeAndBrightnessSides)
         }
     }
 
@@ -220,6 +244,7 @@ struct AppSettingsStoreTests {
         first.showScreenOffButton = false
         first.pinnedAppTileCount = 6
         first.pinnedAppIDs = ["netflix", "youtube"]
+        first.swapVolumeAndBrightnessSides = true
 
         let reloaded = AppSettingsStore(dataStore: dataStore, storageKey: key)
         #expect(reloaded.settings.appearance == .dark)
@@ -233,7 +258,31 @@ struct AppSettingsStoreTests {
         #expect(!reloaded.settings.showScreenOffButton)
         #expect(reloaded.settings.pinnedAppTileCount == 4)
         #expect(reloaded.settings.pinnedAppIDs == ["netflix", "youtube"])
+        #expect(reloaded.settings.swapVolumeAndBrightnessSides)
         #expect(reloaded.settings == first.settings)
+    }
+
+    @Test func swapSidesSettingPersistsAndOnlyWritesOnChange() {
+        let dataStore = CountingKeyValueDataStore()
+        let key = "test.settings.swapSides"
+        let store = AppSettingsStore(dataStore: dataStore, storageKey: key)
+        #expect(!store.swapVolumeAndBrightnessSides)
+        #expect(dataStore.setCount == 0)
+
+        store.swapVolumeAndBrightnessSides = true
+        #expect(store.swapVolumeAndBrightnessSides)
+        #expect(dataStore.setCount == 1)
+
+        store.swapVolumeAndBrightnessSides = true
+        #expect(store.swapVolumeAndBrightnessSides)
+        #expect(dataStore.setCount == 1)
+
+        let reloaded = AppSettingsStore(dataStore: dataStore, storageKey: key)
+        #expect(reloaded.swapVolumeAndBrightnessSides)
+
+        store.swapVolumeAndBrightnessSides = false
+        #expect(!store.swapVolumeAndBrightnessSides)
+        #expect(dataStore.setCount == 2)
     }
 
     @Test func toggleAndSetPinnedAppsRespectTileCountCap() {
@@ -334,14 +383,17 @@ struct AppSettingsStoreTests {
         store.autoReconnectToLastTV = false
         store.wolRetries = 2
         store.showScreenOffButton = false
+        store.swapVolumeAndBrightnessSides = true
 
         store.resetToDefaults()
         #expect(store.settings == AppSettings())
         #expect(store.autoReconnectToLastTV)
+        #expect(!store.swapVolumeAndBrightnessSides)
 
         let reloaded = AppSettingsStore(dataStore: dataStore, storageKey: key)
         #expect(reloaded.settings == AppSettings())
         #expect(reloaded.autoReconnectToLastTV)
+        #expect(!reloaded.swapVolumeAndBrightnessSides)
     }
 
     @Test func previewNormalizesAndDoesNotTouchSharedDefaults() {
@@ -370,5 +422,32 @@ struct AppSettingsStoreTests {
         #expect(anotherPreview.touchpadSensitivity == 1.0)
         #expect(anotherPreview.wolRetries == 3)
         #expect(UserDefaults.standard.data(forKey: sharedKey) == before)
+    }
+}
+
+private final class CountingKeyValueDataStore: KeyValueDataStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private let backing = InMemoryKeyValueDataStore()
+    private var writes = 0
+
+    var setCount: Int {
+        lock.withLock { writes }
+    }
+
+    func data(forKey key: String) -> Data? {
+        backing.data(forKey: key)
+    }
+
+    func set(_ data: Data?, forKey key: String) {
+        lock.withLock { writes += 1 }
+        backing.set(data, forKey: key)
+    }
+
+    func string(forKey key: String) -> String? {
+        backing.string(forKey: key)
+    }
+
+    func setString(_ value: String?, forKey key: String) {
+        backing.setString(value, forKey: key)
     }
 }

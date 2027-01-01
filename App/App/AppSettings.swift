@@ -43,6 +43,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     static let allowedPinnedAppTileCounts: [Int] = [4]
     static let defaultPinnedAppTileCount = 4
     static let defaultAutoReconnectToLastTV = true
+    static let defaultSwapVolumeAndBrightnessSides = false
 
     var appearance: AppAppearance
     var accent: AccentChoice
@@ -55,6 +56,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var showScreenOffButton: Bool
     var pinnedAppTileCount: Int
     var pinnedAppIDs: [String]
+    var swapVolumeAndBrightnessSides: Bool
 
     init(
         appearance: AppAppearance = .system,
@@ -67,7 +69,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         wolRetries: Int = UnicastWoLClient.defaultRetries,
         showScreenOffButton: Bool = true,
         pinnedAppTileCount: Int = AppSettings.defaultPinnedAppTileCount,
-        pinnedAppIDs: [String] = []
+        pinnedAppIDs: [String] = [],
+        swapVolumeAndBrightnessSides: Bool = AppSettings.defaultSwapVolumeAndBrightnessSides
     ) {
         self.appearance = appearance
         self.accent = accent
@@ -80,6 +83,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.showScreenOffButton = showScreenOffButton
         self.pinnedAppTileCount = Self.normalizePinnedAppTileCount(pinnedAppTileCount)
         self.pinnedAppIDs = Self.normalizePinnedAppIDs(pinnedAppIDs)
+        self.swapVolumeAndBrightnessSides = swapVolumeAndBrightnessSides
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -94,6 +98,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         case showScreenOffButton
         case pinnedAppTileCount
         case pinnedAppIDs
+        case swapVolumeAndBrightnessSides
     }
 
     /// Tolerant decoder so missing keys fall back to defaults across app updates.
@@ -101,6 +106,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let autoReconnectToLastTV = (try? container.decodeIfPresent(Bool.self, forKey: .autoReconnectToLastTV))
             ?? Self.defaultAutoReconnectToLastTV
+        let swapVolumeAndBrightnessSides = (
+            try? container.decodeIfPresent(Bool.self, forKey: .swapVolumeAndBrightnessSides)
+        ) ?? Self.defaultSwapVolumeAndBrightnessSides
         self.init(
             appearance: try container.decodeIfPresent(AppAppearance.self, forKey: .appearance) ?? .system,
             accent: try container.decodeIfPresent(AccentChoice.self, forKey: .accent) ?? .neutral,
@@ -115,7 +123,8 @@ struct AppSettings: Codable, Equatable, Sendable {
             showScreenOffButton: try container.decodeIfPresent(Bool.self, forKey: .showScreenOffButton) ?? true,
             pinnedAppTileCount: try container.decodeIfPresent(Int.self, forKey: .pinnedAppTileCount)
                 ?? Self.defaultPinnedAppTileCount,
-            pinnedAppIDs: try container.decodeIfPresent([String].self, forKey: .pinnedAppIDs) ?? []
+            pinnedAppIDs: try container.decodeIfPresent([String].self, forKey: .pinnedAppIDs) ?? [],
+            swapVolumeAndBrightnessSides: swapVolumeAndBrightnessSides
         )
     }
 
@@ -131,7 +140,8 @@ struct AppSettings: Codable, Equatable, Sendable {
             wolRetries: wolRetries,
             showScreenOffButton: showScreenOffButton,
             pinnedAppTileCount: pinnedAppTileCount,
-            pinnedAppIDs: pinnedAppIDs
+            pinnedAppIDs: pinnedAppIDs,
+            swapVolumeAndBrightnessSides: swapVolumeAndBrightnessSides
         )
     }
 
@@ -269,6 +279,11 @@ final class AppSettingsStore {
     var pinnedAppIDs: [String] {
         get { settings.pinnedAppIDs }
         set { update { $0.pinnedAppIDs = newValue } }
+    }
+
+    var swapVolumeAndBrightnessSides: Bool {
+        get { settings.swapVolumeAndBrightnessSides }
+        set { update { $0.swapVolumeAndBrightnessSides = newValue } }
     }
 
     func isAppPinned(_ appID: String) -> Bool {

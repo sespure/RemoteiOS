@@ -207,6 +207,7 @@ final class AccessibilityPassUITests: XCTestCase {
             ("settings.hapticsToggle", "Haptics"),
             ("settings.invertScrollToggle", "Invert Scroll Direction"),
             ("settings.autoReconnectToggle", "Auto-Reconnect to Last TV"),
+            ("settings.swapSidesToggle", "Swap Volume & Brightness Sides"),
             ("settings.screenOffToggle", "Show Screen Off Button")
         ] {
             assertControl(identifier, label: label, in: app, minimumHeight: systemToggleMinimumHeight)

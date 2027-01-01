@@ -346,6 +346,7 @@ final class M5FlowUITests: XCTestCase {
             "settings.transportPicker",
             "settings.autoReconnectToggle",
             "settings.wolRetriesPicker",
+            "settings.swapSidesToggle",
             "settings.screenOffToggle",
             "settings.pinnedApps.manageButton",
             "settings.licenseText",
@@ -363,6 +364,60 @@ final class M5FlowUITests: XCTestCase {
             "Expected Settings content to disappear after dismissal"
         )
         XCTAssertFalse(app.navigationBars["Settings"].exists, "Expected Settings sheet to dismiss")
+    }
+
+    @MainActor
+    func testSwapVolumeAndBrightnessSidesSwapsLinkedGroups() {
+        let app = launchApp(scenario: "connected")
+        let settingsButton = element(withIdentifier: "shell.settingsButton", in: app)
+        XCTAssertTrue(settingsButton.isHittable, "Expected Settings button to be hittable")
+        settingsButton.tap()
+
+        XCTAssertTrue(
+            waitForElement(element(withIdentifier: "settingsContent", in: app), timeout: 3),
+            "Expected Settings sheet"
+        )
+
+        let swapToggle = element(withIdentifier: "settings.swapSidesToggle", in: app)
+        XCTAssertTrue(waitForElement(swapToggle, timeout: 3), "Expected Swap Volume & Brightness Sides toggle")
+        for _ in 0..<8 where !swapToggle.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(swapToggle.isHittable, "Expected swap sides toggle to be reachable after scrolling")
+        // Tap the trailing switch control rather than the label area; the
+        // accessibility identifier covers the full row.
+        swapToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(swapToggle.value as? String, "1", "Expected swap sides switch to turn on")
+
+        let doneButton = element(withIdentifier: "settings.doneButton", in: app)
+        XCTAssertTrue(doneButton.isHittable, "Expected Done button to stay reachable")
+        doneButton.tap()
+        XCTAssertTrue(
+            waitForElementToDisappear(element(withIdentifier: "settingsContent", in: app), timeout: 3),
+            "Expected Settings sheet to dismiss"
+        )
+
+        let window = app.windows.firstMatch.frame
+        let dpadOK = element(withIdentifier: "remote.dpad.ok", in: app)
+        let brightness = element(withIdentifier: "remote.brightnessSlider", in: app)
+        let volume = element(withIdentifier: "remote.volumeSlider", in: app)
+        let mute = element(withIdentifier: "remote.volume.mute", in: app)
+        let home = element(withIdentifier: "remote.button.home", in: app)
+        let pictureMode = element(withIdentifier: "remote.pictureModeMenu", in: app)
+        let back = element(withIdentifier: "remote.button.back", in: app)
+        XCTAssertTrue(waitForElement(brightness, timeout: 3), "Expected Remote controls after dismissing Settings")
+
+        XCTAssertGreaterThan(brightness.frame.midX, dpadOK.frame.midX, "Expected Brightness group on the right")
+        XCTAssertLessThan(volume.frame.midX, dpadOK.frame.midX, "Expected Volume group on the left")
+        XCTAssertLessThan(mute.frame.midX, dpadOK.frame.midX, "Expected Mute to move left with Volume")
+        XCTAssertLessThan(home.frame.midX, mute.frame.midX, "Expected Home immediately left of Mute after swap")
+        XCTAssertGreaterThan(pictureMode.frame.midX, dpadOK.frame.midX, "Expected Picture Mode on the right with Brightness")
+        XCTAssertGreaterThan(back.frame.midX, pictureMode.frame.midX, "Expected Back to stay right of Picture Mode after swap")
+        XCTAssertLessThanOrEqual(back.frame.maxX, window.maxX, "Expected Back to remain inside the screen")
+        XCTAssertGreaterThanOrEqual(home.frame.minX, window.minX, "Expected Home to remain inside the screen")
+        XCTAssertTrue(home.isHittable, "Expected Home to remain hittable after swap")
+        XCTAssertTrue(mute.isHittable, "Expected Mute to remain hittable after swap")
+        XCTAssertTrue(back.isHittable, "Expected Back to remain hittable after swap")
     }
 
     // MARK: - Helpers

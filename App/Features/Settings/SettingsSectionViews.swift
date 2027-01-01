@@ -835,6 +835,15 @@ struct SettingsRemoteSection: View {
         )
     }
 
+    private var swapSidesBinding: Binding<Bool> {
+        Binding(
+            get: { appSettings.swapVolumeAndBrightnessSides },
+            set: { newValue in
+                appSettings.swapVolumeAndBrightnessSides = newValue
+            }
+        )
+    }
+
     var body: some View {
         VStack(
             alignment: .leading,
@@ -842,6 +851,15 @@ struct SettingsRemoteSection: View {
         ) {
             ShellSectionHeader(title: "Remote")
             SettingsSectionCard {
+                SettingsToggleRow(
+                    title: "Swap Volume & Brightness Sides",
+                    subtitle: "Places Volume, Mute, and Home on the left and Brightness, Picture Mode, and Back on the right.",
+                    isOn: swapSidesBinding,
+                    identifier: "settings.swapSidesToggle",
+                    accessibilityLabel: "Swap Volume & Brightness Sides",
+                    accessibilityHint: "Swaps the left and right slider control groups on the Remote tab"
+                )
+                SettingsSeparator()
                 SettingsToggleRow(
                     title: "Show Screen Off Button",
                     subtitle: "Shows Screen Off and Screen On between the channel buttons.",

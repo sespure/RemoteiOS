@@ -77,6 +77,14 @@ struct RemoteTabView: View {
         isCompactHeight ? 48 : 54
     }
 
+    /// Distance to mirror the attached slider button rows inward when the
+    /// columns swap sides (M5.53), keeping Back right of Picture Mode and Home
+    /// left of Mute without pushing either off the screen edge.
+    private var swappedAttachedRowOffset: CGFloat {
+        (RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
+            - (sliderWidth - RemoteiOSLayout.minimumHitTarget) / 2
+    }
+
     private var sliderHeight: CGFloat {
         dpadDiameter
     }
@@ -544,25 +552,61 @@ struct RemoteTabView: View {
         )
         let keypadHeight = max(160, deckHeight - 8)
 
+        let swapsSides = appSettings.swapVolumeAndBrightnessSides
         return HStack(alignment: .center, spacing: horizontalGap) {
-            brightnessColumn(theme: theme, sliderHeight: stretchedSliderHeight)
+            if swapsSides {
+                volumeColumn(
+                    theme: theme,
+                    sliderHeight: stretchedSliderHeight,
+                    isLeading: true
+                )
                 .frame(width: sliderWidth)
 
-            centerModeContent(
-                theme: theme,
-                centerSize: centerSize,
-                keypadHeight: keypadHeight
-            )
-            .frame(maxWidth: .infinity)
+                centerModeContent(
+                    theme: theme,
+                    centerSize: centerSize,
+                    keypadHeight: keypadHeight
+                )
+                .frame(maxWidth: .infinity)
 
-            volumeColumn(theme: theme, sliderHeight: stretchedSliderHeight)
+                brightnessColumn(
+                    theme: theme,
+                    sliderHeight: stretchedSliderHeight,
+                    isTrailing: true
+                )
                 .frame(width: sliderWidth)
+            } else {
+                brightnessColumn(
+                    theme: theme,
+                    sliderHeight: stretchedSliderHeight,
+                    isTrailing: false
+                )
+                .frame(width: sliderWidth)
+
+                centerModeContent(
+                    theme: theme,
+                    centerSize: centerSize,
+                    keypadHeight: keypadHeight
+                )
+                .frame(maxWidth: .infinity)
+
+                volumeColumn(
+                    theme: theme,
+                    sliderHeight: stretchedSliderHeight,
+                    isLeading: false
+                )
+                .frame(width: sliderWidth)
+            }
         }
         .frame(width: deckWidth, height: deckHeight, alignment: .center)
         .hardwareClusterLayout()
     }
 
-    private func brightnessColumn(theme: RemoteiOSTheme, sliderHeight: CGFloat) -> some View {
+    private func brightnessColumn(
+        theme: RemoteiOSTheme,
+        sliderHeight: CGFloat,
+        isTrailing: Bool
+    ) -> some View {
         VStack(spacing: RemoteiOSSpacing.sm) {
             RemoteVerticalSlider(
                 title: "Brightness",
@@ -591,6 +635,9 @@ struct RemoteTabView: View {
                         .transition(.opacity)
                 }
             }
+            // M5.53: when Brightness moves to the right edge, mirror the
+            // Picture Mode + Back row inward to stay on screen.
+            .offset(x: isTrailing ? -swappedAttachedRowOffset : 0)
         }
         .remoteSensoryFeedback(.release, trigger: brightnessReleaseTick)
     }
@@ -668,7 +715,11 @@ struct RemoteTabView: View {
         .accessibilityIdentifier("remote.pictureModeMenu")
     }
 
-    private func volumeColumn(theme: RemoteiOSTheme, sliderHeight: CGFloat) -> some View {
+    private func volumeColumn(
+        theme: RemoteiOSTheme,
+        sliderHeight: CGFloat,
+        isLeading: Bool
+    ) -> some View {
         GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             VStack(spacing: RemoteiOSSpacing.sm) {
                 RemoteVerticalSlider(
@@ -711,6 +762,9 @@ struct RemoteTabView: View {
                             x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
                         )
                 }
+                // M5.53: when Volume moves to the left edge, mirror the
+                // Home + Mute row inward to stay on screen.
+                .offset(x: isLeading ? swappedAttachedRowOffset : 0)
             }
         }
         .remoteSensoryFeedback(.release, trigger: volumeReleaseTick)
