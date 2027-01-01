@@ -83,11 +83,9 @@ final class AccessibilityPassUITests: XCTestCase {
             "Expected media mode controls"
         )
         for (identifier, label) in [
-            ("remote.media.menu", "Menu"),
             ("remote.media.rewind", "Rewind"),
             ("remote.media.playPause", "Play"),
             ("remote.media.fastForward", "Fast-Forward"),
-            ("remote.media.stop", "Stop"),
             ("remote.color.red", "Red"),
             ("remote.color.green", "Green"),
             ("remote.color.yellow", "Yellow"),

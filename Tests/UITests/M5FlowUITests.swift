@@ -59,8 +59,9 @@ final class M5FlowUITests: XCTestCase {
             "Expected media Play/Pause toggle button"
         )
         assertNotExists("remote.media.pause", in: app, "Separate Pause button should be removed")
-        assertExists("remote.media.menu", in: app, "Expected Menu button in Media top slot")
-        assertExists("remote.media.stop", in: app, "Expected Stop button in Media bottom slot")
+        assertNotExists("remote.media.menu", in: app, "Menu button should be removed from Media mode")
+        assertNotExists("remote.media.stop", in: app, "Stop button should be removed from Media mode")
+        assertExists("remote.button.back", in: app, "Back should remain opposite Home in Media mode")
         assertExists("remote.media.rewind", in: app, "Expected Rewind button in Media left slot")
         assertExists("remote.media.fastForward", in: app, "Expected Fast-Forward button in Media right slot")
         assertExists("remote.color.red", in: app, "Expected red color button")
@@ -71,6 +72,7 @@ final class M5FlowUITests: XCTestCase {
             "Expected numeric digit 5"
         )
         assertExists("remote.digit.enter", in: app, "Expected numeric enter button")
+        assertNotExists("remote.button.home", in: app, "Home should be removed from Numeric mode")
 
         tapElement("remote.mode.dpad", in: app)
         XCTAssertTrue(
@@ -565,23 +567,20 @@ final class M5FlowUITests: XCTestCase {
 
     @MainActor
     private func assertNetflixShowsForegroundState(in app: XCUIApplication) {
-        let badge = element(withIdentifier: "apps.app.netflix.foregroundBadge", in: app)
-        var isActive = badge.exists
+        assertNotExists(
+            "apps.app.netflix.foregroundBadge",
+            in: app,
+            "Active app cards must not show a visible Active badge"
+        )
         let netflixRow = element(withIdentifier: "apps.app.netflix", in: app)
-        if !isActive {
-            let rowLabel = netflixRow.label
-            isActive = rowLabel.localizedCaseInsensitiveContains("Active")
-            if !isActive {
-                let rowValue = (netflixRow.value as? String) ?? ""
-                isActive = rowValue.localizedCaseInsensitiveContains("Active")
-            }
-        }
-        if !isActive {
-            isActive = app.staticTexts["Active"].exists
-        }
+        let rowLabel = netflixRow.label
+        let rowValue = (netflixRow.value as? String) ?? ""
+        let isActive = rowLabel.localizedCaseInsensitiveContains("Active")
+            || rowValue.localizedCaseInsensitiveContains("Active")
+            || app.staticTexts["Active"].exists
         XCTAssertTrue(
             isActive,
-            "Expected Netflix to expose an Active foreground indicator; label=\(netflixRow.label)"
+            "Expected Netflix to preserve Active semantics for accessibility; label=\(rowLabel)"
         )
     }
 }
