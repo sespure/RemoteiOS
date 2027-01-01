@@ -61,6 +61,8 @@ flowchart LR
   - `M1.11` Fix idle connection freeze/unresponsiveness: diagnose why the remote stops responding after sitting idle (recovering only after manual disconnect/reconnect) and harden keepalive, stale SSAP/pointer socket detection, and automatic reconnect/re-fetch.
   - `M1.12` Fix TV Brightness slider `401 insufficient permission` error: investigate why `ssap://settings/setSystemSettings` (switched in `M1.10`) returns `401 insufficient permission` on webOS 25, audit required registration permissions/SSAP method, and ensure re-pairing guidance or graceful handling.
   - `M1.13` Add auto-reconnect option for the previously connected TV: persist a user-toggleable **Auto-Reconnect to Last TV** preference in `AppSettings` (exposed in `Settings`) and automatically reconnect to the last connected TV on cold launch and return from background without requiring the user to tap Connect.
+  - `M1.14` Silent background reconnect on foreground return: when leaving the app to the Home Screen and returning, do not display a "Reconnecting" banner/message/popup — reconnect silently in the background and reflect status changes only in the top-left TV connection pill.
+  - `M1.15` Always-Ready / deep-sleep standby connection & power toggle: allow connecting to a saved TV even when it is powered off/in deep sleep (Always-Ready mode), and allow powering the TV ON and OFF while the phone remains connected.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Flaky timing tests* → Inject deterministic clock/sleeper seam; zero real `Task.sleep` waits in tests.
@@ -100,6 +102,7 @@ flowchart LR
   - `M3.3` Enforce flush-before-`click`/`button` ordering and automatic socket re-fetch on SSAP reconnect.
   - `M3.4` Write unit tests verifying message formatting, coalescing rate/accumulation, ordering guarantees, and reconnect teardown.
   - `M3.5` Fix `Info` button (`i` in circle — 5th button in the Remote navigation row): verify pointer button name mapping and dispatch over `PointerInputClient` (with SSAP fallback if required on webOS 25).
+  - `M3.6` Fix intermittent D-Pad, `Home`, and `Back` unresponsiveness: investigate and fix why pointer-socket navigation buttons stop interacting with the TV while SSAP commands (Volume, app switching) continue working normally.
 - **Dependencies:** M1, M2.
 - **Risks & Mitigations:**
   - *Dropped or reordered taps during rapid swipe* → Dedicated flush path prior to emitting `click` or `button` events.
@@ -136,6 +139,8 @@ flowchart LR
   - `M4.22` Unify message, empty-state, and info block fills with Settings: update the `No TV configured` card (`Add your LG webOS TV in TV Manager to get started`) and all similar message/status/info blocks across the app to share the exact same grouped surface fill as `Settings` for a unified color palette.
   - `M4.23` Investigate and fix iPhone crash/respring during active app use: diagnose why the phone unexpectedly exited showing a small loading spinner (SpringBoard respring / watchdog hang / excessive memory or Liquid Glass compositing load) and eliminate the root cause.
   - `M4.24` Tighten `Settings` header alignment and grouped card padding: align the `Settings` title horizontally opposite the `Done` button and shift `Appearance` and subsequent sections upward (keeping existing scroll behavior unchanged); reduce excessive empty vertical padding inside the `Haptics` card and all similar grouped section cards/cells across `Settings` (and matching grouped surfaces) so text sits higher.
+  - `M4.25` Frosted Liquid Glass backing under header controls (TV indicator, Power button, Settings button; also referenced from Add Apps/Add TV notes): replace the plain backing surface with a translucent semi-frosted Liquid Glass material matching Apple's iOS Settings style.
+  - `M4.26` Increase glass translucency on D-Pad buttons and vertical sliders: refine primary D-Pad buttons and both vertical sliders (Volume and Brightness) so they read as genuinely glassy/translucent Liquid Glass rather than dense matte material in both light and dark themes (even when iOS Liquid Glass transparency is maximized).
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Nested `.glassEffect` visual artifacts* → Enforce single `GlassEffectContainer(spacing:)` per cluster and semantic fills on static cards.
@@ -202,6 +207,14 @@ flowchart LR
   - `M5.51` Reposition `Home` button on `Remote` tab: move the `Home` (house) button to sit horizontally parallel to `Back`, immediately to the left of the `Mute` button, and keep the remaining 3 navigation buttons (`Inputs`, `Menu`, `Info`) cleanly distributed across their row.
   - `M5.52` Fix Liquid Glass long-press animation on `Apps` tab tiles: replace the opacity-only press treatment with genuine Liquid Glass press/hold animation, preferring a standard native SwiftUI interactive Liquid Glass component (or building a custom Liquid Glass animation if the standard component is unsuitable).
   - `M5.53` Add `Settings` option to swap Volume & Brightness slider columns (with attached buttons): add a persisted user-toggleable setting allowing the left and right control groups to swap sides — **Brightness group** (Brightness slider + Picture Mode preset + `Back`) and **Volume group** (Volume slider + `Mute` + `Home`) move together as paired units. Default: Brightness group on the left, Volume group on the right; swapped: Volume group on the left, Brightness group on the right.
+  - `M5.54` Channel row label cleanup: display only the `Channel` label between the Channel Up/Down buttons and remove the horizontal dash/line (`—`) underneath it.
+  - `M5.55` Pinned Apps picker duplicate-button cleanup: remove the duplicate left-side square checkbox on each row and keep only the right-side action button (`+` when unpinned, checkmark when pinned, and `-` at the top in the pinned list to remove).
+  - `M5.56` `Media` tab track-skip binding: bind Rewind/Previous and Fast-Forward/Next to media track-change/playback events instead of D-pad Left/Right so they skip tracks in apps like Apple Music instead of scrubbing lyrics/subtitles.
+  - `M5.57` `Media` tab layout cleanup: remove the square `Stop` button (keep only the large central Play/Pause toggle) and remove the top Settings/Menu button above Play/Pause; keep only Rewind, Fast-Forward, and Play/Pause in the central cluster, with `Back` positioned opposite `Home` (matching D-pad), plus `Mute` and Picture Mode preset.
+  - `M5.58` `123` tab overlap fix & `Home` removal: fix the `Home` button overlapping `Enter` by removing `Home` from the `123` tab so only `Mute` and the Picture Mode preset remain.
+  - `M5.59` Volume slider thumb/handle always visible: keep the horizontal drag-indicator bar/thumb visible on launch and even when volume is adjusted only via single-step taps/buttons (not only after dragging vertically).
+  - `M5.60` `Apps` tab active card cleanup: remove the `▶ Active` pill/badge/label from active app cards and indicate the active foreground app solely by highlighting the card with the active accent color.
+- **Backlog execution status (2027-01-01):** M1.14, M1.15, M4.25–M4.26, M5.54–M5.55, and M5.57–M5.60 have implementation updates; M3.6 has one-time pointer retry hardening but remains open for independent idle-socket ping/real-TV verification; M5.56 remains open pending a verified webOS previous/next-track SSAP URI or model-supported media event.
 - **Dependencies:** M2, M3, M4.
 - **Risks & Mitigations:**
   - *Dynamic Type clipping compact deck* → Cap compact hardware button glyphs while keeping lists/sheets scalable to AX5 and full VoiceOver labels.
