@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RemoteiOS Contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 
 import SwiftUI
 import WebOSClient
@@ -878,7 +878,7 @@ struct SettingsAboutSection: View {
                 SettingsSeparator()
                 infoRow(
                     label: "License",
-                    value: String(localized: "GNU AGPL-3.0-or-later"),
+                    value: String(localized: "MIT"),
                     valueIdentifier: "settings.licenseText",
                     theme: theme
                 )
