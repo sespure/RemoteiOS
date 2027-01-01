@@ -461,6 +461,14 @@ struct CircularDPadView: View {
                 allowsPaintSpill: true
             )
         )
+        .overlay {
+            shape
+                .stroke(
+                    theme.glassBorderColor(.glassClearOverlay),
+                    lineWidth: theme.contrast == .increased ? 2 : 1
+                )
+                .allowsHitTesting(false)
+        }
         .contentShape(shape)
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
@@ -492,6 +500,14 @@ struct CircularDPadView: View {
                 allowsPaintSpill: true
             )
         )
+        .overlay {
+            Circle()
+                .stroke(
+                    theme.glassBorderColor(.glassClearOverlay),
+                    lineWidth: theme.contrast == .increased ? 2 : 1
+                )
+                .allowsHitTesting(false)
+        }
         .contentShape(Circle())
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
