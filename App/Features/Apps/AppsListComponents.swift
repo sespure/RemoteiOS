@@ -226,38 +226,73 @@ struct AppsStatusBadge: View {
 
 // MARK: - Tiles
 
-private enum AppsTileStyle {
-    /// Matches `RemoteiOSShape.card`'s 20pt minimum corner radius.
-    static let cornerRadius: CGFloat = 20
-}
-
-/// Applies native interactive Liquid Glass press/hold feedback to full-card
-/// Apps tiles. The native `.glass` button style owns the glass surface (never
-/// nest `.remoteGlass` or `.glassEffect` inside it) and uses the rounded card
-/// border shape. When Reduce Transparency is enabled, falls back to the
-/// design-system opaque glass treatment so tiles stay solid with a hairline
-/// border and no translucent material.
-private struct AppsTileButtonStyleModifier: ViewModifier {
+/// Full-card interactive Liquid Glass button style for Apps tiles.
+///
+/// The standard `.buttonStyle(.glass(...))` adds default control padding around
+/// its label, which inflates full-card grid tiles past their 112pt row bounds.
+/// This style keeps the tile's exact grid geometry while using the native
+/// `.glassEffect(.regular.interactive(), in:)` surface (via `.remoteGlass`) and
+/// a spring press/hold scale so long-press feedback is a genuine interactive
+/// glass animation rather than an opacity overlay.
+private struct AppsTileButtonStyle: ButtonStyle {
     let token: GlassToken
-    let theme: RemoteiOSTheme
+    let shape: ConcentricRectangle
     let isEnabled: Bool
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    func makeBody(configuration: Configuration) -> some View {
+        AppsTileButtonBody(
+            configuration: configuration,
+            token: token,
+            shape: shape,
+            isEnabled: isEnabled
+        )
+    }
+}
 
-    func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.buttonStyle(
-                RemoteGlassButtonStyle(
-                    token: token,
-                    shape: RemoteiOSShape.card,
-                    isEnabled: isEnabled
-                )
+private struct AppsTileButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let token: GlassToken
+    let shape: ConcentricRectangle
+    let isEnabled: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accentChoice) private var accentChoice
+    @Environment(\.isEnabled) private var envIsEnabled
+
+    private var pressAnimation: Animation? {
+        reduceMotion
+            ? nil
+            : .spring(response: 0.3, dampingFraction: 0.62, blendDuration: 0)
+    }
+
+    var body: some View {
+        let isPressed = configuration.isPressed && isEnabled && envIsEnabled
+        let theme = RemoteiOSTheme(
+            colorScheme: colorScheme,
+            contrast: colorSchemeContrast,
+            accent: accentChoice
+        )
+        configuration.label
+            .remoteGlass(token, in: shape)
+            .overlay {
+                if isPressed && reduceTransparency {
+                    shape
+                        .stroke(
+                            theme.glassBorderColor(token),
+                            lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
+                        )
+                        .allowsHitTesting(false)
+                }
+            }
+            .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
+            .animation(pressAnimation, value: isPressed)
+            .animation(
+                reduceMotion ? nil : .smooth(duration: 0.24),
+                value: token
             )
-        } else {
-            content
-                .buttonStyle(.glass(theme.glass(token)))
-                .buttonBorderShape(.roundedRectangle(radius: AppsTileStyle.cornerRadius))
-        }
     }
 }
 
@@ -292,10 +327,10 @@ struct AppsInputTile: View {
             tileContent
                 .contentShape(shape)
         }
-        .modifier(
-            AppsTileButtonStyleModifier(
+        .buttonStyle(
+            AppsTileButtonStyle(
                 token: token,
-                theme: theme,
+                shape: shape,
                 isEnabled: isEnabled
             )
         )
@@ -431,10 +466,10 @@ struct AppsAppTile: View {
             tileContent
                 .contentShape(shape)
         }
-        .modifier(
-            AppsTileButtonStyleModifier(
+        .buttonStyle(
+            AppsTileButtonStyle(
                 token: token,
-                theme: theme,
+                shape: shape,
                 isEnabled: isEnabled
             )
         )
