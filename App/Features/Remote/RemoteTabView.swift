@@ -186,19 +186,31 @@ struct RemoteTabView: View {
             case .disconnected:
                 disconnectedSection(profile: profile, theme: theme)
             case .connecting:
-                connectingSection(profile: profile, theme: theme)
+                if store.isSilentForegroundReconnect {
+                    EmptyView()
+                } else {
+                    connectingSection(profile: profile, theme: theme)
+                }
             case .pairingPromptWaiting:
                 pairingSection(profile: profile, theme: theme)
             case .connected:
                 connectedSection(theme: theme)
             case .reconnecting(let attempt, let nextDelaySeconds):
-                reconnectingSection(
-                    attempt: attempt,
-                    nextDelaySeconds: nextDelaySeconds,
-                    theme: theme
-                )
+                if store.isSilentForegroundReconnect {
+                    EmptyView()
+                } else {
+                    reconnectingSection(
+                        attempt: attempt,
+                        nextDelaySeconds: nextDelaySeconds,
+                        theme: theme
+                    )
+                }
             case .failed(let error):
-                failedSection(profile: profile, error: store.lastError ?? error, theme: theme)
+                if store.isSilentForegroundReconnect {
+                    EmptyView()
+                } else {
+                    failedSection(profile: profile, error: store.lastError ?? error, theme: theme)
+                }
             }
         }
     }
@@ -623,7 +635,7 @@ struct RemoteTabView: View {
             )
             ZStack(alignment: .trailing) {
                 pictureModeButton(theme: theme)
-                if mode == .dpad {
+                if mode == .dpad || mode == .media {
                     // M5.49: Back sits in the lower-left corner, immediately to
                     // the right of Picture Mode under the Brightness slider. The
                     // offset keeps the column's layout width unchanged so the
@@ -756,11 +768,13 @@ struct RemoteTabView: View {
                     // to Back under the Brightness slider. The offset keeps the
                     // column's layout width unchanged so the D-Pad geometry and
                     // other modes stay stable (mirrors brightnessColumn).
-                    homeButton(theme: theme)
-                        .hardwareGlyphDynamicTypeCap()
-                        .offset(
-                            x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
-                        )
+                    if mode != .numeric {
+                        homeButton(theme: theme)
+                            .hardwareGlyphDynamicTypeCap()
+                            .offset(
+                                x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
+                            )
+                    }
                 }
                 // M5.53: when Volume moves to the left edge, mirror the
                 // Home + Mute row inward to stay on screen.
@@ -866,84 +880,54 @@ struct RemoteTabView: View {
     }
 
     /// Cross-layout Media cluster matching the updated D-Pad footprint:
-    /// top Menu square, bottom Stop square, left Rewind, right Fast-Forward,
-    /// and a large central Play/Pause toggle button.
+    /// left Rewind/Previous, right Fast-Forward/Next, and a large central
+    /// Play/Pause toggle. The legacy top Menu and bottom Stop controls are removed.
     private func mediaCluster(theme: RemoteiOSTheme, clusterSize: CGFloat) -> some View {
         let spacing = RemoteiOSLayout.glassClusterSpacing
         let sideCell = max(48, (clusterSize - spacing * 2) * 0.28)
         let centerSize = max(64, clusterSize - sideCell * 2 - spacing * 2)
 
         return GlassCluster(spacing: spacing) {
-            VStack(spacing: spacing) {
+            HStack(spacing: spacing) {
                 RemoteCommandButton(
-                    command: .menu,
-                    identifier: "remote.media.menu",
-                    accessibilityLabel: "Menu",
-                    accessibilityHint: "Opens the TV menu",
+                    command: .rewind,
+                    identifier: "remote.media.rewind",
+                    accessibilityLabel: "Rewind",
+                    accessibilityHint: "Rewinds media on the TV",
                     theme: theme,
                     glass: .glassControl,
                     shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
-                    systemImage: "line.3.horizontal",
+                    systemImage: "backward.end.fill",
                     width: sideCell,
                     height: sideCell,
                     isEnabled: isConnected
                 )
 
-                HStack(spacing: spacing) {
-                    RemoteCommandButton(
-                        command: .rewind,
-                        identifier: "remote.media.rewind",
-                        accessibilityLabel: "Rewind",
-                        accessibilityHint: "Rewinds media on the TV",
-                        theme: theme,
-                        glass: .glassControl,
-                        shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
-                        systemImage: "backward.fill",
-                        width: sideCell,
-                        height: sideCell,
-                        isEnabled: isConnected
-                    )
-
-                    RemoteToggleGlassButton(
-                        identifier: "remote.media.playPause",
-                        accessibilityLabel: isPlaying ? "Pause" : "Play",
-                        accessibilityHint: isPlaying ? "Pauses media on the TV" : "Plays media on the TV",
-                        theme: theme,
-                        glass: .glassPrimary,
-                        shape: Circle(),
-                        systemImage: isPlaying ? "pause.fill" : "play.fill",
-                        width: centerSize,
-                        height: centerSize,
-                        isEnabled: isConnected,
-                        paintSpillScale: 1.4,
-                        allowsPaintSpill: true,
-                        action: togglePlayPause
-                    )
-
-                    RemoteCommandButton(
-                        command: .fastForward,
-                        identifier: "remote.media.fastForward",
-                        accessibilityLabel: "Fast-Forward",
-                        accessibilityHint: "Fast-forwards media on the TV",
-                        theme: theme,
-                        glass: .glassControl,
-                        shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
-                        systemImage: "forward.fill",
-                        width: sideCell,
-                        height: sideCell,
-                        isEnabled: isConnected
-                    )
-                }
+                RemoteToggleGlassButton(
+                    identifier: "remote.media.playPause",
+                    accessibilityLabel: isPlaying ? "Pause" : "Play",
+                    accessibilityHint: isPlaying ? "Pauses media on the TV" : "Plays media on the TV",
+                    theme: theme,
+                    glass: .glassPrimary,
+                    shape: Circle(),
+                    systemImage: isPlaying ? "pause.fill" : "play.fill",
+                    width: centerSize,
+                    height: centerSize,
+                    isEnabled: isConnected,
+                    paintSpillScale: 1.4,
+                    allowsPaintSpill: true,
+                    action: togglePlayPause
+                )
 
                 RemoteCommandButton(
-                    command: .stop,
-                    identifier: "remote.media.stop",
-                    accessibilityLabel: "Stop",
-                    accessibilityHint: "Stops media on the TV",
+                    command: .fastForward,
+                    identifier: "remote.media.fastForward",
+                    accessibilityLabel: "Fast-Forward",
+                    accessibilityHint: "Fast-forwards media on the TV",
                     theme: theme,
                     glass: .glassControl,
                     shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
-                    systemImage: "stop.fill",
+                    systemImage: "forward.end.fill",
                     width: sideCell,
                     height: sideCell,
                     isEnabled: isConnected
@@ -1160,32 +1144,20 @@ struct RemoteTabView: View {
         hasChannel: Bool,
         theme: RemoteiOSTheme
     ) -> some View {
-        VStack(spacing: 2) {
-            Text("Channel")
-                .font(RemoteiOSTypography.caption.weight(.semibold))
-                .foregroundStyle(theme.colors.tertiaryText)
-            Text(verbatim: number.isEmpty ? "—" : number)
-                .font(RemoteiOSTypography.numericBody)
-                .foregroundStyle(theme.colors.primaryText)
-                .lineLimit(1)
-            if !name.isEmpty {
-                Text(verbatim: name)
-                    .font(RemoteiOSTypography.caption)
-                    .foregroundStyle(theme.colors.secondaryText)
-                    .lineLimit(1)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .opacity(isConnected ? 1 : 0.6)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Current Channel"))
-        .accessibilityValue(
-            Text(
-                verbatim: hasChannel
-                    ? [number, name].filter { !$0.isEmpty }.joined(separator: ", ")
-                    : String(localized: "Not available")
+        Text("Channel")
+            .font(RemoteiOSTypography.caption.weight(.semibold))
+            .foregroundStyle(theme.colors.tertiaryText)
+            .frame(maxWidth: .infinity)
+            .opacity(isConnected ? 1 : 0.6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Channel"))
+            .accessibilityValue(
+                Text(
+                    verbatim: hasChannel
+                        ? [number, name].filter { !$0.isEmpty }.joined(separator: ", ")
+                        : String(localized: "Not available")
+                )
             )
-        )
     }
 
     // MARK: - Slider command handlers
