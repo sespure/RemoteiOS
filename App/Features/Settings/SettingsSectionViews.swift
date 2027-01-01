@@ -406,11 +406,11 @@ struct SettingsHapticsSection: View {
             ShellSectionHeader(title: "Haptics")
             SettingsSectionCard {
                 SettingsToggleRow(
-                    title: "Haptics",
+                    title: "In-App Haptics",
                     subtitle: "Full haptics enabled by default.",
                     isOn: hapticsBinding,
                     identifier: "settings.hapticsToggle",
-                    accessibilityLabel: "Haptics",
+                    accessibilityLabel: "In-App Haptics",
                     accessibilityHint: "Play tactile feedback for remote controls, touchpad, and connection events"
                 )
             }
