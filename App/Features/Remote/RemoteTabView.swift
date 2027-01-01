@@ -732,54 +732,54 @@ struct RemoteTabView: View {
         sliderHeight: CGFloat,
         isLeading: Bool
     ) -> some View {
-        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: RemoteiOSSpacing.sm) {
-                RemoteVerticalSlider(
-                    title: "Volume",
-                    systemImage: "speaker.wave.2.fill",
-                    lowerSystemImage: "speaker.wave.1.fill",
-                    value: $localVolume,
-                    identifier: "remote.volumeSlider",
-                    accessibilityHint: "Adjusts the TV volume in steps of 5 percent",
+        // Keep Mute and Home outside GlassCluster (matching brightnessColumn) so
+        // Liquid Glass does not metaball-merge them into a figure-8 blob (M5.63).
+        VStack(spacing: RemoteiOSSpacing.sm) {
+            RemoteVerticalSlider(
+                title: "Volume",
+                systemImage: "speaker.wave.2.fill",
+                lowerSystemImage: "speaker.wave.1.fill",
+                value: $localVolume,
+                identifier: "remote.volumeSlider",
+                accessibilityHint: "Adjusts the TV volume in steps of 5 percent",
+                theme: theme,
+                isEnabled: isConnected,
+                width: sliderWidth,
+                height: sliderHeight,
+                onEditingChanged: handleVolumeEditing,
+                onAdjust: { delta in adjustVolume(by: delta) },
+                onStep: { delta in adjustVolume(by: delta) }
+            )
+            ZStack(alignment: .leading) {
+                RemoteToggleGlassButton(
+                    identifier: "remote.volume.mute",
+                    accessibilityLabel: isMuted ? "Unmute" : "Mute",
+                    accessibilityHint: isMuted ? "Unmutes the TV" : "Mutes the TV",
                     theme: theme,
+                    glass: isMuted ? .glassPrimary : .glassControl,
+                    shape: Circle(),
+                    systemImage: "speaker.slash.fill",
+                    width: RemoteiOSLayout.minimumHitTarget,
+                    height: RemoteiOSLayout.minimumHitTarget,
                     isEnabled: isConnected,
-                    width: sliderWidth,
-                    height: sliderHeight,
-                    onEditingChanged: handleVolumeEditing,
-                    onAdjust: { delta in adjustVolume(by: delta) },
-                    onStep: { delta in adjustVolume(by: delta) }
+                    action: toggleMute
                 )
-                ZStack(alignment: .leading) {
-                    RemoteToggleGlassButton(
-                        identifier: "remote.volume.mute",
-                        accessibilityLabel: isMuted ? "Unmute" : "Mute",
-                        accessibilityHint: isMuted ? "Unmutes the TV" : "Mutes the TV",
-                        theme: theme,
-                        glass: isMuted ? .glassPrimary : .glassControl,
-                        shape: Circle(),
-                        systemImage: "speaker.slash.fill",
-                        width: RemoteiOSLayout.minimumHitTarget,
-                        height: RemoteiOSLayout.minimumHitTarget,
-                        isEnabled: isConnected,
-                        action: toggleMute
-                    )
-                    .hardwareGlyphDynamicTypeCap()
-                    // M5.51: Home sits immediately to the left of Mute, parallel
-                    // to Back under the Brightness slider. The offset keeps the
-                    // column's layout width unchanged so the D-Pad geometry and
-                    // other modes stay stable (mirrors brightnessColumn).
-                    if mode != .numeric {
-                        homeButton(theme: theme)
-                            .hardwareGlyphDynamicTypeCap()
-                            .offset(
-                                x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
-                            )
-                    }
+                .hardwareGlyphDynamicTypeCap()
+                // M5.51: Home sits immediately to the left of Mute, parallel
+                // to Back under the Brightness slider. The offset keeps the
+                // column's layout width unchanged so the D-Pad geometry and
+                // other modes stay stable (mirrors brightnessColumn).
+                if mode != .numeric {
+                    homeButton(theme: theme)
+                        .hardwareGlyphDynamicTypeCap()
+                        .offset(
+                            x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
+                        )
                 }
-                // M5.53: when Volume moves to the left edge, mirror the
-                // Home + Mute row inward to stay on screen.
-                .offset(x: isLeading ? swappedAttachedRowOffset : 0)
             }
+            // M5.53: when Volume moves to the left edge, mirror the
+            // Home + Mute row inward to stay on screen.
+            .offset(x: isLeading ? swappedAttachedRowOffset : 0)
         }
         .remoteSensoryFeedback(.release, trigger: volumeReleaseTick)
     }
