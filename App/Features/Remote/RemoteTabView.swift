@@ -5,7 +5,8 @@ import SwiftUI
 import WebOSClient
 
 /// Remote screen: pinned app tiles, real-remote circular clickpad flanked
-/// by vertical Brightness and Volume sliders, single Mute button, mode selector,
+/// by vertical Brightness and Volume sliders, Mute button with parallel Home
+/// button, mode selector,
 /// full-width navigation/color rows, cross-layout Media cluster with Play/Pause
 /// toggle + Menu/Stop, proportional numeric keypad, channel row with Screen Off
 /// between Up and Down, and actionable non-connected lifecycle states.
@@ -611,6 +612,25 @@ struct RemoteTabView: View {
         )
     }
 
+    /// M5.51: Home sits immediately left of Mute on the Volume slider's bottom
+    /// row, horizontally parallel to Back on the Brightness slider's row.
+    private func homeButton(theme: RemoteiOSTheme) -> some View {
+        RemoteCommandButton(
+            command: .home,
+            identifier: "remote.button.home",
+            accessibilityLabel: "Home",
+            accessibilityHint: "Opens the TV home screen",
+            theme: theme,
+            glass: .glassControl,
+            shape: Circle(),
+            systemImage: "house",
+            iconFont: Font.system(size: isCompactHeight ? 22 : 24, weight: .semibold),
+            width: RemoteiOSLayout.minimumHitTarget,
+            height: RemoteiOSLayout.minimumHitTarget,
+            isEnabled: isConnected
+        )
+    }
+
     private func pictureModeButton(theme: RemoteiOSTheme) -> some View {
         let activeMode = store.tvState.pictureMode
         return Menu {
@@ -666,20 +686,31 @@ struct RemoteTabView: View {
                     onAdjust: { delta in adjustVolume(by: delta) },
                     onStep: { delta in adjustVolume(by: delta) }
                 )
-                RemoteToggleGlassButton(
-                    identifier: "remote.volume.mute",
-                    accessibilityLabel: isMuted ? "Unmute" : "Mute",
-                    accessibilityHint: isMuted ? "Unmutes the TV" : "Mutes the TV",
-                    theme: theme,
-                    glass: isMuted ? .glassPrimary : .glassControl,
-                    shape: Circle(),
-                    systemImage: "speaker.slash.fill",
-                    width: RemoteiOSLayout.minimumHitTarget,
-                    height: RemoteiOSLayout.minimumHitTarget,
-                    isEnabled: isConnected,
-                    action: toggleMute
-                )
-                .hardwareGlyphDynamicTypeCap()
+                ZStack(alignment: .leading) {
+                    RemoteToggleGlassButton(
+                        identifier: "remote.volume.mute",
+                        accessibilityLabel: isMuted ? "Unmute" : "Mute",
+                        accessibilityHint: isMuted ? "Unmutes the TV" : "Mutes the TV",
+                        theme: theme,
+                        glass: isMuted ? .glassPrimary : .glassControl,
+                        shape: Circle(),
+                        systemImage: "speaker.slash.fill",
+                        width: RemoteiOSLayout.minimumHitTarget,
+                        height: RemoteiOSLayout.minimumHitTarget,
+                        isEnabled: isConnected,
+                        action: toggleMute
+                    )
+                    .hardwareGlyphDynamicTypeCap()
+                    // M5.51: Home sits immediately to the left of Mute, parallel
+                    // to Back under the Brightness slider. The offset keeps the
+                    // column's layout width unchanged so the D-Pad geometry and
+                    // other modes stay stable (mirrors brightnessColumn).
+                    homeButton(theme: theme)
+                        .hardwareGlyphDynamicTypeCap()
+                        .offset(
+                            x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
+                        )
+                }
             }
         }
         .remoteSensoryFeedback(.release, trigger: volumeReleaseTick)
@@ -733,19 +764,6 @@ struct RemoteTabView: View {
         let navIconFont = Font.system(size: isCompactHeight ? 22 : 24, weight: .semibold)
         return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
             HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteCommandButton(
-                    command: .home,
-                    identifier: "remote.button.home",
-                    accessibilityLabel: "Home",
-                    accessibilityHint: "Opens the TV home screen",
-                    theme: theme,
-                    glass: .glassControl,
-                    systemImage: "house",
-                    iconFont: navIconFont,
-                    width: nil,
-                    height: height,
-                    isEnabled: isConnected
-                )
                 RemoteCommandButton(
                     command: .list,
                     identifier: "remote.button.input",

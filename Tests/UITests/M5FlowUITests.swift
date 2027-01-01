@@ -35,9 +35,16 @@ final class M5FlowUITests: XCTestCase {
         let okFrame = element(withIdentifier: "remote.dpad.ok", in: app).frame
         let volumeFrame = element(withIdentifier: "remote.volumeSlider", in: app).frame
         let muteFrame = element(withIdentifier: "remote.volume.mute", in: app).frame
+        let homeFrame = element(withIdentifier: "remote.button.home", in: app).frame
+        let backFrame = element(withIdentifier: "remote.button.back", in: app).frame
         XCTAssertLessThan(brightnessFrame.midX, okFrame.midX, "Brightness slider should be left of main D-pad controls")
         XCTAssertGreaterThan(volumeFrame.midX, okFrame.midX, "Volume slider should be right of main D-pad controls")
         XCTAssertGreaterThanOrEqual(muteFrame.minY, volumeFrame.maxY - 2, "Mute button should sit below the volume slider")
+        XCTAssertGreaterThanOrEqual(homeFrame.minY, volumeFrame.maxY - 2, "Home button should sit below the volume slider")
+        XCTAssertTrue(homeFrame.maxX <= muteFrame.minX + 1, "Home button should sit immediately left of Mute")
+        XCTAssertLessThan(abs(homeFrame.midY - muteFrame.midY), 4, "Home and Mute should share a horizontal row")
+        XCTAssertLessThan(abs(homeFrame.midY - backFrame.midY), 4, "Home should sit parallel to Back")
+        XCTAssertFalse(homeFrame.intersects(muteFrame), "Home and Mute should not overlap")
 
         // Verify Screen Off sits between Channel Down and Channel Up
         let chDownFrame = element(withIdentifier: "remote.channel.down", in: app).frame

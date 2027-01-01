@@ -340,7 +340,10 @@ final class AccessibilityPassUITests: XCTestCase {
         XCTAssertFalse(back.frame.intersects(brightness.frame), "Back should not overlap the brightness slider")
         XCTAssertLessThan(brightness.frame.midX, volume.frame.midX, "Brightness should stay left of volume")
         XCTAssertGreaterThanOrEqual(mute.frame.minY, volume.frame.maxY - 1, "Mute should sit below volume")
-        XCTAssertTrue(home.frame.maxX <= input.frame.minX + 1, "Home and Inputs should not overlap")
+        XCTAssertGreaterThanOrEqual(home.frame.minY, volume.frame.maxY - 1, "Home should sit below volume")
+        XCTAssertTrue(home.frame.maxX <= mute.frame.minX + 1, "Home should sit immediately left of Mute")
+        XCTAssertLessThan(abs(home.frame.midY - mute.frame.midY), 4, "Home and Mute should share a row")
+        XCTAssertLessThan(abs(home.frame.midY - back.frame.midY), 4, "Home should be parallel to Back")
         XCTAssertTrue(input.frame.maxX <= menu.frame.minX + 1, "Inputs and Menu should not overlap")
         XCTAssertTrue(menu.frame.maxX <= info.frame.minX + 1, "Menu and Info should not overlap")
         XCTAssertTrue(channelDown.frame.maxX <= screenOff.frame.minX + 1, "Channel Down and Screen Off should not overlap")
@@ -561,12 +564,13 @@ final class AccessibilityPassUITests: XCTestCase {
 
         assertHardwareDirectionalOrder(in: app, context: "D-pad in RTL")
 
-        // Navigation cluster stays LTR (Home -> Inputs -> Menu -> Info).
+        // Remote controls stay LTR: Home sits left of Mute; Inputs -> Menu -> Info.
         let home = assertControl("remote.button.home", label: "Home", in: app)
+        let mute = assertControl("remote.volume.mute", label: "Mute", in: app)
         let input = assertControl("remote.button.input", label: "Inputs", in: app)
         let menu = assertControl("remote.button.menu", label: "Menu", in: app)
         let info = assertControl("remote.button.info", label: "Info", in: app)
-        XCTAssertLessThan(home.frame.midX, input.frame.midX, "Expected Home left of Inputs in RTL")
+        XCTAssertLessThan(home.frame.midX, mute.frame.midX, "Expected Home left of Mute in RTL")
         XCTAssertLessThan(input.frame.midX, menu.frame.midX, "Expected Inputs left of Menu in RTL")
         XCTAssertLessThan(menu.frame.midX, info.frame.midX, "Expected Menu left of Info in RTL")
 
@@ -664,7 +668,9 @@ final class AccessibilityPassUITests: XCTestCase {
         XCTAssertFalse(brightness.frame.intersects(dpadOK.frame), "Brightness should not overlap D-pad OK in compact height")
         XCTAssertFalse(volume.frame.intersects(dpadOK.frame), "Volume should not overlap D-pad OK in compact height")
         XCTAssertFalse(mute.frame.intersects(volume.frame), "Mute should not overlap Volume in compact height")
-        XCTAssertTrue(home.frame.maxX <= input.frame.minX + 1, "Home and Inputs overlap in compact height")
+        XCTAssertTrue(home.frame.maxX <= mute.frame.minX + 1, "Home should sit immediately left of Mute in compact height")
+        XCTAssertLessThan(abs(home.frame.midY - mute.frame.midY), 4, "Home and Mute should share a row in compact height")
+        XCTAssertLessThan(abs(home.frame.midY - back.frame.midY), 4, "Home should be parallel to Back in compact height")
         XCTAssertTrue(input.frame.maxX <= menu.frame.minX + 1, "Inputs and Menu overlap in compact height")
         XCTAssertTrue(menu.frame.maxX <= info.frame.minX + 1, "Menu and Info overlap in compact height")
         XCTAssertTrue(channelDown.frame.maxX <= screenOff.frame.minX + 1, "Channel Down and Screen Off overlap in compact height")
