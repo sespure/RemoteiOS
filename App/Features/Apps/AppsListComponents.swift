@@ -226,90 +226,62 @@ struct AppsStatusBadge: View {
 
 // MARK: - Tiles
 
-/// Full-card interactive Liquid Glass button style for Apps tiles.
-///
-/// The standard `.buttonStyle(.glass(...))` adds default control padding around
-/// its label, which inflates full-card grid tiles past their 112pt row bounds.
-/// This style keeps the tile's exact grid geometry while using the native
-/// `.glassEffect(.regular.interactive(), in:)` surface (via `.remoteGlass`) and
-/// a spring press/hold scale so long-press feedback is a genuine interactive
-/// glass animation rather than an opacity overlay.
-private struct AppsTileButtonStyle: ButtonStyle {
-    let token: GlassToken
-    let shape: ConcentricRectangle
-    let isEnabled: Bool
-    let isActive: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        AppsTileButtonBody(
-            configuration: configuration,
-            token: token,
-            shape: shape,
-            isEnabled: isEnabled,
-            isActive: isActive
-        )
-    }
+private enum AppsTileStyle {
+    /// Matches `RemoteiOSShape.card`'s 20pt minimum corner radius.
+    static let cornerRadius: CGFloat = 20
 }
 
-private struct AppsTileButtonBody: View {
-    let configuration: ButtonStyleConfiguration
+/// Applies native interactive Liquid Glass press/hold/drag feedback to
+/// full-card Apps tiles while keeping the active accent border highlight.
+/// The native `.glass` button style owns the glass surface (never nest
+/// `.remoteGlass` or `.glassEffect` inside it) and uses the rounded card
+/// border shape. When Reduce Transparency is enabled, falls back to the
+/// design-system opaque glass treatment so tiles stay solid with a hairline
+/// border and no translucent material.
+private struct AppsTileButtonStyleModifier: ViewModifier {
     let token: GlassToken
-    let shape: ConcentricRectangle
+    let theme: RemoteiOSTheme
     let isEnabled: Bool
     let isActive: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-    @Environment(\.accentChoice) private var accentChoice
-    @Environment(\.isEnabled) private var envIsEnabled
 
-    private var pressAnimation: Animation? {
-        reduceMotion
-            ? nil
-            : .spring(response: 0.3, dampingFraction: 0.62, blendDuration: 0)
-    }
-
-    var body: some View {
-        let isPressed = configuration.isPressed && isEnabled && envIsEnabled
-        let theme = RemoteiOSTheme(
-            colorScheme: colorScheme,
-            contrast: colorSchemeContrast,
-            accent: accentChoice
+    func body(content: Content) -> some View {
+        let borderShape = RoundedRectangle(
+            cornerRadius: AppsTileStyle.cornerRadius,
+            style: .continuous
         )
-        configuration.label
-            .remoteGlass(token, in: shape)
-            .overlay {
-                if isActive {
-                    shape
-                        .stroke(
-                            theme.accentColor.opacity(
-                                colorSchemeContrast == .increased
-                                    ? 1.0
-                                    : (colorScheme == .dark ? 0.90 : 0.75)
-                            ),
-                            lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
-                        )
-                        .allowsHitTesting(false)
-                }
+        Group {
+            if reduceTransparency {
+                content.buttonStyle(
+                    RemoteGlassButtonStyle(
+                        token: token,
+                        shape: RemoteiOSShape.card,
+                        isEnabled: isEnabled
+                    )
+                )
+            } else {
+                content
+                    .buttonStyle(.glass(theme.glass(token)))
+                    .buttonBorderShape(.roundedRectangle(radius: AppsTileStyle.cornerRadius))
             }
-            .overlay {
-                if isPressed && reduceTransparency {
-                    shape
-                        .stroke(
-                            theme.glassBorderColor(token),
-                            lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
-                        )
-                        .allowsHitTesting(false)
-                }
+        }
+        .overlay {
+            if isActive {
+                borderShape
+                    .stroke(
+                        theme.accentColor.opacity(
+                            colorSchemeContrast == .increased
+                                ? 1.0
+                                : (colorScheme == .dark ? 0.90 : 0.75)
+                        ),
+                        lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
+                    )
+                    .allowsHitTesting(false)
             }
-            .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
-            .animation(pressAnimation, value: isPressed)
-            .animation(
-                reduceMotion ? nil : .smooth(duration: 0.24),
-                value: token
-            )
+        }
     }
 }
 
@@ -344,10 +316,10 @@ struct AppsInputTile: View {
             tileContent
                 .contentShape(shape)
         }
-        .buttonStyle(
-            AppsTileButtonStyle(
+        .modifier(
+            AppsTileButtonStyleModifier(
                 token: token,
-                shape: shape,
+                theme: theme,
                 isEnabled: isEnabled,
                 isActive: isForeground
             )
@@ -466,10 +438,10 @@ struct AppsAppTile: View {
             tileContent
                 .contentShape(shape)
         }
-        .buttonStyle(
-            AppsTileButtonStyle(
+        .modifier(
+            AppsTileButtonStyleModifier(
                 token: token,
-                shape: shape,
+                theme: theme,
                 isEnabled: isEnabled,
                 isActive: isForeground
             )
