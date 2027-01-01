@@ -248,7 +248,20 @@ private struct AppsTileButtonStyleModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
+    private var activeGlass: Glass {
+        let isDark = colorScheme == .dark
+        let tintOpacity: Double
+        if colorSchemeContrast == .increased {
+            tintOpacity = 0.42
+        } else {
+            tintOpacity = isDark ? 0.24 : 0.18
+        }
+        return .regular.tint(theme.accentColor.opacity(tintOpacity)).interactive()
+    }
+
     func body(content: Content) -> some View {
+        let isDark = colorScheme == .dark
+        let isIncreased = colorSchemeContrast == .increased
         let borderShape = RoundedRectangle(
             cornerRadius: AppsTileStyle.cornerRadius,
             style: .continuous
@@ -264,24 +277,59 @@ private struct AppsTileButtonStyleModifier: ViewModifier {
                 )
             } else {
                 content
-                    .buttonStyle(.glass(theme.glass(token)))
+                    .buttonStyle(.glass(isActive ? activeGlass : theme.glass(token)))
                     .buttonBorderShape(.roundedRectangle(radius: AppsTileStyle.cornerRadius))
             }
         }
         .overlay {
-            if isActive {
+            if isActive && !reduceTransparency {
+                // Subtle diagonal specular sheen gives the active card
+                // dimensional Liquid Glass depth instead of a flat slab (M5.64).
                 borderShape
-                    .stroke(
-                        theme.accentColor.opacity(
-                            colorSchemeContrast == .increased
-                                ? 1.0
-                                : (colorScheme == .dark ? 0.90 : 0.75)
-                        ),
-                        lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(isDark ? 0.18 : 0.42),
+                                Color.white.opacity(isDark ? 0.04 : 0.10),
+                                Color.clear,
+                                theme.accentColor.opacity(isDark ? 0.14 : 0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
                     )
                     .allowsHitTesting(false)
             }
         }
+        .overlay {
+            if isActive {
+                // Directional specular rim highlights the accent without
+                // flattening the glass edge into a dull uniform outline (M5.64).
+                borderShape
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(isIncreased ? 0.90 : (isDark ? 0.58 : 0.85)),
+                                theme.accentColor.opacity(isIncreased ? 1.0 : (isDark ? 0.72 : 0.62)),
+                                theme.accentColor.opacity(isIncreased ? 0.85 : (isDark ? 0.42 : 0.34)),
+                                Color.white.opacity(isIncreased ? 0.55 : (isDark ? 0.28 : 0.48))
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: isIncreased ? 2.5 : 1.5
+                    )
+                    .allowsHitTesting(false)
+            }
+        }
+        .shadow(
+            color: isActive && !reduceTransparency
+                ? (isDark ? theme.accentColor.opacity(0.24) : Color.black.opacity(0.12))
+                : .clear,
+            radius: isDark ? 10 : 8,
+            x: 0,
+            y: isDark ? 4 : 5
+        )
     }
 }
 
