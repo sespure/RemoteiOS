@@ -143,6 +143,8 @@ flowchart LR
   - `M4.26` Increase glass translucency on D-Pad buttons and vertical sliders: refine primary D-Pad buttons and both vertical sliders (Volume and Brightness) so they read as genuinely glassy/translucent Liquid Glass rather than dense matte material in both light and dark themes (even when iOS Liquid Glass transparency is maximized).
   - `M4.27` Remove duplicate `Appearance` label inside the `Appearance` grouped card in `Settings`: keep the outer section header above the card and remove the redundant inner `Text("Appearance")` label above the segmented picker.
   - `M4.28` Revert frosted backing under the `Remote` header controls (`ca62b79`): remove the `.ultraThinMaterial` rounded-rectangle backing behind the TV pill, Settings button, and Power button so the header buttons float cleanly over the solid backdrop.
+  - `M4.29` Rename the inner `Haptics` toggle label inside the `Haptics` section in `Settings` to `In-App Haptics` so the word `Haptics` is not duplicated.
+  - `M4.30` Ensure 100% of glass surfaces use native Liquid Glass responsive to the iOS system Liquid Glass setting (Tinted ↔ Clear): replace the final two legacy `.ultraThinMaterial` usages (`RemoteVerticalSlider` track and `ShellErrorPillBanner`) with `.remoteGlass(...)`.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Nested `.glassEffect` visual artifacts* → Enforce single `GlassEffectContainer(spacing:)` per cluster and semantic fills on static cards.
@@ -221,6 +223,7 @@ flowchart LR
   - `M5.63` Fix `Home` and `Mute` button spacing (remove metaball merging): decouple `Home` and `Mute` from `GlassCluster` in `volumeColumn` to match `brightnessColumn`, giving `Home` and `Mute` the exact same separation as `Back` and Picture Mode without merging into a figure-8 blob.
   - `M5.64` Restore dimensional Liquid Glass volume on active `Apps` tab cards: replace the flat-looking active tint/uniform border with lighter translucent tinted native glass, a subtle diagonal specular sheen/rim gradient, and soft ambient elevation shadow in both dark and light modes (keeping `Active` badge removed).
   - `M5.65` Enable Liquid Glass sticky press/drag merging on `Remote` corner button pairs: wrap `Picture Mode` + `Back` and `Mute` + `Home` each in their own `GlassCluster(spacing: 2)` (strictly under the `4pt` resting gap) so they remain crisp separate circles at rest and smoothly stick/merge when pressed and dragged toward each other instead of passing underneath.
+  - `M5.66` Replace fake outer overlays on `Apps` tab tiles with pure native Liquid Glass: remove the outer diagonal sheen, directional stroke, and drop shadow added in `M5.64` (which stayed pinned behind during drag and looked artificial), letting native `.buttonStyle(.glass(theme.glass(token)))` own the entire tile surface so it moves, morphs, and responds directly to the system Liquid Glass Tinted ↔ Clear setting.
 - **Backlog execution status (2027-01-01):** M1.14, M1.15, M4.25–M4.26, M5.54–M5.55, and M5.57–M5.60 have implementation updates; M3.6 has one-time pointer retry hardening but remains open for independent idle-socket ping/real-TV verification; M5.56 remains open pending a verified webOS previous/next-track SSAP URI or model-supported media event.
 - **Dependencies:** M2, M3, M4.
 - **Risks & Mitigations:**
