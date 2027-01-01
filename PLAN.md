@@ -141,6 +141,8 @@ flowchart LR
   - `M4.24` Tighten `Settings` header alignment and grouped card padding: align the `Settings` title horizontally opposite the `Done` button and shift `Appearance` and subsequent sections upward (keeping existing scroll behavior unchanged); reduce excessive empty vertical padding inside the `Haptics` card and all similar grouped section cards/cells across `Settings` (and matching grouped surfaces) so text sits higher.
   - `M4.25` Frosted Liquid Glass backing under header controls (TV indicator, Power button, Settings button; also referenced from Add Apps/Add TV notes): replace the plain backing surface with a translucent semi-frosted Liquid Glass material matching Apple's iOS Settings style.
   - `M4.26` Increase glass translucency on D-Pad buttons and vertical sliders: refine primary D-Pad buttons and both vertical sliders (Volume and Brightness) so they read as genuinely glassy/translucent Liquid Glass rather than dense matte material in both light and dark themes (even when iOS Liquid Glass transparency is maximized).
+  - `M4.27` Remove duplicate `Appearance` label inside the `Appearance` grouped card in `Settings`: keep the outer section header above the card and remove the redundant inner `Text("Appearance")` label above the segmented picker.
+  - `M4.28` Revert frosted backing under the `Remote` header controls (`ca62b79`): remove the `.ultraThinMaterial` rounded-rectangle backing behind the TV pill, Settings button, and Power button so the header buttons float cleanly over the solid backdrop.
 - **Dependencies:** M0.
 - **Risks & Mitigations:**
   - *Nested `.glassEffect` visual artifacts* → Enforce single `GlassEffectContainer(spacing:)` per cluster and semantic fills on static cards.
@@ -214,6 +216,9 @@ flowchart LR
   - `M5.58` `123` tab overlap fix & `Home` removal: fix the `Home` button overlapping `Enter` by removing `Home` from the `123` tab so only `Mute` and the Picture Mode preset remain.
   - `M5.59` Volume slider thumb/handle always visible: keep the horizontal drag-indicator bar/thumb visible on launch and even when volume is adjusted only via single-step taps/buttons (not only after dragging vertically).
   - `M5.60` `Apps` tab active card cleanup: remove the `▶ Active` pill/badge/label from active app cards and indicate the active foreground app solely by highlighting the card with the active accent color.
+  - `M5.61` Restore native interactive Liquid Glass press/hold/drag effect on `Apps` tab tiles: switch `AppsInputTile` and `AppsAppTile` back to `.buttonStyle(.glass(...))` (from `6d530ce`) so genuine interactive Liquid Glass returns on press/hold/drag, while keeping the `▶ Active` badge/text removed and preserving the active accent border highlight.
+  - `M5.62` Fix disappearing D-Pad Up/Down outer borders in light mode: preserve the translucent glass appearance while ensuring all four D-Pad arrow segments and the center `OK` button keep a crisp, visible hairline border against pure white backdrops in light mode.
+  - `M5.63` Fix `Home` and `Mute` button spacing (remove metaball merging): decouple `Home` and `Mute` from `GlassCluster` in `volumeColumn` to match `brightnessColumn`, giving `Home` and `Mute` the exact same separation as `Back` and Picture Mode without merging into a figure-8 blob.
 - **Backlog execution status (2027-01-01):** M1.14, M1.15, M4.25–M4.26, M5.54–M5.55, and M5.57–M5.60 have implementation updates; M3.6 has one-time pointer retry hardening but remains open for independent idle-socket ping/real-TV verification; M5.56 remains open pending a verified webOS previous/next-track SSAP URI or model-supported media event.
 - **Dependencies:** M2, M3, M4.
 - **Risks & Mitigations:**
