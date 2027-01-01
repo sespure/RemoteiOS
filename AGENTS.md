@@ -33,6 +33,7 @@ xcodebuild test \
   - `refactor:` — code restructuring without behavior change
   - `test:` — adding or updating tests
   - `chore:` — tooling, skeleton, build config, maintenance
+- **Primary account identity only:** Use **only** the user's primary GitHub-verified account configured in `git config user.name` and `git config user.email` for all commits and pushes. **Never** override author or committer identity with local, placeholder, fabricated, or `noreply` addresses (no `--author`, `GIT_AUTHOR_*`, or `GIT_COMMITTER_*` overrides). Verify `git config user.name` and `git config user.email` before committing.
 - **Auto-push:** **Automatically push** every created commit (`git push`) right after committing.
 - **Signing hygiene:** Do not commit a personal `DEVELOPMENT_TEAM` ID. Keep `CODE_SIGN_STYLE = Automatic` with no committed Team ID.
 
