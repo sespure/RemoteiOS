@@ -75,9 +75,24 @@ struct RemoteSensoryFeedbackModifier<T: Equatable>: ViewModifier {
 
     @Environment(\.hapticsEnabled) private var hapticsEnabled
 
+    /// Pure emission decision shared by the modifier and unit tests.
+    nonisolated static func shouldEmit(
+        isEnabled: Bool,
+        oldValue: T,
+        newValue: T,
+        condition: (T, T) -> Bool
+    ) -> Bool {
+        isEnabled && condition(oldValue, newValue)
+    }
+
     func body(content: Content) -> some View {
         content.sensoryFeedback(trigger: trigger) { oldValue, newValue in
-            guard hapticsEnabled, condition(oldValue, newValue) else {
+            guard Self.shouldEmit(
+                isEnabled: hapticsEnabled,
+                oldValue: oldValue,
+                newValue: newValue,
+                condition: condition
+            ) else {
                 return nil
             }
             return feedback.sensoryFeedback
@@ -120,6 +135,12 @@ final class TouchpadHapticEngine {
 
     /// Number of move ticks accepted by the throttle. Read-only test seam.
     private(set) var emittedMoveTickCount: Int = 0
+
+    /// Number of click cues emitted. Read-only test seam.
+    private(set) var emittedClickCount: Int = 0
+
+    /// Number of release cues emitted. Read-only test seam.
+    private(set) var emittedReleaseCount: Int = 0
 
     /// Enables or suppresses feedback. Disabling ends prepared generators.
     var isEnabled: Bool {
@@ -168,6 +189,7 @@ final class TouchpadHapticEngine {
     /// Plays the tap-click selection cue.
     func playClick() {
         guard isEnabled else { return }
+        emittedClickCount += 1
         let generator = selectionFeedbackGenerator()
         generator.prepare()
         generator.selectionChanged()
@@ -176,6 +198,7 @@ final class TouchpadHapticEngine {
     /// Plays the subtle release cue at the end of a gesture or slider drag.
     func playRelease() {
         guard isEnabled else { return }
+        emittedReleaseCount += 1
         let generator = releaseFeedbackGenerator()
         generator.prepare()
         generator.impactOccurred(intensity: 0.55)
