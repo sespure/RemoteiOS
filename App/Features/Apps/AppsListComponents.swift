@@ -238,13 +238,15 @@ private struct AppsTileButtonStyle: ButtonStyle {
     let token: GlassToken
     let shape: ConcentricRectangle
     let isEnabled: Bool
+    let isActive: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         AppsTileButtonBody(
             configuration: configuration,
             token: token,
             shape: shape,
-            isEnabled: isEnabled
+            isEnabled: isEnabled,
+            isActive: isActive
         )
     }
 }
@@ -254,6 +256,7 @@ private struct AppsTileButtonBody: View {
     let token: GlassToken
     let shape: ConcentricRectangle
     let isEnabled: Bool
+    let isActive: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -277,6 +280,20 @@ private struct AppsTileButtonBody: View {
         )
         configuration.label
             .remoteGlass(token, in: shape)
+            .overlay {
+                if isActive {
+                    shape
+                        .stroke(
+                            theme.accentColor.opacity(
+                                colorSchemeContrast == .increased
+                                    ? 1.0
+                                    : (colorScheme == .dark ? 0.90 : 0.75)
+                            ),
+                            lineWidth: colorSchemeContrast == .increased ? 2.5 : 1.5
+                        )
+                        .allowsHitTesting(false)
+                }
+            }
             .overlay {
                 if isPressed && reduceTransparency {
                     shape
@@ -331,7 +348,8 @@ struct AppsInputTile: View {
             AppsTileButtonStyle(
                 token: token,
                 shape: shape,
-                isEnabled: isEnabled
+                isEnabled: isEnabled,
+                isActive: isForeground
             )
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -359,9 +377,7 @@ struct AppsInputTile: View {
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if isForeground {
-                foregroundBadge
-            } else {
+            if !isForeground {
                 connectionBadge
             }
         }
@@ -374,17 +390,11 @@ struct AppsInputTile: View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
                 icon
-                if isForeground {
-                    foregroundBadge
-                }
             }
         } else {
             HStack(alignment: .top, spacing: RemoteiOSSpacing.xs) {
                 icon
                 Spacer(minLength: 0)
-                if isForeground {
-                    foregroundBadge
-                }
             }
         }
     }
@@ -407,16 +417,6 @@ struct AppsInputTile: View {
             tint: tint,
             theme: theme
         )
-    }
-
-    private var foregroundBadge: some View {
-        AppsStatusBadge(
-            title: "Active",
-            systemImage: "play.circle.fill",
-            tint: theme.accentColor,
-            theme: theme
-        )
-        .accessibilityIdentifier("apps.input.\(input.id).foregroundBadge")
     }
 
     private var tileAccessibilityLabel: String {
@@ -470,7 +470,8 @@ struct AppsAppTile: View {
             AppsTileButtonStyle(
                 token: token,
                 shape: shape,
-                isEnabled: isEnabled
+                isEnabled: isEnabled,
+                isActive: isForeground
             )
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -506,9 +507,6 @@ struct AppsAppTile: View {
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if isForeground {
-                foregroundBadge
-            }
         }
         .padding(isCompactHeight ? RemoteiOSSpacing.sm : RemoteiOSSpacing.md)
         .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .center)
@@ -519,17 +517,11 @@ struct AppsAppTile: View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: RemoteiOSSpacing.xs) {
                 icon
-                if isForeground {
-                    foregroundBadge
-                }
             }
         } else {
             HStack(alignment: .top, spacing: RemoteiOSSpacing.xs) {
                 icon
                 Spacer(minLength: 0)
-                if isForeground {
-                    foregroundBadge
-                }
             }
         }
     }
@@ -550,16 +542,6 @@ struct AppsAppTile: View {
         .background(theme.colors.elevatedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityHidden(true)
-    }
-
-    private var foregroundBadge: some View {
-        AppsStatusBadge(
-            title: "Active",
-            systemImage: "play.circle.fill",
-            tint: theme.accentColor,
-            theme: theme
-        )
-        .accessibilityIdentifier("apps.app.\(app.id).foregroundBadge")
     }
 
     private var tileAccessibilityLabel: String {
