@@ -172,6 +172,9 @@
 - [ ] `M5.64` Restore dimensional Liquid Glass volume and specular depth on active `Apps` tab cards in light and dark modes (keep `Active` badge removed).
 - [ ] `M5.65` Wrap `Picture Mode` + `Back` and `Mute` + `Home` each in `GlassCluster(spacing: 2)` so they stay separate at rest and smoothly stick/merge on press and drag.
 - [ ] `M5.66` Remove static outer sheen/border/shadow overlays from `Apps` tab tiles so pure native `.buttonStyle(.glass(...))` moves cleanly on drag and responds natively to system Liquid Glass Tinted ↔ Clear.
+- [ ] `M5.67` *(Planned — do not implement yet)* Remove the `Media` mode/tab from the `Remote` tab.
+- [ ] `M5.68` *(Planned — do not implement yet)* Consolidate the four color buttons (Red, Green, Yellow, Blue) into a single button positioned slightly left of the Volume slider in the top-right empty corner space of the deck.
+- [ ] `M5.69` *(Planned — do not implement yet)* Move `123` into a dedicated button positioned near the Brightness slider; tap presentation (dropdown menu vs. other) is TBD before implementation.
 - **M5.13–M5.18 implementation notes (2026-12-29, uncommitted as requested):**
   - `M5.13`: `DPadArcSegmentShape` defaults to `cornerRadius = 0` with straight radial arrow edges. `CircularDPadView` uses `GlassCluster(spacing: 0)` and disables paint-spill bleed on overlapping arc segments while keeping strictly clipped per-button press gradients; standalone/color-key buttons (`RemoteColorKeyButton`, `OK`, `Play/Pause`) render a `~1.5×` blurred same-color paint-spill blot underneath while pressed (honoring Reduce Transparency / Reduce Motion).
   - `M5.14`: `dpadDiameter` enlarged to `204/236pt` and `sliderWidth` to `48/54pt`; the 5 navigation buttons and 4 color buttons expand full-width across their rows; `Screen Off` uses `.glassControl` when active and `.glassPrimary` only when screen is off.
