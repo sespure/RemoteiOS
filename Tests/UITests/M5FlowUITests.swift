@@ -5,19 +5,29 @@ import Foundation
 import XCTest
 
 final class M5FlowUITests: XCTestCase {
-    // MARK: - Remote modes
+    // MARK: - Remote controls & corner quick-buttons (M5.67–M5.69)
 
     @MainActor
-    func testRemoteModesAndControlsInConnectedMock() {
+    func testRemoteControlsAndQuickButtonsInConnectedMock() {
         let app = launchApp(scenario: "connected")
 
-        assertExists("remote.mode.dpad", in: app, "Expected D-pad mode control")
-        assertExists("remote.dpad.ok", in: app, "Expected D-pad OK button")
-        assertExists("remote.dpad.up", in: app, "Expected D-pad Up button")
+        // M5.67: the segmented D-Pad | Media | 123 selector and Media mode are gone.
+        assertNotExists("remote.mode.dpad", in: app, "Segmented D-Pad mode selector should be removed")
+        assertNotExists("remote.mode.media", in: app, "Segmented Media mode selector should be removed")
+        assertNotExists("remote.mode.numeric", in: app, "Segmented 123 mode selector should be removed")
+        assertNotExists("remote.media.playPause", in: app, "Media mode controls should be removed")
+        assertNotExists("remote.media.rewind", in: app, "Rewind media control should be removed")
+        assertNotExists("remote.media.fastForward", in: app, "Fast-Forward media control should be removed")
+        assertNotExists("remote.digit.5", in: app, "Legacy full-screen numeric mode should be removed")
+
+        assertExists("remote.dpad.ok", in: app, "Expected persistent D-pad OK button")
+        assertExists("remote.dpad.up", in: app, "Expected persistent D-pad Up button")
         assertExists("remote.pinnedAppsGrid", in: app, "Expected pinned apps grid")
         assertExists("remote.brightnessSlider", in: app, "Expected vertical brightness slider")
         assertExists("remote.volumeSlider", in: app, "Expected vertical volume slider")
         assertExists("remote.volume.mute", in: app, "Expected mute button below volume slider")
+        assertExists("remote.button.home", in: app, "Home should stay always visible")
+        assertExists("remote.button.back", in: app, "Back should stay always visible")
         assertExists("remote.channel.up", in: app, "Expected Channel Up button")
         assertExists("remote.channel.down", in: app, "Expected Channel Down button")
         assertExists("remote.screenOffButton", in: app, "Expected Screen Off button between channels")
@@ -29,6 +39,7 @@ final class M5FlowUITests: XCTestCase {
         assertNotExists("remote.volume.up", in: app, "1-step Volume Up button should be removed")
         assertNotExists("remote.volume.down", in: app, "1-step Volume Down button should be removed")
         assertNotExists("remote.statusCard", in: app, "Connected TV summary card should be replaced by pinned apps")
+        assertNotExists("remote.color.red", in: app, "Wide color-key row should be removed")
 
         // Verify brightness slider is left of D-pad and volume slider is right of D-pad
         let brightnessFrame = element(withIdentifier: "remote.brightnessSlider", in: app).frame
@@ -46,39 +57,83 @@ final class M5FlowUITests: XCTestCase {
         XCTAssertLessThan(abs(homeFrame.midY - backFrame.midY), 4, "Home should sit parallel to Back")
         XCTAssertFalse(homeFrame.intersects(muteFrame), "Home and Mute should not overlap")
 
+        // M5.68/M5.69: corner quick-buttons flank the deck near their slider side.
+        let colorMenu = element(withIdentifier: "remote.colorMenu", in: app)
+        let numericButton = element(withIdentifier: "remote.numericKeypadButton", in: app)
+        XCTAssertTrue(colorMenu.exists, "Expected Color Keys quick-button")
+        XCTAssertEqual(colorMenu.label, "Color Keys", "Expected Color Keys accessibility label")
+        XCTAssertTrue(colorMenu.isHittable, "Expected Color Keys quick-button to be hittable")
+        XCTAssertTrue(numericButton.exists, "Expected Numeric Keypad quick-button")
+        XCTAssertEqual(numericButton.label, "Numeric Keypad", "Expected Numeric Keypad accessibility label")
+        XCTAssertTrue(numericButton.isHittable, "Expected Numeric Keypad quick-button to be hittable")
+        for (name, frame) in [("remote.colorMenu", colorMenu.frame), ("remote.numericKeypadButton", numericButton.frame)] {
+            XCTAssertGreaterThanOrEqual(frame.width, 43.25, "Expected \(name) width >= 44pt")
+            XCTAssertGreaterThanOrEqual(frame.height, 43.25, "Expected \(name) height >= 44pt")
+        }
+        XCTAssertGreaterThan(colorMenu.frame.midX, okFrame.midX, "Color Keys should sit on the Volume side")
+        XCTAssertLessThan(numericButton.frame.midX, okFrame.midX, "Numeric Keypad should sit on the Brightness side")
+        XCTAssertLessThanOrEqual(colorMenu.frame.maxX, volumeFrame.minX + 1, "Color Keys should sit left of the Volume slider")
+        XCTAssertGreaterThanOrEqual(numericButton.frame.minX, brightnessFrame.maxX - 1, "Numeric Keypad should sit right of the Brightness slider")
+        XCTAssertFalse(colorMenu.frame.intersects(volumeFrame), "Color Keys should not overlap the Volume slider")
+        XCTAssertFalse(numericButton.frame.intersects(brightnessFrame), "Numeric Keypad should not overlap the Brightness slider")
+        let upFrame = element(withIdentifier: "remote.dpad.up", in: app).frame
+        XCTAssertFalse(colorMenu.frame.intersects(upFrame), "Color Keys should not overlap the D-pad")
+        XCTAssertFalse(numericButton.frame.intersects(upFrame), "Numeric Keypad should not overlap the D-pad")
+
+        // M5.68: native color-key menu exposes all four semantic color options.
+        tapElement("remote.colorMenu", in: app)
+        for (identifier, label) in [
+            ("remote.color.red", "Red"),
+            ("remote.color.green", "Green"),
+            ("remote.color.yellow", "Yellow"),
+            ("remote.color.blue", "Blue")
+        ] {
+            let item = element(withIdentifier: identifier, in: app)
+            XCTAssertTrue(waitForElement(item, timeout: 3), "Expected color key menu item \(identifier)")
+            XCTAssertEqual(item.label, label, "Expected color key label \(label)")
+            XCTAssertTrue(item.isHittable, "Expected color key menu item \(identifier) to be hittable")
+        }
+        tapElement("remote.color.blue", in: app)
+        XCTAssertTrue(
+            waitForElementToDisappear(element(withIdentifier: "remote.color.blue", in: app), timeout: 3),
+            "Expected color menu to dismiss after choosing a color key"
+        )
+
+        // M5.69: numeric keypad opens as an anchored popover and can be dismissed.
+        tapElement("remote.numericKeypadButton", in: app)
+        let digit5 = element(withIdentifier: "remote.digit.5", in: app)
+        XCTAssertTrue(waitForElement(digit5, timeout: 3), "Expected numeric keypad popover")
+        for digit in 0...9 {
+            assertExists("remote.digit.\(digit)", in: app, "Expected popover digit \(digit)")
+        }
+        assertExists("remote.numeric.list", in: app, "Expected Channel List control in numeric popover")
+        assertExists("remote.digit.enter", in: app, "Expected Enter control in numeric popover")
+        XCTAssertTrue(digit5.isHittable, "Expected numeric digit 5 in popover to be hittable")
+        XCTAssertGreaterThanOrEqual(digit5.frame.width, 43.25, "Expected digit 5 width >= 44pt")
+        XCTAssertGreaterThanOrEqual(digit5.frame.height, 43.25, "Expected digit 5 height >= 44pt")
+        assertExists("remote.button.home", in: app, "Home should remain present in the persistent deck")
+
+        tapElement("remote.numericKeypad.close", in: app)
+        XCTAssertTrue(
+            waitForElementToDisappear(element(withIdentifier: "remote.digit.5", in: app), timeout: 3),
+            "Expected numeric keypad popover to dismiss"
+        )
+        assertExists("remote.dpad.ok", in: app, "Expected persistent D-pad after closing keypad")
+
+        tapElement("remote.numericKeypadButton", in: app)
+        XCTAssertTrue(waitForElement(element(withIdentifier: "remote.digit.5", in: app), timeout: 3), "Expected keypad reopen")
+        tapElement("remote.digit.5", in: app)
+        XCTAssertEqual(app.state, .runningForeground, "Expected digit dispatch not to crash the app")
+        if element(withIdentifier: "remote.numericKeypad.close", in: app).exists {
+            tapElement("remote.numericKeypad.close", in: app)
+        }
+
         // Verify Screen Off sits between Channel Down and Channel Up
         let chDownFrame = element(withIdentifier: "remote.channel.down", in: app).frame
         let screenOffFrame = element(withIdentifier: "remote.screenOffButton", in: app).frame
         let chUpFrame = element(withIdentifier: "remote.channel.up", in: app).frame
         XCTAssertGreaterThan(screenOffFrame.midX, chDownFrame.midX, "Screen Off should be right of Channel Down")
         XCTAssertLessThan(screenOffFrame.midX, chUpFrame.midX, "Screen Off should be left of Channel Up")
-
-        tapElement("remote.mode.media", in: app)
-        XCTAssertTrue(
-            waitForElement(element(withIdentifier: "remote.media.playPause", in: app), timeout: 3),
-            "Expected media Play/Pause toggle button"
-        )
-        assertNotExists("remote.media.pause", in: app, "Separate Pause button should be removed")
-        assertNotExists("remote.media.menu", in: app, "Menu button should be removed from Media mode")
-        assertNotExists("remote.media.stop", in: app, "Stop button should be removed from Media mode")
-        assertExists("remote.button.back", in: app, "Back should remain opposite Home in Media mode")
-        assertExists("remote.media.rewind", in: app, "Expected Rewind button in Media left slot")
-        assertExists("remote.media.fastForward", in: app, "Expected Fast-Forward button in Media right slot")
-        assertExists("remote.color.red", in: app, "Expected red color button")
-
-        tapElement("remote.mode.numeric", in: app)
-        XCTAssertTrue(
-            waitForElement(element(withIdentifier: "remote.digit.5", in: app), timeout: 3),
-            "Expected numeric digit 5"
-        )
-        assertExists("remote.digit.enter", in: app, "Expected numeric enter button")
-        assertNotExists("remote.button.home", in: app, "Home should be removed from Numeric mode")
-
-        tapElement("remote.mode.dpad", in: app)
-        XCTAssertTrue(
-            waitForElement(element(withIdentifier: "remote.dpad.ok", in: app), timeout: 3),
-            "Expected D-pad OK after returning to D-pad mode"
-        )
     }
 
     // MARK: - Touchpad
@@ -407,6 +462,8 @@ final class M5FlowUITests: XCTestCase {
         let home = element(withIdentifier: "remote.button.home", in: app)
         let pictureMode = element(withIdentifier: "remote.pictureModeMenu", in: app)
         let back = element(withIdentifier: "remote.button.back", in: app)
+        let colorMenu = element(withIdentifier: "remote.colorMenu", in: app)
+        let numericButton = element(withIdentifier: "remote.numericKeypadButton", in: app)
         XCTAssertTrue(waitForElement(brightness, timeout: 3), "Expected Remote controls after dismissing Settings")
 
         XCTAssertGreaterThan(brightness.frame.midX, dpadOK.frame.midX, "Expected Brightness group on the right")
@@ -420,6 +477,20 @@ final class M5FlowUITests: XCTestCase {
         XCTAssertTrue(home.isHittable, "Expected Home to remain hittable after swap")
         XCTAssertTrue(mute.isHittable, "Expected Mute to remain hittable after swap")
         XCTAssertTrue(back.isHittable, "Expected Back to remain hittable after swap")
+
+        // M5.68/M5.69: corner quick-buttons follow their slider groups after swap.
+        XCTAssertTrue(colorMenu.exists, "Expected Color Keys quick-button after swap")
+        XCTAssertTrue(numericButton.exists, "Expected Numeric Keypad quick-button after swap")
+        XCTAssertLessThan(colorMenu.frame.midX, dpadOK.frame.midX, "Expected Color Keys to stay near Volume on the left")
+        XCTAssertGreaterThanOrEqual(colorMenu.frame.minX, volume.frame.maxX - 1, "Expected Color Keys right of the Volume slider")
+        XCTAssertGreaterThan(numericButton.frame.midX, dpadOK.frame.midX, "Expected Numeric Keypad to stay near Brightness on the right")
+        XCTAssertLessThanOrEqual(numericButton.frame.maxX, brightness.frame.minX + 1, "Expected Numeric Keypad left of the Brightness slider")
+        XCTAssertFalse(colorMenu.frame.intersects(volume.frame), "Color Keys should not overlap Volume after swap")
+        XCTAssertFalse(numericButton.frame.intersects(brightness.frame), "Numeric Keypad should not overlap Brightness after swap")
+        XCTAssertFalse(colorMenu.frame.intersects(dpadOK.frame), "Color Keys should not overlap D-pad after swap")
+        XCTAssertFalse(numericButton.frame.intersects(dpadOK.frame), "Numeric Keypad should not overlap D-pad after swap")
+        XCTAssertTrue(colorMenu.isHittable, "Expected Color Keys hittable after swap")
+        XCTAssertTrue(numericButton.isHittable, "Expected Numeric Keypad hittable after swap")
     }
 
     // MARK: - Helpers

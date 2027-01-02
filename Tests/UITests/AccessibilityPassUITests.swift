@@ -36,10 +36,16 @@ final class AccessibilityPassUITests: XCTestCase {
             assertHitTarget(tab, name: "\(title) tab", hittable: true)
         }
 
-        // Mode selector is a native segmented picker with three named segments.
-        assertControl("remote.mode.dpad", label: "D-Pad", in: app)
-        assertControl("remote.mode.media", label: "Media", in: app)
-        assertControl("remote.mode.numeric", label: "Numeric Keypad", in: app, hittable: true)
+        // M5.67: segmented mode selector is removed; persistent deck exposes
+        // dedicated corner quick-buttons instead.
+        for removed in ["remote.mode.dpad", "remote.mode.media", "remote.mode.numeric"] {
+            XCTAssertFalse(
+                element(withIdentifier: removed, in: app).exists,
+                "Expected removed mode selector control \(removed) not to exist"
+            )
+        }
+        assertControl("remote.colorMenu", label: "Color Keys", in: app, hittable: true)
+        assertControl("remote.numericKeypadButton", label: "Numeric Keypad", in: app, hittable: true)
 
         // Core D-pad hardware cluster.
         assertControl("remote.dpad.ok", label: "OK", in: app, hittable: true)
@@ -76,41 +82,62 @@ final class AccessibilityPassUITests: XCTestCase {
         XCTAssertTrue(element(withIdentifier: "remote.pinnedAppsGrid", in: app).exists, "Expected pinned apps grid")
         assertControl("remote.pinSlot.0", label: "Pin App", in: app, hittable: true)
 
-        // Media mode controls.
-        tapElement("remote.mode.media", in: app)
-        XCTAssertTrue(
-            element(withIdentifier: "remote.media.playPause", in: app).waitForExistence(timeout: 2),
-            "Expected media mode controls"
-        )
+        // M5.67/M5.68: no Media mode; the corner Color Keys menu exposes all four keys.
+        for removed in [
+            "remote.media.rewind",
+            "remote.media.playPause",
+            "remote.media.fastForward"
+        ] {
+            XCTAssertFalse(
+                element(withIdentifier: removed, in: app).exists,
+                "Expected removed Media mode control \(removed) not to exist"
+            )
+        }
+        tapElement("remote.colorMenu", in: app)
         for (identifier, label) in [
-            ("remote.media.rewind", "Rewind"),
-            ("remote.media.playPause", "Play"),
-            ("remote.media.fastForward", "Fast-Forward"),
             ("remote.color.red", "Red"),
             ("remote.color.green", "Green"),
             ("remote.color.yellow", "Yellow"),
             ("remote.color.blue", "Blue")
         ] {
-            assertControl(identifier, label: label, in: app, hittable: true)
+            let item = element(withIdentifier: identifier, in: app)
+            XCTAssertTrue(
+                item.waitForExistence(timeout: 2),
+                "Expected color key menu item \(identifier)"
+            )
+            XCTAssertEqual(item.label, label, "Unexpected accessibility label for \(identifier)")
+            // Native system menu rows use UIKit menu metrics (42pt tall)
+            // and rely on system hit slop, like other system-provided chrome.
+            XCTAssertTrue(item.isHittable, "Expected system menu item \(identifier) to be hittable")
         }
+        tapElement("remote.color.blue", in: app)
+        XCTAssertTrue(
+            element(withIdentifier: "remote.color.blue", in: app).waitForNonExistence(timeout: 2),
+            "Expected color keys menu to dismiss"
+        )
 
-        // Numeric keypad controls.
-        tapElement("remote.mode.numeric", in: app)
+        // M5.69: numeric keypad popover controls.
+        tapElement("remote.numericKeypadButton", in: app)
         XCTAssertTrue(
             element(withIdentifier: "remote.digit.5", in: app).waitForExistence(timeout: 2),
-            "Expected numeric mode controls"
+            "Expected numeric keypad popover controls"
         )
         for digit in 0...9 {
             assertControl("remote.digit.\(digit)", label: "Digit \(digit)", in: app, hittable: true)
         }
         assertControl("remote.numeric.list", label: "Channel List", in: app, hittable: true)
         assertControl("remote.digit.enter", label: "Enter", in: app, hittable: true)
-
-        tapElement("remote.mode.dpad", in: app)
+        assertControl("remote.numericKeypad.close", label: "Close Numeric Keypad", in: app, hittable: true)
         XCTAssertTrue(
-            element(withIdentifier: "remote.dpad.ok", in: app).waitForExistence(timeout: 2),
-            "Expected D-pad controls to return"
+            element(withIdentifier: "remote.button.home", in: app).exists,
+            "Home should remain present in the persistent deck while the keypad is open"
         )
+        tapElement("remote.numericKeypad.close", in: app)
+        XCTAssertTrue(
+            element(withIdentifier: "remote.digit.5", in: app).waitForNonExistence(timeout: 2),
+            "Expected numeric keypad popover to dismiss"
+        )
+        assertControl("remote.dpad.ok", label: "OK", in: app, hittable: true)
     }
 
     // MARK: - Touchpad direct interaction and quick strip
@@ -202,7 +229,7 @@ final class AccessibilityPassUITests: XCTestCase {
             assertControl(identifier, label: label, in: app)
         }
         for (identifier, label) in [
-            ("settings.hapticsToggle", "Haptics"),
+            ("settings.hapticsToggle", "In-App Haptics"),
             ("settings.invertScrollToggle", "Invert Scroll Direction"),
             ("settings.autoReconnectToggle", "Auto-Reconnect to Last TV"),
             ("settings.swapSidesToggle", "Swap Volume & Brightness Sides"),
@@ -254,7 +281,8 @@ final class AccessibilityPassUITests: XCTestCase {
         assertControl("shell.powerButton", label: "Power Off", in: app, hittable: true)
 
         for identifier in [
-            "remote.mode.dpad",
+            "remote.colorMenu",
+            "remote.numericKeypadButton",
             "remote.dpad.ok",
             "remote.brightnessSlider",
             "remote.volumeSlider",
@@ -332,12 +360,19 @@ final class AccessibilityPassUITests: XCTestCase {
         let channelDown = assertControl("remote.channel.down", label: "Channel Down", in: app, hittable: true, within: window)
         let screenOff = assertControl("remote.screenOffButton", label: "Screen Off", in: app, hittable: true, within: window)
         let channelUp = assertControl("remote.channel.up", label: "Channel Up", in: app, hittable: true, within: window)
+        let colorMenu = assertControl("remote.colorMenu", label: "Color Keys", in: app, hittable: true, within: window)
+        let numericButton = assertControl("remote.numericKeypadButton", label: "Numeric Keypad", in: app, hittable: true, within: window)
 
         XCTAssertFalse(brightness.frame.intersects(dpadOK.frame), "Brightness slider should not overlap D-pad OK")
         XCTAssertFalse(volume.frame.intersects(dpadOK.frame), "Volume slider should not overlap D-pad OK")
         XCTAssertFalse(mute.frame.intersects(volume.frame), "Mute should not overlap the volume slider")
         XCTAssertFalse(back.frame.intersects(brightness.frame), "Back should not overlap the brightness slider")
+        XCTAssertFalse(colorMenu.frame.intersects(volume.frame), "Color Keys should not overlap the volume slider")
+        XCTAssertFalse(numericButton.frame.intersects(brightness.frame), "Numeric Keypad should not overlap the brightness slider")
+        XCTAssertFalse(colorMenu.frame.intersects(dpadOK.frame), "Color Keys should not overlap the D-pad")
+        XCTAssertFalse(numericButton.frame.intersects(dpadOK.frame), "Numeric Keypad should not overlap the D-pad")
         XCTAssertLessThan(brightness.frame.midX, volume.frame.midX, "Brightness should stay left of volume")
+        XCTAssertLessThan(numericButton.frame.midX, colorMenu.frame.midX, "Numeric Keypad should sit left of Color Keys")
         XCTAssertGreaterThanOrEqual(mute.frame.minY, volume.frame.maxY - 1, "Mute should sit below volume")
         XCTAssertGreaterThanOrEqual(home.frame.minY, volume.frame.maxY - 1, "Home should sit below volume")
         XCTAssertTrue(home.frame.maxX <= mute.frame.minX + 1, "Home should sit immediately left of Mute")
@@ -349,7 +384,14 @@ final class AccessibilityPassUITests: XCTestCase {
         XCTAssertTrue(screenOff.frame.maxX <= channelUp.frame.minX + 1, "Screen Off and Channel Up should not overlap")
 
         // Core controls remain readable and contained at increased contrast.
-        for identifier in ["shell.tvPill", "shell.settingsButton", "shell.powerButton", "remote.mode.dpad", "remote.pictureModeMenu"] {
+        for identifier in [
+            "shell.tvPill",
+            "shell.settingsButton",
+            "shell.powerButton",
+            "remote.colorMenu",
+            "remote.numericKeypadButton",
+            "remote.pictureModeMenu"
+        ] {
             assertControl(identifier, in: app, within: window)
         }
 
@@ -371,11 +413,20 @@ final class AccessibilityPassUITests: XCTestCase {
             "apps.app.netflix",
             label: "Netflix, Active, app",
             in: app,
-            hittable: true,
-            within: window
+            hittable: true
         )
         XCTAssertFalse(search.frame.intersects(refresh.frame), "Search should not overlap Refresh")
         XCTAssertFalse(refresh.frame.intersects(netflix.frame), "Refresh should not overlap the app grid")
+        // The app grid is scrollable; scroll the next row fully into view before
+        // checking that it fits the window without clipping under Increased Contrast.
+        app.swipeUp()
+        assertControl(
+            "apps.app.netflix",
+            label: "Netflix, Active, app",
+            in: app,
+            hittable: true,
+            within: window
+        )
 
         openSettings(in: app)
         let done = assertControl(
@@ -401,20 +452,31 @@ final class AccessibilityPassUITests: XCTestCase {
         let state = probeState(in: app)
         XCTAssertEqual(state["reduceMotion"], "1", "Expected Reduce Motion override active")
 
-        tapElement("remote.mode.media", in: app)
-        let playPause = element(withIdentifier: "remote.media.playPause", in: app)
-        XCTAssertTrue(playPause.waitForExistence(timeout: 2), "Expected media controls under Reduce Motion")
-        XCTAssertTrue(playPause.isHittable, "Expected media Play/Pause to be hittable")
-
-        tapElement("remote.mode.numeric", in: app)
-        let digit5 = element(withIdentifier: "remote.digit.5", in: app)
-        XCTAssertTrue(digit5.waitForExistence(timeout: 2), "Expected numeric keypad under Reduce Motion")
-        XCTAssertTrue(digit5.isHittable, "Expected digit 5 to be hittable")
-
-        tapElement("remote.mode.dpad", in: app)
         let dpadOK = element(withIdentifier: "remote.dpad.ok", in: app)
-        XCTAssertTrue(dpadOK.waitForExistence(timeout: 2), "Expected D-pad to return under Reduce Motion")
+        XCTAssertTrue(dpadOK.exists, "Expected persistent D-pad under Reduce Motion")
         XCTAssertTrue(dpadOK.isHittable, "Expected D-pad OK to be hittable")
+
+        tapElement("remote.colorMenu", in: app)
+        let redKey = element(withIdentifier: "remote.color.red", in: app)
+        XCTAssertTrue(redKey.waitForExistence(timeout: 2), "Expected color menu under Reduce Motion")
+        XCTAssertTrue(redKey.isHittable, "Expected red color key to be hittable")
+        tapElement("remote.color.red", in: app)
+        XCTAssertTrue(
+            redKey.waitForNonExistence(timeout: 2),
+            "Expected color menu to dismiss under Reduce Motion"
+        )
+
+        tapElement("remote.numericKeypadButton", in: app)
+        let digit5 = element(withIdentifier: "remote.digit.5", in: app)
+        XCTAssertTrue(digit5.waitForExistence(timeout: 2), "Expected numeric keypad popover under Reduce Motion")
+        XCTAssertTrue(digit5.isHittable, "Expected digit 5 to be hittable")
+        tapElement("remote.numericKeypad.close", in: app)
+        XCTAssertTrue(
+            digit5.waitForNonExistence(timeout: 2),
+            "Expected numeric keypad popover to dismiss under Reduce Motion"
+        )
+        XCTAssertTrue(dpadOK.exists, "Expected D-pad to remain under Reduce Motion")
+        XCTAssertTrue(dpadOK.isHittable, "Expected D-pad OK to remain hittable")
 
         tapTab("Touchpad", expecting: "touchpadTabContent", in: app)
         XCTAssertTrue(
@@ -472,6 +534,9 @@ final class AccessibilityPassUITests: XCTestCase {
             ("remote.volumeSlider", "Volume"),
             ("remote.volume.mute", "Mute"),
             ("remote.button.home", "Home"),
+            ("remote.button.back", "Back"),
+            ("remote.colorMenu", "Color Keys"),
+            ("remote.numericKeypadButton", "Numeric Keypad"),
             ("remote.button.input", "Inputs"),
             ("remote.button.menu", "Menu"),
             ("remote.button.info", "Info"),
@@ -481,7 +546,6 @@ final class AccessibilityPassUITests: XCTestCase {
         ] {
             assertControl(identifier, label: label, in: app, hittable: true)
         }
-        assertControl("remote.mode.dpad", label: "D-Pad", in: app, hittable: true)
 
         // Touchpad and Apps remain usable at AX5.
         tapTab("Touchpad", expecting: "touchpadTabContent", in: app)
@@ -580,20 +644,14 @@ final class AccessibilityPassUITests: XCTestCase {
         XCTAssertLessThan(channelDown.frame.midX, screenOff.frame.midX, "Expected Channel Down left of Screen Off in RTL")
         XCTAssertLessThan(screenOff.frame.midX, channelUp.frame.midX, "Expected Screen Off left of Channel Up in RTL")
 
-        // Media hardware cluster stays LTR.
-        tapElement("remote.mode.media", in: app)
-        XCTAssertTrue(
-            element(withIdentifier: "remote.media.playPause", in: app).waitForExistence(timeout: 2),
-            "Expected media controls in RTL"
-        )
-        let rewind = assertControl("remote.media.rewind", label: "Rewind", in: app, hittable: true)
-        let playPause = assertControl("remote.media.playPause", label: "Play", in: app, hittable: true)
-        let fastForward = assertControl("remote.media.fastForward", label: "Fast-Forward", in: app, hittable: true)
-        XCTAssertLessThan(rewind.frame.midX, playPause.frame.midX, "Expected Rewind left of Play in RTL")
-        XCTAssertLessThan(playPause.frame.midX, fastForward.frame.midX, "Expected Play left of Fast-Forward in RTL")
+        // Corner quick-buttons stay attached to their hardware slider sides in RTL.
+        let colorMenu = assertControl("remote.colorMenu", label: "Color Keys", in: app, hittable: true)
+        let numericButton = assertControl("remote.numericKeypadButton", label: "Numeric Keypad", in: app, hittable: true)
+        XCTAssertLessThan(numericButton.frame.midX, dpadOK.frame.midX, "Expected Numeric Keypad near Brightness on the left in RTL")
+        XCTAssertGreaterThan(colorMenu.frame.midX, dpadOK.frame.midX, "Expected Color Keys near Volume on the right in RTL")
 
-        // Numeric hardware keypad stays LTR.
-        tapElement("remote.mode.numeric", in: app)
+        // Numeric hardware keypad popover stays LTR in RTL.
+        tapElement("remote.numericKeypadButton", in: app)
         XCTAssertTrue(
             element(withIdentifier: "remote.digit.5", in: app).waitForExistence(timeout: 2),
             "Expected numeric keypad in RTL"
@@ -604,8 +662,11 @@ final class AccessibilityPassUITests: XCTestCase {
         let digit9 = assertControl("remote.digit.9", label: "Digit 9", in: app)
         XCTAssertLessThan(digit1.frame.midX, digit3.frame.midX, "Expected digit 1 left of 3 in RTL")
         XCTAssertLessThan(digit7.frame.midX, digit9.frame.midX, "Expected digit 7 left of 9 in RTL")
-
-        tapElement("remote.mode.dpad", in: app)
+        tapElement("remote.numericKeypad.close", in: app)
+        XCTAssertTrue(
+            element(withIdentifier: "remote.digit.5", in: app).waitForNonExistence(timeout: 2),
+            "Expected numeric keypad popover to dismiss in RTL"
+        )
 
         // Touchpad quick strip stays LTR while chrome mirrors.
         tapTab("Touchpad", expecting: "touchpadTabContent", in: app)
@@ -662,11 +723,18 @@ final class AccessibilityPassUITests: XCTestCase {
         let channelDown = assertControl("remote.channel.down", label: "Channel Down", in: app, hittable: true, within: window)
         let screenOff = assertControl("remote.screenOffButton", label: "Screen Off", in: app, hittable: true, within: window)
         let channelUp = assertControl("remote.channel.up", label: "Channel Up", in: app, hittable: true, within: window)
-        let modeSelector = assertControl("remote.mode.dpad", label: "D-Pad", in: app, hittable: true, within: window)
+        let colorMenu = assertControl("remote.colorMenu", label: "Color Keys", in: app, hittable: true, within: window)
+        let numericButton = assertControl("remote.numericKeypadButton", label: "Numeric Keypad", in: app, hittable: true, within: window)
 
         XCTAssertFalse(brightness.frame.intersects(dpadOK.frame), "Brightness should not overlap D-pad OK in compact height")
         XCTAssertFalse(volume.frame.intersects(dpadOK.frame), "Volume should not overlap D-pad OK in compact height")
         XCTAssertFalse(mute.frame.intersects(volume.frame), "Mute should not overlap Volume in compact height")
+        XCTAssertFalse(colorMenu.frame.intersects(volume.frame), "Color Keys should not overlap Volume in compact height")
+        XCTAssertFalse(numericButton.frame.intersects(brightness.frame), "Numeric Keypad should not overlap Brightness in compact height")
+        XCTAssertFalse(colorMenu.frame.intersects(dpadOK.frame), "Color Keys should not overlap D-pad in compact height")
+        XCTAssertFalse(numericButton.frame.intersects(dpadOK.frame), "Numeric Keypad should not overlap D-pad in compact height")
+        XCTAssertGreaterThan(colorMenu.frame.midX, dpadOK.frame.midX, "Expected Color Keys on the right in compact height")
+        XCTAssertLessThan(numericButton.frame.midX, dpadOK.frame.midX, "Expected Numeric Keypad on the left in compact height")
         XCTAssertTrue(home.frame.maxX <= mute.frame.minX + 1, "Home should sit immediately left of Mute in compact height")
         XCTAssertLessThan(abs(home.frame.midY - mute.frame.midY), 4, "Home and Mute should share a row in compact height")
         XCTAssertLessThan(abs(home.frame.midY - back.frame.midY), 4, "Home should be parallel to Back in compact height")
@@ -674,8 +742,6 @@ final class AccessibilityPassUITests: XCTestCase {
         XCTAssertTrue(menu.frame.maxX <= info.frame.minX + 1, "Menu and Info overlap in compact height")
         XCTAssertTrue(channelDown.frame.maxX <= screenOff.frame.minX + 1, "Channel Down and Screen Off overlap in compact height")
         XCTAssertTrue(screenOff.frame.maxX <= channelUp.frame.minX + 1, "Screen Off and Channel Up overlap in compact height")
-        XCTAssertTrue(modeSelector.frame.maxY <= dpadOK.frame.minY + 1 || modeSelector.frame.minY >= dpadOK.frame.minY - 1,
-                      "Mode selector should remain above the control deck")
 
         XCTAssertGreaterThanOrEqual(pictureMode.frame.width, minimumHitTarget - hitTargetTolerance)
         XCTAssertGreaterThanOrEqual(pictureMode.frame.height, minimumHitTarget - hitTargetTolerance)
@@ -758,7 +824,10 @@ final class AccessibilityPassUITests: XCTestCase {
             "remote.brightnessSlider",
             "remote.volumeSlider",
             "remote.volume.mute",
+            "remote.colorMenu",
+            "remote.numericKeypadButton",
             "remote.button.home",
+            "remote.button.back",
             "remote.channel.down",
             "remote.channel.up"
         ] {
