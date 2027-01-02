@@ -17,12 +17,16 @@ extension WebOSClient: PointerSocketProviding {
     }
 }
 
-/// Coalescing cadence for pointer movement frames.
+/// Coalescing cadence for pointer movement frames plus idle pointer-socket liveness settings.
 public struct PointerInputConfiguration: Sendable, Equatable {
     public static let minimumUpdateRateHz: Double = 30
     public static let maximumUpdateRateHz: Double = 60
+    public static let defaultIdlePingIntervalSeconds: Double = 10
+    public static let defaultPingTimeoutSeconds: Double = 5
 
     private var storedUpdateRateHz: Double
+    private var storedIdlePingIntervalSeconds: Double
+    private var storedPingTimeoutSeconds: Double
 
     /// Clamped to `30...60`; non-finite input defaults to `60`.
     public var updateRateHz: Double {
@@ -30,8 +34,44 @@ public struct PointerInputConfiguration: Sendable, Equatable {
         set { storedUpdateRateHz = Self.normalizedUpdateRate(newValue) }
     }
 
-    public init(updateRateHz: Double = 60) {
+    /// Idle interval before sending a pointer-socket liveness ping; non-finite or
+    /// non-positive values default to `10` seconds.
+    public var idlePingIntervalSeconds: Double {
+        get { storedIdlePingIntervalSeconds }
+        set {
+            storedIdlePingIntervalSeconds = Self.normalizedPositiveDuration(
+                newValue,
+                default: Self.defaultIdlePingIntervalSeconds
+            )
+        }
+    }
+
+    /// Timeout applied to each pointer-socket liveness ping; non-finite or
+    /// non-positive values default to `5` seconds.
+    public var pingTimeoutSeconds: Double {
+        get { storedPingTimeoutSeconds }
+        set {
+            storedPingTimeoutSeconds = Self.normalizedPositiveDuration(
+                newValue,
+                default: Self.defaultPingTimeoutSeconds
+            )
+        }
+    }
+
+    public init(
+        updateRateHz: Double = 60,
+        idlePingIntervalSeconds: Double = 10,
+        pingTimeoutSeconds: Double = 5
+    ) {
         self.storedUpdateRateHz = Self.normalizedUpdateRate(updateRateHz)
+        self.storedIdlePingIntervalSeconds = Self.normalizedPositiveDuration(
+            idlePingIntervalSeconds,
+            default: Self.defaultIdlePingIntervalSeconds
+        )
+        self.storedPingTimeoutSeconds = Self.normalizedPositiveDuration(
+            pingTimeoutSeconds,
+            default: Self.defaultPingTimeoutSeconds
+        )
     }
 
     /// Coalescing interval in seconds derived from the clamped update rate.
@@ -42,6 +82,11 @@ public struct PointerInputConfiguration: Sendable, Equatable {
     private static func normalizedUpdateRate(_ value: Double) -> Double {
         guard value.isFinite else { return maximumUpdateRateHz }
         return min(max(value, minimumUpdateRateHz), maximumUpdateRateHz)
+    }
+
+    private static func normalizedPositiveDuration(_ value: Double, default defaultValue: Double) -> Double {
+        guard value.isFinite, value > 0 else { return defaultValue }
+        return value
     }
 }
 
@@ -57,6 +102,7 @@ public actor PointerInputClient {
     private let provider: any PointerSocketProviding
     private let transport: any WebSocketTransport
     private let sleeper: any TaskSleeper
+    private let heartbeatSleeper: any TaskSleeper
     private let configuration: PointerInputConfiguration
     private let transportGate = TransportOperationGate()
 
@@ -77,8 +123,14 @@ public actor PointerInputClient {
 
     private var observationTask: Task<Void, Never>?
     private var observationToken: UUID?
+    private var lastPrimaryState: ConnectionState?
     private var autoReconnectTask: Task<Void, Never>?
     private var autoReconnectToken: UInt64 = 0
+
+    // MARK: Idle heartbeat
+
+    private var heartbeatTask: Task<Void, Never>?
+    private var heartbeatToken: UInt64 = 0
 
     // MARK: Coalescing
 
@@ -102,11 +154,13 @@ public actor PointerInputClient {
         provider: any PointerSocketProviding,
         transport: any WebSocketTransport,
         sleeper: any TaskSleeper = ContinuousClockSleeper(),
-        configuration: PointerInputConfiguration = PointerInputConfiguration()
+        configuration: PointerInputConfiguration = PointerInputConfiguration(),
+        heartbeatSleeper: (any TaskSleeper)? = nil
     ) {
         self.provider = provider
         self.transport = transport
         self.sleeper = sleeper
+        self.heartbeatSleeper = heartbeatSleeper ?? sleeper
         self.configuration = configuration
     }
 
@@ -128,6 +182,7 @@ public actor PointerInputClient {
 
         let token = UUID()
         let provider = self.provider
+        lastPrimaryState = nil
         observationToken = token
         observationTask = Task { [weak self, provider] in
             let stream = await provider.connectionStates()
@@ -146,6 +201,7 @@ public actor PointerInputClient {
     public func stop() async {
         isActive = false
         needsRefresh = false
+        lastPrimaryState = nil
 
         let autoTask = cancelAutoReconnectTask()
         let observation = cancelObservationTask()
@@ -163,14 +219,20 @@ public actor PointerInputClient {
         return task
     }
 
-    private func handleObservationEnded(token: UUID) {
+    private func handleObservationEnded(token: UUID) async {
         guard observationToken == token else { return }
         observationToken = nil
         observationTask = nil
+        lastPrimaryState = nil
+        if isActive {
+            needsRefresh = true
+            await invalidateSocket(error: .disconnected)
+        }
     }
 
     private func handlePrimaryState(_ state: ConnectionState, token: UUID) async -> Bool {
         guard observationToken == token, !Task.isCancelled else { return false }
+        lastPrimaryState = state
 
         switch state {
         case .connected:
@@ -196,10 +258,15 @@ public actor PointerInputClient {
             do {
                 try await self?.ensureConnected()
             } catch {
-                // Failures are swallowed here; the next pointer operation retries lazily.
+                await self?.handleAutoReconnectFailure(token: token)
             }
             await self?.finishAutoReconnect(token: token)
         }
+    }
+
+    private func handleAutoReconnectFailure(token: UInt64) {
+        guard autoReconnectToken == token, isActive, !connected else { return }
+        needsRefresh = true
     }
 
     private func finishAutoReconnect(token: UInt64) {
@@ -358,6 +425,7 @@ public actor PointerInputClient {
             if transportOwnerToken == token {
                 transportOwnerToken = nil
             }
+            startHeartbeat()
             finishConnectAttempt(token: token, error: nil)
         } catch {
             let mapped = Self.mapError(error)
@@ -501,11 +569,16 @@ public actor PointerInputClient {
     private func enqueueFireAndForgetFrame(_ text: String) {
         let frame = OutboundFrame(id: makeOutboundFrameID(), text: text)
         outboundQueue.append(frame)
+        noteOutboundActivity()
         startWriterIfNeeded()
     }
 
     private func enqueueDiscreteFrame(_ text: String) async throws {
+        if Task.isCancelled {
+            throw WebOSError.cancelled
+        }
         let frameID = makeOutboundFrameID()
+        noteOutboundActivity()
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 if Task.isCancelled {
@@ -593,9 +666,170 @@ public actor PointerInputClient {
         }
     }
 
+    // MARK: - Idle pointer heartbeat
+
+    private func startHeartbeat() {
+        guard connected, isActive else { return }
+        cancelHeartbeat()
+        let token = heartbeatToken
+        let connectionGeneration = generation
+        let interval = configuration.idlePingIntervalSeconds
+        let timeout = configuration.pingTimeoutSeconds
+        let sleeper = heartbeatSleeper
+        let transport = self.transport
+        heartbeatTask = Task { [weak self] in
+            await self?.runHeartbeat(
+                token: token,
+                connectionGeneration: connectionGeneration,
+                interval: interval,
+                timeout: timeout,
+                sleeper: sleeper,
+                transport: transport
+            )
+        }
+    }
+
+    private func cancelHeartbeat() {
+        heartbeatToken &+= 1
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
+    }
+
+    private func finishHeartbeat(token: UInt64) {
+        guard token == heartbeatToken else { return }
+        heartbeatTask = nil
+    }
+
+    private func noteOutboundActivity() {
+        guard connected, isActive else { return }
+        startHeartbeat()
+    }
+
+    private func runHeartbeat(
+        token: UInt64,
+        connectionGeneration: UInt64,
+        interval: Double,
+        timeout: Double,
+        sleeper: any TaskSleeper,
+        transport: any WebSocketTransport
+    ) async {
+        while true {
+            do {
+                try await sleeper.sleep(seconds: interval)
+            } catch {
+                finishHeartbeat(token: token)
+                return
+            }
+            guard token == heartbeatToken,
+                  !Task.isCancelled,
+                  connected,
+                  isActive,
+                  generation == connectionGeneration
+            else {
+                finishHeartbeat(token: token)
+                return
+            }
+
+            let outcome = await Self.runPing(
+                transport: transport,
+                timeoutSeconds: timeout,
+                sleeper: sleeper
+            )
+            guard token == heartbeatToken,
+                  !Task.isCancelled,
+                  connected,
+                  isActive,
+                  generation == connectionGeneration
+            else {
+                finishHeartbeat(token: token)
+                return
+            }
+
+            switch outcome {
+            case .success:
+                continue
+            case .failure, .timedOut:
+                await handleHeartbeatFailure(token: token, generation: connectionGeneration)
+                return
+            case .cancelled:
+                finishHeartbeat(token: token)
+                return
+            }
+        }
+    }
+
+    private func handleHeartbeatFailure(token: UInt64, generation expectedGeneration: UInt64) async {
+        guard token == heartbeatToken,
+              connected,
+              isActive,
+              generation == expectedGeneration
+        else { return }
+
+        await invalidateSocket(error: .disconnected)
+        guard isActive, !connected else { return }
+
+        switch lastPrimaryState {
+        case .some(.connecting), .some(.disconnected), .some(.pairingPromptWaiting),
+             .some(.reconnecting), .some(.failed):
+            // Primary is unavailable; wait for an observed `.connected` transition
+            // (or the next lazy pointer operation) instead of reconnecting in a loop.
+            needsRefresh = true
+        case .some(.connected), .none:
+            // Primary appears usable (or state is unknown without observation): attempt
+            // a single reconnect, falling back to lazy/observed recovery on failure.
+            needsRefresh = true
+            startAutoReconnectIfNeeded()
+        }
+    }
+
+    private static func runPing(
+        transport: any WebSocketTransport,
+        timeoutSeconds: Double,
+        sleeper: any TaskSleeper
+    ) async -> PingOutcome {
+        let state = PingRaceState()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<PingOutcome, Never>) in
+                if let immediate = state.install(continuation) {
+                    continuation.resume(returning: immediate)
+                    return
+                }
+                let pingTask = Task.detached {
+                    if Task.isCancelled {
+                        state.finish(.cancelled)
+                        return
+                    }
+                    do {
+                        try await transport.ping()
+                        state.finish(.success)
+                    } catch {
+                        state.finish(.failure)
+                    }
+                }
+                let timeoutTask = Task.detached {
+                    if Task.isCancelled { return }
+                    do {
+                        try await sleeper.sleep(seconds: timeoutSeconds)
+                    } catch {
+                        return
+                    }
+                    if Task.isCancelled { return }
+                    state.finish(.timedOut)
+                }
+                if state.attach(pingTask: pingTask, timeoutTask: timeoutTask) {
+                    pingTask.cancel()
+                    timeoutTask.cancel()
+                }
+            }
+        } onCancel: {
+            state.cancel()
+        }
+    }
+
     // MARK: - Invalidation
 
     private func invalidateSocket(error: WebOSError) async {
+        cancelHeartbeat()
         generation &+= 1
 
         activeConnectAttemptToken = nil
@@ -644,6 +878,81 @@ public actor PointerInputClient {
             return .cancelled
         }
         return .connectionFailed(underlying: error.localizedDescription)
+    }
+}
+
+private enum PingOutcome: Sendable {
+    case success
+    case failure
+    case timedOut
+    case cancelled
+}
+
+/// Coordinates a single ping/timeout race so the first outcome wins and the other task is cancelled.
+private final class PingRaceState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<PingOutcome, Never>?
+    private var outcome: PingOutcome?
+    private var isCancelled = false
+    private var pingTask: Task<Void, Never>?
+    private var timeoutTask: Task<Void, Never>?
+
+    func install(_ continuation: CheckedContinuation<PingOutcome, Never>) -> PingOutcome? {
+        lock.withLock {
+            if let outcome { return outcome }
+            if isCancelled {
+                outcome = .cancelled
+                return .cancelled
+            }
+            self.continuation = continuation
+            return nil
+        }
+    }
+
+    func attach(pingTask: Task<Void, Never>, timeoutTask: Task<Void, Never>) -> Bool {
+        lock.withLock {
+            if outcome != nil || isCancelled {
+                return true
+            }
+            self.pingTask = pingTask
+            self.timeoutTask = timeoutTask
+            return false
+        }
+    }
+
+    func finish(_ newOutcome: PingOutcome) {
+        let pending: (CheckedContinuation<PingOutcome, Never>?, Task<Void, Never>?, Task<Void, Never>?) = lock.withLock {
+            guard outcome == nil else { return (nil, nil, nil) }
+            outcome = newOutcome
+            let current = continuation
+            continuation = nil
+            let ping = pingTask
+            pingTask = nil
+            let timeout = timeoutTask
+            timeoutTask = nil
+            return (current, ping, timeout)
+        }
+        pending.1?.cancel()
+        pending.2?.cancel()
+        pending.0?.resume(returning: newOutcome)
+    }
+
+    func cancel() {
+        let pending: (CheckedContinuation<PingOutcome, Never>?, Task<Void, Never>?, Task<Void, Never>?) = lock.withLock {
+            guard outcome == nil else { return (nil, nil, nil) }
+            outcome = .cancelled
+            isCancelled = true
+            let current = continuation
+            continuation = nil
+            let ping = pingTask
+            pingTask = nil
+            let timeout = timeoutTask
+            timeoutTask = nil
+            return (current, ping, timeout)
+        }
+        pending.1?.cancel()
+        pending.2?.cancel()
+        pending.0?.resume(returning: .cancelled)
     }
 }
 

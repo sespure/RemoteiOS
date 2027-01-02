@@ -60,6 +60,51 @@ struct PointerInputClientTests {
         #expect(config.updateRateHz == 60)
     }
 
+    @Test func configurationSanitizesIdlePingAndTimeout() {
+        let defaults = PointerInputConfiguration()
+        #expect(defaults.idlePingIntervalSeconds == 10)
+        #expect(defaults.pingTimeoutSeconds == 5)
+
+        let custom = PointerInputConfiguration(
+            updateRateHz: 45,
+            idlePingIntervalSeconds: 1.25,
+            pingTimeoutSeconds: 0.5
+        )
+        #expect(custom.updateRateHz == 45)
+        #expect(custom.idlePingIntervalSeconds == 1.25)
+        #expect(custom.pingTimeoutSeconds == 0.5)
+        #expect(custom == PointerInputConfiguration(
+            updateRateHz: 45,
+            idlePingIntervalSeconds: 1.25,
+            pingTimeoutSeconds: 0.5
+        ))
+        #expect(custom != PointerInputConfiguration())
+
+        for invalid in [0.0, -1.0, Double.nan, Double.infinity, -Double.infinity] {
+            let sanitized = PointerInputConfiguration(
+                updateRateHz: 60,
+                idlePingIntervalSeconds: invalid,
+                pingTimeoutSeconds: invalid
+            )
+            #expect(sanitized.idlePingIntervalSeconds == 10)
+            #expect(sanitized.pingTimeoutSeconds == 5)
+        }
+
+        var mutable = PointerInputConfiguration()
+        mutable.idlePingIntervalSeconds = 0
+        #expect(mutable.idlePingIntervalSeconds == 10)
+        mutable.idlePingIntervalSeconds = .nan
+        #expect(mutable.idlePingIntervalSeconds == 10)
+        mutable.idlePingIntervalSeconds = 3
+        #expect(mutable.idlePingIntervalSeconds == 3)
+        mutable.pingTimeoutSeconds = -2
+        #expect(mutable.pingTimeoutSeconds == 5)
+        mutable.pingTimeoutSeconds = .infinity
+        #expect(mutable.pingTimeoutSeconds == 5)
+        mutable.pingTimeoutSeconds = 2.5
+        #expect(mutable.pingTimeoutSeconds == 2.5)
+    }
+
     @Test func sleeperReceivesConfiguredMoveInterval() async throws {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
@@ -69,7 +114,8 @@ struct PointerInputClientTests {
             provider: provider,
             transport: transport,
             sleeper: sleeper,
-            configuration: configuration
+            configuration: configuration,
+            heartbeatSleeper: PointerManualSleeper()
         )
 
         await client.move(dx: 1, dy: 0, down: true)
@@ -95,7 +141,8 @@ struct PointerInputClientTests {
             provider: provider,
             transport: transport,
             sleeper: sleeper,
-            configuration: configuration
+            configuration: configuration,
+            heartbeatSleeper: PointerManualSleeper()
         )
 
         await client.move(dx: 3, dy: -1, down: true)
@@ -140,7 +187,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
         try await client.connect()
 
         // Zero deltas with unchanged initial `down == false` are a no-op.
@@ -200,7 +252,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
         await client.move(dx: 4, dy: 5, down: true)
         #expect(await pollUntil { sleeper.pendingCount == 1 })
 
@@ -232,7 +289,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
         await client.move(dx: 1, dy: 2, down: false)
         #expect(await pollUntil { sleeper.pendingCount == 1 })
 
@@ -252,7 +314,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
         try await client.connect()
 
         let mappings: [(RemoteCommand, String)] = [
@@ -278,7 +345,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport(suspendSends: true)
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
         defer { _ = transport.completeAllPendingSends() }
 
         try await client.connect()
@@ -342,7 +414,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider(suspendSocketPathRequests: true)
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         let first = Task<Void, any Error> { try await client.click() }
         #expect(await pollUntil { provider.pendingPathRequestCount == 1 })
@@ -375,7 +452,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport(suspendConnects: true)
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
         defer { _ = transport.completeAllPendingConnects() }
 
         let first = Task<Void, any Error> { try await client.click() }
@@ -411,7 +493,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider(queuedPaths: [pathA, pathB])
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await client.startObservingConnection()
         #expect(await client.isObservingConnection)
@@ -474,7 +561,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await client.startObservingConnection()
         #expect(await client.isObservingConnection)
@@ -508,7 +600,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport(suspendSends: true)
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
         defer { _ = transport.completeAllPendingSends() }
 
         await client.startObservingConnection()
@@ -555,7 +652,12 @@ struct PointerInputClientTests {
         let connectError = WebOSError.connectionFailed(underlying: "handshake failed")
         transport.enqueueConnectFailure(connectError)
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await #expect(throws: connectError) {
             try await client.click()
@@ -581,7 +683,12 @@ struct PointerInputClientTests {
         provider.enqueueSocketPathError(providerError)
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await #expect(throws: providerError) {
             try await client.click()
@@ -611,7 +718,12 @@ struct PointerInputClientTests {
             let transport = PointerFakeTransport()
             transport.enqueueConnectFailure(expected)
             let sleeper = PointerManualSleeper()
-            let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+            let client = PointerInputClient(
+                provider: provider,
+                transport: transport,
+                sleeper: sleeper,
+                heartbeatSleeper: PointerManualSleeper()
+            )
 
             await #expect(throws: expected) {
                 try await client.click()
@@ -628,7 +740,12 @@ struct PointerInputClientTests {
         let sendError = WebOSError.tvError(code: 503, message: "busy")
         transport.enqueueSendFailure(sendError)
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await #expect(throws: sendError) {
             try await client.click()
@@ -655,7 +772,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider(queuedPaths: [pathA, pathB, pathC])
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await client.startObservingConnection()
         #expect(await pollUntil { provider.connectionStatesCallCount == 1 })
@@ -718,7 +840,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await client.startObservingConnection()
         #expect(await pollUntil { provider.connectionStatesCallCount == 1 })
@@ -752,6 +879,433 @@ struct PointerInputClientTests {
         #expect(await client.isObservingConnection == false)
     }
 
+    // MARK: - Idle Heartbeat
+
+    @Test func idlePingFiresAfterConfiguredIntervalAndReschedules() async throws {
+        let provider = PointerFakeProvider()
+        let transport = PointerFakeTransport()
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        try await client.connect()
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+        #expect(transport.pingCount == 0)
+
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            transport.pingCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+        #expect(await pollUntil { transport.pendingPingCount == 0 })
+        #expect(provider.requestCount == 1)
+        #expect(transport.connectedEndpoints.count == 1)
+
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            transport.pingCount == 2 && heartbeatSleeper.pendingDurations == [7]
+        })
+        #expect(await client.isConnected)
+        #expect(transport.disconnectCount == 0)
+
+        await client.stop()
+        #expect(heartbeatSleeper.pendingCount == 0)
+    }
+
+    @Test func outboundActivityPostponesIdlePing() async throws {
+        let provider = PointerFakeProvider()
+        let transport = PointerFakeTransport()
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        try await client.connect()
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+
+        try await client.button(name: "HOME")
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 2 && heartbeatSleeper.pendingDurations == [7]
+        })
+        #expect(transport.pingCount == 0)
+        #expect(transport.sentFrames == ["type:button\nname:HOME\n\n"])
+
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            transport.pingCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+        await client.stop()
+    }
+
+    @Test func pingFailureDropsPendingMovesAndAutoReconnectsWithFreshPath() async throws {
+        let pathA = "wss://192.168.1.42:3001/resources/pointer-a"
+        let pathB = "wss://192.168.1.42:3001/resources/pointer-b"
+        let provider = PointerFakeProvider(queuedPaths: [pathA, pathB])
+        let transport = PointerFakeTransport()
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        await client.startObservingConnection()
+        #expect(await pollUntil { provider.connectionStatesCallCount == 1 })
+        provider.yieldState(.connected)
+        await drainScheduler(yields: 100)
+
+        try await client.connect()
+        #expect(transport.connectedEndpoints.first?.url.absoluteString == pathA)
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+
+        await client.move(dx: 99, dy: 1, down: true)
+        #expect(await pollUntil { sleeper.pendingCount == 1 })
+
+        transport.enqueuePingFailure(WebOSError.connectionFailed(underlying: "pointer socket dead"))
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            guard transport.disconnectCount >= 1 else { return false }
+            guard provider.requestCount == 2, transport.connectedEndpoints.count == 2 else { return false }
+            guard transport.connectedEndpoints.last?.url.absoluteString == pathB else { return false }
+            guard sleeper.pendingCount == 0 else { return false }
+            return await client.isConnected
+        })
+        #expect(transport.sentFrames.isEmpty)
+        #expect(transport.pingCount == 1)
+        #expect(provider.requestCount == 2)
+        #expect(await pollUntil {
+            heartbeatSleeper.pendingDurations == [7]
+        })
+        #expect(sleeper.resolveNext() == false)
+
+        try await client.button(name: "HOME")
+        #expect(transport.sentFrames == ["type:button\nname:HOME\n\n"])
+        #expect(provider.requestCount == 2)
+        #expect(transport.connectedEndpoints.last?.url.absoluteString == pathB)
+
+        await client.stop()
+        provider.finishStates()
+    }
+
+    @Test func pingTimeoutTriggersRecovery() async throws {
+        let pathA = "wss://192.168.1.42:3001/resources/pointer-a"
+        let pathB = "wss://192.168.1.42:3001/resources/pointer-b"
+        let provider = PointerFakeProvider(queuedPaths: [pathA, pathB])
+        let transport = PointerFakeTransport(suspendPings: true)
+        defer { _ = transport.completeAllPendingPings() }
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 3
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        try await client.connect()
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            transport.pingCount == 1 &&
+            transport.pendingPingCount == 1 &&
+            heartbeatSleeper.pendingDurations == [3]
+        })
+
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            guard transport.disconnectCount >= 1 else { return false }
+            guard provider.requestCount == 2, transport.connectedEndpoints.count == 2 else { return false }
+            guard transport.connectedEndpoints.last?.url.absoluteString == pathB else { return false }
+            guard transport.pendingPingCount == 0 else { return false }
+            return await client.isConnected
+        })
+        #expect(transport.pingCount == 1)
+        #expect(await pollUntil { heartbeatSleeper.pendingDurations == [7] })
+
+        try await client.click()
+        #expect(transport.sentFrames == ["type:click\n\n"])
+        #expect(provider.requestCount == 2)
+        await client.stop()
+    }
+
+    @Test func pingFailureReconnectFailureStopsAndNextOperationRecoversLazily() async throws {
+        let pathA = "wss://192.168.1.42:3001/resources/pointer-a"
+        let provider = PointerFakeProvider(queuedPaths: [pathA])
+        let transport = PointerFakeTransport()
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        try await client.connect()
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+        provider.enqueueSocketPathError(WebOSError.notConnected)
+        transport.enqueuePingFailure(WebOSError.connectionFailed(underlying: "dead"))
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            provider.requestCount == 2 && transport.disconnectCount >= 1
+        })
+        await drainScheduler(yields: 300)
+
+        #expect(await client.isConnected == false)
+        #expect(provider.requestCount == 2)
+        #expect(transport.connectAttempts.count == 1)
+        #expect(transport.pingCount == 1)
+
+        try await client.click()
+        #expect(provider.requestCount == 3)
+        #expect(transport.connectAttempts.count == 2)
+        #expect(transport.connectedEndpoints.count == 2)
+        #expect(transport.connectedEndpoints.last?.url.absoluteString == defaultPath)
+        #expect(transport.sentFrames == ["type:click\n\n"])
+        #expect(await client.isConnected)
+        await client.stop()
+    }
+
+    @Test func stopCancelsIdleHeartbeatWithoutPingOrReconnect() async throws {
+        let provider = PointerFakeProvider()
+        let transport = PointerFakeTransport()
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        try await client.connect()
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+        let disconnectsBefore = transport.disconnectCount
+        await client.stop()
+
+        #expect(await client.isConnected == false)
+        #expect(transport.disconnectCount == disconnectsBefore + 1)
+        #expect(heartbeatSleeper.pendingCount == 0)
+        #expect(heartbeatSleeper.resolveNext() == false)
+        await drainScheduler(yields: 200)
+        #expect(transport.pingCount == 0)
+        #expect(provider.requestCount == 1)
+        #expect(transport.connectAttempts.count == 1)
+    }
+
+    @Test func disconnectCancelsIdleHeartbeatWithoutPing() async throws {
+        let provider = PointerFakeProvider()
+        let transport = PointerFakeTransport()
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        try await client.connect()
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+        let disconnectsBefore = transport.disconnectCount
+        await client.disconnect()
+
+        #expect(await client.isConnected == false)
+        #expect(transport.disconnectCount == disconnectsBefore + 1)
+        #expect(heartbeatSleeper.pendingCount == 0)
+        #expect(heartbeatSleeper.resolveNext() == false)
+        await drainScheduler(yields: 200)
+        #expect(transport.pingCount == 0)
+        #expect(provider.requestCount == 1)
+        #expect(transport.connectAttempts.count == 1)
+    }
+
+    @Test func observationEndingInvalidatesActiveSocketAndCancelsHeartbeat() async throws {
+        let pathA = "wss://192.168.1.42:3001/resources/pointer-a"
+        let pathB = "wss://192.168.1.42:3001/resources/pointer-b"
+        let provider = PointerFakeProvider(queuedPaths: [pathA, pathB])
+        let transport = PointerFakeTransport()
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        await client.startObservingConnection()
+        #expect(await pollUntil { provider.connectionStatesCallCount == 1 })
+        provider.yieldState(.connected)
+        await drainScheduler(yields: 100)
+
+        try await client.connect()
+        #expect(transport.connectedEndpoints.first?.url.absoluteString == pathA)
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+
+        let disconnectsBefore = transport.disconnectCount
+        provider.finishStates()
+        #expect(await pollUntil {
+            guard transport.disconnectCount >= disconnectsBefore + 1,
+                  heartbeatSleeper.pendingCount == 0
+            else { return false }
+            let observing = await client.isObservingConnection
+            let connected = await client.isConnected
+            return !observing && !connected
+        })
+        #expect(heartbeatSleeper.resolveNext() == false)
+        await drainScheduler(yields: 200)
+        #expect(transport.pingCount == 0)
+        #expect(provider.requestCount == 1)
+
+        try await client.click()
+        #expect(provider.requestCount == 2)
+        #expect(transport.connectedEndpoints.last?.url.absoluteString == pathB)
+        #expect(transport.sentFrames == ["type:click\n\n"])
+        await client.stop()
+    }
+
+    @Test func successfulHeartbeatDoesNotDisturbMoveCoalescingOrFIFOOrdering() async throws {
+        let provider = PointerFakeProvider()
+        let transport = PointerFakeTransport(suspendSends: true)
+        defer { _ = transport.completeAllPendingSends() }
+        let sleeper = PointerManualSleeper()
+        let heartbeatSleeper = PointerManualSleeper()
+        let configuration = PointerInputConfiguration(
+            idlePingIntervalSeconds: 7,
+            pingTimeoutSeconds: 2
+        )
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            configuration: configuration,
+            heartbeatSleeper: heartbeatSleeper
+        )
+
+        try await client.connect()
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+
+        await client.move(dx: 4, dy: 2, down: true)
+        #expect(await pollUntil { sleeper.pendingCount == 1 })
+        #expect(sleeper.resolveNext())
+        #expect(await pollUntil { transport.pendingSendCount == 1 })
+        #expect(await pollUntil {
+            heartbeatSleeper.recordedCount == 2 && heartbeatSleeper.pendingDurations == [7]
+        })
+
+        #expect(heartbeatSleeper.resolveNext())
+        #expect(await pollUntil {
+            transport.pingCount == 1 && heartbeatSleeper.pendingDurations == [7]
+        })
+        #expect(transport.sentFrames == [moveFrame(dx: 4, dy: 2, down: true)])
+        #expect(transport.maxConcurrentSends == 1)
+
+        await client.move(dx: -1, dy: 3, down: false)
+        #expect(await pollUntil { sleeper.pendingCount == 1 })
+        let clickTask = Task<Void, any Error> { try await client.click() }
+        #expect(await pollUntil {
+            sleeper.pendingCount == 0 && transport.pendingSendCount == 1
+        })
+
+        #expect(transport.completeNextSend())
+        #expect(await pollUntil {
+            transport.sentFrames.count == 2 && transport.pendingSendCount == 1
+        })
+        #expect(transport.sentFrames == [
+            moveFrame(dx: 4, dy: 2, down: true),
+            moveFrame(dx: -1, dy: 3, down: false)
+        ])
+        #expect(transport.maxConcurrentSends == 1)
+
+        #expect(transport.completeNextSend())
+        #expect(await pollUntil { transport.sentFrames.count == 3 })
+        #expect(transport.sentFrames == [
+            moveFrame(dx: 4, dy: 2, down: true),
+            moveFrame(dx: -1, dy: 3, down: false),
+            "type:click\n\n"
+        ])
+        #expect(transport.pendingSendCount == 1)
+        #expect(transport.completeNextSend())
+        #expect(await pollUntil {
+            transport.completedSendCount == 3 && transport.pendingSendCount == 0
+        })
+        await assertTaskSucceeds(clickTask)
+        #expect(transport.maxConcurrentSends == 1)
+        #expect(provider.requestCount == 1)
+
+        await client.stop()
+    }
+
     // MARK: - WebOSClient Conformance
 
     @Test func realWebOSClientProvidesHostAndPointerSocketPath() async throws {
@@ -781,7 +1335,8 @@ struct PointerInputClientTests {
         let pointerClient = PointerInputClient(
             provider: client,
             transport: pointerTransport,
-            sleeper: PointerManualSleeper()
+            sleeper: PointerManualSleeper(),
+            heartbeatSleeper: PointerManualSleeper()
         )
         try await pointerClient.click()
         #expect(await pointerClient.isConnected)
@@ -857,7 +1412,12 @@ struct PointerInputClientTests {
         let provider = PointerFakeProvider()
         let transport = PointerFakeTransport()
         let sleeper = PointerManualSleeper()
-        let client = PointerInputClient(provider: provider, transport: transport, sleeper: sleeper)
+        let client = PointerInputClient(
+            provider: provider,
+            transport: transport,
+            sleeper: sleeper,
+            heartbeatSleeper: PointerManualSleeper()
+        )
 
         await client.move(dx: 3, dy: -2, down: true)
         await client.move(dx: 2, dy: 5, down: true)
@@ -938,6 +1498,10 @@ final class PointerManualSleeper: TaskSleeper, @unchecked Sendable {
 
     var pendingCount: Int {
         lock.withLock { pending.count }
+    }
+
+    var pendingDurations: [Double] {
+        lock.withLock { pending.map(\.seconds) }
     }
 
     @discardableResult
@@ -1153,11 +1717,18 @@ final class PointerFakeTransport: WebSocketTransport, @unchecked Sendable {
         let continuation: CheckedContinuation<Void, any Error>
     }
 
+    private struct PendingPing {
+        let id: UUID
+        let continuation: CheckedContinuation<Void, any Error>
+    }
+
     private let lock = NSLock()
     private let suspendConnects: Bool
     private let suspendSends: Bool
+    private let suspendPings: Bool
     private var connectFailures: [any Error] = []
     private var sendFailures: [any Error] = []
+    private var pingFailures: [any Error] = []
     private var connectAttemptsStorage: [PointerConnectEndpoint] = []
     private var connectedEndpointsStorage: [PointerConnectEndpoint] = []
     private var pendingConnects: [PendingConnect] = []
@@ -1167,10 +1738,13 @@ final class PointerFakeTransport: WebSocketTransport, @unchecked Sendable {
     private var inFlightSendCountStorage = 0
     private var maxConcurrentSendsStorage = 0
     private var disconnectCountStorage = 0
+    private var pingCountStorage = 0
+    private var pendingPings: [PendingPing] = []
 
-    init(suspendConnects: Bool = false, suspendSends: Bool = false) {
+    init(suspendConnects: Bool = false, suspendSends: Bool = false, suspendPings: Bool = false) {
         self.suspendConnects = suspendConnects
         self.suspendSends = suspendSends
+        self.suspendPings = suspendPings
     }
 
     func enqueueConnectFailure(_ error: any Error) {
@@ -1179,6 +1753,10 @@ final class PointerFakeTransport: WebSocketTransport, @unchecked Sendable {
 
     func enqueueSendFailure(_ error: any Error) {
         lock.withLock { sendFailures.append(error) }
+    }
+
+    func enqueuePingFailure(_ error: any Error) {
+        lock.withLock { pingFailures.append(error) }
     }
 
     var connectAttempts: [PointerConnectEndpoint] {
@@ -1215,6 +1793,14 @@ final class PointerFakeTransport: WebSocketTransport, @unchecked Sendable {
 
     var disconnectCount: Int {
         lock.withLock { disconnectCountStorage }
+    }
+
+    var pingCount: Int {
+        lock.withLock { pingCountStorage }
+    }
+
+    var pendingPingCount: Int {
+        lock.withLock { pendingPings.count }
     }
 
     func connect(to url: URL, allowedLocalHost: String) async throws {
@@ -1334,7 +1920,65 @@ final class PointerFakeTransport: WebSocketTransport, @unchecked Sendable {
         throw WebOSError.notConnected
     }
 
-    func ping() async throws {}
+    func ping() async throws {
+        let id = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                let immediateError: (any Error)? = lock.withLock {
+                    pingCountStorage += 1
+                    if !pingFailures.isEmpty {
+                        return pingFailures.removeFirst()
+                    }
+                    if Task.isCancelled {
+                        return CancellationError()
+                    }
+                    if suspendPings {
+                        pendingPings.append(PendingPing(id: id, continuation: continuation))
+                    }
+                    return nil
+                }
+                if let immediateError {
+                    continuation.resume(throwing: immediateError)
+                } else if !suspendPings {
+                    continuation.resume()
+                }
+            }
+        } onCancel: { [weak self] in
+            self?.cancelPing(id: id)
+        }
+    }
+
+    private func cancelPing(id: UUID) {
+        let continuation: CheckedContinuation<Void, any Error>? = lock.withLock {
+            guard let index = pendingPings.firstIndex(where: { $0.id == id }) else { return nil }
+            return pendingPings.remove(at: index).continuation
+        }
+        continuation?.resume(throwing: CancellationError())
+    }
+
+    @discardableResult
+    func completeNextPing() -> Bool {
+        let continuation: CheckedContinuation<Void, any Error>? = lock.withLock {
+            guard !pendingPings.isEmpty else { return nil }
+            return pendingPings.removeFirst().continuation
+        }
+        guard let continuation else { return false }
+        continuation.resume()
+        return true
+    }
+
+    @discardableResult
+    func completeAllPendingPings() -> Int {
+        let continuations: [CheckedContinuation<Void, any Error>] = lock.withLock {
+            let values = pendingPings.map(\.continuation)
+            pendingPings.removeAll()
+            return values
+        }
+        for continuation in continuations {
+            continuation.resume()
+        }
+        return continuations.count
+    }
 
     func disconnect() async {
         lock.withLock { disconnectCountStorage += 1 }
