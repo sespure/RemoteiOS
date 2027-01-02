@@ -1,6 +1,6 @@
 # M7.1–M7.5 Physical Device & Real-TV Verification Runbook
 
-> **Status (updated 2027-01-01):** Software audit is complete and a **partial real-TV pass** was executed against an LG `55NANO81A6A.BDRFLJP` at `192.168.0.230` using the iOS Simulator and host protocol scripts (results below). On 2027-01-01, host probes re-confirmed TV reachability, TLS fingerprint, and plaintext-port behavior; two audit gaps were closed in code/tests (Screen Off/On `401` re-pair mapping and direct haptics/sensory-feedback unit tests). Per the user's instruction, builds/installs are **simulator-only** and no further physical-iPhone checks were run (a temporary iPhone install was removed). Physical-iPhone items (Local Network prompts, real-device Keychain/haptics, 7-day expiry/re-sign, device VoiceOver walkthrough) and remaining paired-app TV checks stay open in `PROGRESS.md`/`SPEC.md` until executed.
+> **Status (updated 2027-01-02):** Software audit is complete and a **partial real-TV pass** was executed against an LG `55NANO81A6A.BDRFLJP` at `192.168.0.230` using the iOS Simulator and host protocol scripts (results below). On 2027-01-02, `M3.6` pointer heartbeat/recovery and `M5.67`–`M5.69` Remote corner controls were implemented and verified in the iPhone 17e simulator; the full suite passed **57/57** after fixing the scroll-sensitive Netflix contrast assertion, and the Release simulator build passed with zero warnings/errors. Light/dark screenshots confirm the new Remote deck glass/translucency. Per the user's instruction, builds/installs are **simulator-only** and no further physical-iPhone or real-TV checks were run. Physical-iPhone items (Local Network prompts, real-device Keychain/haptics, 7-day expiry/re-sign, device VoiceOver walkthrough), real-TV idle pointer recovery (`M3.6`), and Always-Ready deep-sleep/power behavior (`M1.15`) stay open in `PROGRESS.md`/`SPEC.md` until executed.
 
 References use paths relative to the repository root. Commands assume `Xcode 27.0 (27A266a)` / `Swift 6.4` / `iOS 27.0` deployment target.
 
@@ -30,6 +30,7 @@ References use paths relative to the repository root. Commands assume `Xcode 27.
 | M7.5 screen 401 fix (2027-01-01) | Package regression tests after `WebOSClient.sendScreenCommand` mapping | `.screenOff`/`.screenOn` TV `401` now throws `.authorizationRequired(code: 401, message:)`, preserves the saved `client-key`, and leaves published `powerState` unchanged; non-401 errors remain `.tvError`. UI authorization summary generalized to “TV denied this request” with unchanged re-pair guidance. Added 3 package tests (`screenOffAuthorizationFailure…`, `screenOnAuthorizationFailure…`, `screenCommandNonAuthorizationFailure…`); package suite **269 tests / 20 suites passed**. |
 | M7.4 haptics tests (2027-01-01) | Direct unit tests for `TouchpadHapticEngine` and `RemoteSensoryFeedbackModifier` | Added 5 tests: 45 ms move-tick throttle with injected clock, disabled suppression/re-enable reset, `end()` throttle reset, and sensory-feedback emission gating/condition semantics. `RemoteiOSUnitTests` target passed **37/37** on iPhone 17e simulator. Tactile feel and real-device haptics toggle remain physical-iPhone checks. |
 | Independent verification (2027-01-01) | Separate verification subagent re-ran package tests, Xcode unit tests, UI tests, accessibility pass, Release simulator build, and static hygiene checks | **PASS.** Package tests **269/20 suites**; Xcode unit target **37/37**; UI tests split **9/9** (`RemoteiOSUITests` 2 + `M5FlowUITests` 7) and `AccessibilityPassUITests` **11/11** → full current simulator suite **57/57**; Release simulator build succeeded with **0 warnings/errors**; plist/pbxproj/xcstrings lint, banned-API scan, SPDX headers, automatic signing/no Team ID/no entitlements, and no secret/untracked files all passed. |
+| Final backlog verification (2027-01-02) | iPhone 17e package/UI/full-suite/Release/light-dark visual pass | **PASS.** Package suite **281 tests / 20 suites**; full iPhone 17e simulator suite **57/57** (37 unit + 9 non-accessibility UI + 11 accessibility) with the final contrast scroll fix; Release simulator build succeeded with **0 warnings/errors**; JSON/plist lint, banned-API, `.ultraThinMaterial`, and no-legacy-API scans passed. `M3.6` real-TV idle recovery and `M1.15` real deep-sleep/power behavior remain hardware-blocked and unchecked.
 
 **Remaining open items after this partial pass:** physical-iPhone Local Network prompts (app + extension), real-device Keychain persistence/7-day expiry/re-sign, physical-device pointer feel/haptics/VoiceOver, real-TV paired-app checks not yet run without simulator prompt (real-TV app `ws://` fallback if supported by firmware, real-TV app-level brightness/picture-mode 401 banner confirmation, real-TV paired-app live-volume UI sync, real-TV Wake TV button end-to-end wake, fresh re-pair for screen 401 guidance), hardware reconnect-backoff/subscription recovery, and any TV firmware-specific model versions beyond `55NANO81A6A`. (Simulator/local-server UI tests now exercise ws fallback, live volume UI updates, Info pointer dispatch, Screen Off/On, and 401 re-pair guidance; new unit tests cover screen 401 mapping and haptics logic.)
 
@@ -80,13 +81,7 @@ References use paths relative to the repository root. Commands assume `Xcode 27.
 - [ ] If the bundle IDs are already registered to another team, choose unique reverse-DNS IDs. If the app ID changes, change the extension ID so it still starts with the app ID.
 - [ ] On the iPhone: **Settings → Privacy & Security → Developer Mode → On**, then restart and confirm. (iOS requires Developer Mode for development-signed apps.)
 - [ ] Connect the iPhone, trust the Mac when prompted, and enable the device in Xcode’s Devices window if requested.
-- [ ] Build and install from Xcode with the iPhone selected, **or** from the command line (replace `<TEAM_ID>`):
-  ```sh
-  xcodebuild -project RemoteiOS.xcodeproj -scheme RemoteiOS \
-    -destination 'generic/platform=iOS' \
-    -allowProvisioningUpdates DEVELOPMENT_TEAM=<TEAM_ID> build
-  ```
-  Note: device builds require `-destination 'generic/platform=iOS'` or a connected device destination; the simulator destination does not exercise Personal Team provisioning.
+- [ ] When physical-device builds are permitted, build and install from Xcode with the iPhone selected and the Personal Team configured on both app and extension targets (the simulator destination does not exercise Personal Team provisioning). **Do not run physical-iPhone device builds under the current simulator-only constraint.**
 - [ ] On first launch, trust the developer certificate: **Settings → General → VPN & Device Management → Apple Development: <Apple ID> → Trust**.
 
 ### 7-day expiry workflow
@@ -216,6 +211,10 @@ References use paths relative to the repository root. Commands assume `Xcode 27.
   - [ ] After triggering a reconnect, repeat volume changes from the physical remote and confirm subscriptions were restored (live updates resume automatically).
   - [ ] Change channel on the TV (if the TV reports channel state) and confirm current channel state updates where shown.
 - [ ] Confirm Diagnostics never exposes a `client-key`: inspect the Diagnostics screen and tap Copy; verify fields are limited to state/endpoint/scheme/error code/latency/reconnect attempt/fingerprint. Do not screenshot secret material elsewhere.
+- [ ] Confirm Always-Ready / deep-sleep behavior (`M1.15`):
+  - [ ] Enable **Always Ready** in the TV profile editor (`tvManager.editor.alwaysReady`), connect, and leave the app foregrounded; put the TV in Always-Ready/deep-sleep standby and verify the saved session stays usable or reconnects silently as designed without a reconnect banner.
+  - [ ] While connected, power the TV off and back on from the app; confirm the power state/UI reflects the TV and that commands continue working after wake/reconnect.
+  - [ ] Background and foreground the app while the TV is in deep sleep; confirm the silent foreground reconnect restores the session without a modal/banner or duplicate pairing prompt.
 
 ### Evidence to capture
 
@@ -231,6 +230,7 @@ References use paths relative to the repository root. Commands assume `Xcode 27.
 | External-remote volume/mute sync live | | Video showing TV remote + app |
 | Volume sync works after reconnect | | Video |
 | Diagnostics contains no client-key | | Copy output |
+| Always-Ready deep-sleep connect/power toggle | | Screen recording / notes |
 
 ---
 
@@ -238,7 +238,7 @@ References use paths relative to the repository root. Commands assume `Xcode 27.
 
 ### What the repository currently implements
 
-- **Pointer socket lifecycle:** `PointerInputClient` (`Packages/WebOSClient/Sources/WebOSClient/Transport/PointerInputClient.swift`) obtains a fresh socket path through `WebOSClient.requestPointerSocketPath()` (`getPointerInputSocket`), opens a secondary WebSocket, observes primary connection states, invalidates on non-connected states, and automatically re-fetches/reconnects when active (lines 221–236, 650+). `WebOSStore.sendCommand` retries a pointer-button command once if the idle pointer socket closed (`WebOSStore.swift`: lines 425–450).
+- **Pointer socket lifecycle:** `PointerInputClient` (`Packages/WebOSClient/Sources/WebOSClient/Transport/PointerInputClient.swift`) obtains a fresh socket path through `WebOSClient.requestPointerSocketPath()` (`getPointerInputSocket`), opens a secondary WebSocket, observes primary connection states, invalidates on non-connected states, and automatically re-fetches/reconnects when active (lines 221–236, 650+). `WebOSStore.sendCommand` retries a pointer-button command once if the idle pointer socket closed (`WebOSStore.swift`: lines 425–450). For `M3.6`, `PointerInputClient` also runs an idle liveness watchdog (`PointerInputConfiguration.idlePingIntervalSeconds` default `10s`, `pingTimeoutSeconds` default `5s`): it starts after connect, postpones on outbound activity, races `ping()` with a timeout, invalidates the dead socket on failure/timeout, and performs one automatic fresh-path reconnect (with no reconnect loops; cancelled on stop/disconnect/observation end). Deterministic tests cover all paths with the injected sleeper seam.
 - **Coalescing:** `PointerInputConfiguration.updateRateHz` is clamped to `30...60` (default 60) and converts to `moveIntervalSeconds` (`PointerInputClient.swift`: lines 20–45, 239–246, 412–470). Move deltas accumulate while a tick is pending and are sent in one frame; discrete operations flush pending moves synchronously first (`click`, `scroll`, `button` lines 248–275, 467–492). Outbound frames drain through a FIFO writer so ordering survives actor reentrancy/suspended sends.
 - **Wire protocol:** `PointerMessageCodec` (`Protocol/PointerMessageCodec.swift`) encodes strict LF-only `type:move/click/scroll/button` frames ending in `\n\n`; button names must be 1–64 uppercase ASCII `A-Z 0-9 _`.
 - **UI gestures:** `TouchpadGestureSurface` (`App/Features/Touchpad/TouchpadGestureSurface.swift`: lines 256–380) uses a one-finger pan for pointer movement, tap for click, and two-finger pan for scroll; `TouchpadTabView` scales deltas by `touchpadSensitivity` (0.5–2.0), applies `invertTouchpadScroll` to `dy` (lines 233–283), and exposes direct touch accessibility with hint “Activate to control the pointer directly” (`TouchpadGestureSurface.swift`: lines 78–79).
@@ -259,6 +259,7 @@ References use paths relative to the repository root. Commands assume `Xcode 27.
   - [ ] Tap click and release cues feel distinct.
   - [ ] Toggle **Settings → Haptics** off and confirm all haptic feedback stops (including Touchpad and buttons/sliders); toggle back on and confirm it resumes.
 - [ ] Confirm the pointer socket recovers after TV sleep/wake or a primary reconnect: return to Touchpad and verify pointer movement/click works without manually restarting the app.
+- [ ] Confirm idle pointer-heartbeat recovery (`M3.6`): leave the Remote idle for well over `10s` (with the TV still connected), then press D-Pad segments, `Home`, and `Back` and confirm every press reaches the TV. If the TV drops the idle pointer socket, verify the watchdog invalidates/reconnects with a fresh pointer path and navigation resumes without manually leaving the screen; record timing and any visible error.
 
 ### Evidence to capture
 
@@ -273,6 +274,7 @@ References use paths relative to the repository root. Commands assume `Xcode 27.
 | Move tick / click / release haptics | | Tester notes (device only) |
 | Haptics toggle off/on | | Tester notes |
 | Pointer recovers after reconnect | | Screen recording |
+| Idle pointer-heartbeat recovery (D-pad/Home/Back after >10s idle) | | Screen recording / notes |
 
 ---
 
@@ -357,7 +359,7 @@ xcodebuild test -project RemoteiOS.xcodeproj -scheme RemoteiOS \
   -destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>'
 ```
 
-**Package tests (`Packages/WebOSClient/Tests/WebOSClientTests/`, 269 tests / 20 suites):**
+**Package tests (`Packages/WebOSClient/Tests/WebOSClientTests/`, 281 tests / 20 suites):**
 
 - `LocalTLSTrustTests.swift` — host mismatch/non-private rejection, TOFU pin first-use/match/mismatch, SHA-256, delegate pin read/write failure behavior, pin account derivation.
 - `URLSessionWebSocketTransportTests.swift` — endpoint validation for `wss`/`ws`, host/port rejection, TLS/local-network error mapping, pinned fingerprint clearing.
@@ -372,7 +374,7 @@ xcodebuild test -project RemoteiOS.xcodeproj -scheme RemoteiOS \
 
 **Xcode unit tests (`Tests/UnitTests/`, 37 tests):** `ShellPresentationTests` (including authorization-summary re-pair guidance check), `AppSettingsTests`, `ControlsIntentsTests`, and `RemoteiOSUnitTests` (including 5 direct `TouchpadHapticEngine`/`RemoteSensoryFeedbackModifier` tests: throttle clock, disabled/re-enable, `end()` reset, gating/condition semantics). Latest observed: **37/37 passed** on iPhone 17e simulator.
 
-**Simulator UI tests (`Tests/UITests/`, 20 tests total):** `RemoteiOSUITests` (2), `M5FlowUITests` (7; existing tab/sheet/remote/touchpad/apps/TV Manager/settings flows, rewritten for M7.7 with low-latency element polling and fewer redundant waits, plus the M5.53 swap-sides flow), and `AccessibilityPassUITests` (11; M7.6 simulator accessibility pass: VoiceOver semantics/hit targets, `performAccessibilityAudit`, Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, RTL with LTR hardware clusters, compact height, and Dynamic Island bounds). Latest independent validation: non-accessibility UI **9/9**, accessibility **11/11**, full current simulator suite **57/57** (37 unit + 9 UI + 11 accessibility). The accessibility pass injects deterministic DEBUG-only overrides through launch arguments parsed by `DebugAccessibilityConfiguration` in `App/App/DebugMockState.swift` (`-a11yLayoutDirection rtl|ltr`, `-a11yDynamicType ax5`, `-a11yCompactHeight`, `-a11yReduceTransparency`, `-a11yIncreasedContrast`, `-a11yReduceMotion`, `-a11yProbe`); simulator-wide accessibility settings are not mutated. Device VoiceOver walkthrough/haptics remain pending M7.6 hardware checks.
+**Simulator UI tests (`Tests/UITests/`, 20 tests total):** `RemoteiOSUITests` (2), `M5FlowUITests` (7; existing tab/sheet/remote/touchpad/apps/TV Manager/settings flows, rewritten for M7.7 with low-latency element polling and fewer redundant waits, plus the M5.53 swap-sides and M5.67–M5.69 corner-quick-button flows), and `AccessibilityPassUITests` (11; M7.6 simulator accessibility pass: VoiceOver semantics/hit targets, `performAccessibilityAudit`, Reduce Transparency, Increased Contrast, Reduce Motion, Dynamic Type AX5, RTL with LTR hardware clusters, compact height, and Dynamic Island bounds). Final validation: non-accessibility UI **9/9**, accessibility **11/11**, full current simulator suite **57/57** (37 unit + 9 UI + 11 accessibility). The final Increased Contrast test scrolls the Apps grid before asserting Netflix bounds, preventing a below-fold false failure. The accessibility pass injects deterministic DEBUG-only overrides through launch arguments parsed by `DebugAccessibilityConfiguration` in `App/App/DebugMockState.swift` (`-a11yLayoutDirection rtl|ltr`, `-a11yDynamicType ax5`, `-a11yCompactHeight`, `-a11yReduceTransparency`, `-a11yIncreasedContrast`, `-a11yReduceMotion`, `-a11yProbe`); simulator-wide accessibility settings are not mutated. Device VoiceOver walkthrough/haptics remain pending M7.6 hardware checks.
 
 ---
 
