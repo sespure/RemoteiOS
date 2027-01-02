@@ -4,45 +4,6 @@
 import SwiftUI
 import WebOSClient
 
-// MARK: - Mode model
-
-/// Top-level control modes for the Remote tab.
-enum RemoteMode: String, CaseIterable, Identifiable, Sendable {
-    case dpad
-    case media
-    case numeric
-
-    var id: String { rawValue }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .dpad: "D-Pad"
-        case .media: "Media"
-        case .numeric: "123"
-        }
-    }
-
-    var accessibilityLabel: LocalizedStringKey {
-        switch self {
-        case .dpad: "D-Pad"
-        case .media: "Media"
-        case .numeric: "Numeric Keypad"
-        }
-    }
-
-    var accessibilityHint: LocalizedStringKey {
-        switch self {
-        case .dpad: "Shows directional navigation and TV controls"
-        case .media: "Shows media playback and color keys"
-        case .numeric: "Shows the numeric keypad"
-        }
-    }
-
-    var identifier: String {
-        "remote.mode.\(rawValue)"
-    }
-}
-
 // MARK: - Hardware command button
 
 /// Circular or rounded glass hardware key that sends a single `RemoteCommand`.
@@ -755,69 +716,215 @@ struct RemoteVerticalSlider: View {
     }
 }
 
-// MARK: - Color key button
+// MARK: - Corner quick-buttons
 
-/// Color key with a semantic colored swatch inside its glass surface and a
-/// matching strictly clipped per-button press glint while pressed.
-struct RemoteColorKeyButton: View {
+/// Single 44×44 corner quick-button (M5.68) exposing the four TV color keys
+/// through a native SwiftUI `Menu` (R/G/Y/B) instead of the legacy wide row.
+struct RemoteColorKeysMenuButton: View {
     @Environment(WebOSStore.self) private var store
 
-    let command: RemoteCommand
-    let identifier: String
-    let label: LocalizedStringKey
-    let hint: LocalizedStringKey
-    let swatchColor: Color
     let theme: RemoteiOSTheme
-    let glass: GlassToken
-    let height: CGFloat
-    var width: CGFloat? = nil
     let isEnabled: Bool
 
-    @State private var pressTick = 0
-
     var body: some View {
+        Menu {
+            colorKeyItem(
+                command: .colorRed,
+                identifier: "remote.color.red",
+                label: "Red",
+                swatch: theme.colors.keyRed
+            )
+            colorKeyItem(
+                command: .colorGreen,
+                identifier: "remote.color.green",
+                label: "Green",
+                swatch: theme.colors.keyGreen
+            )
+            colorKeyItem(
+                command: .colorYellow,
+                identifier: "remote.color.yellow",
+                label: "Yellow",
+                swatch: theme.colors.keyYellow
+            )
+            colorKeyItem(
+                command: .colorBlue,
+                identifier: "remote.color.blue",
+                label: "Blue",
+                swatch: theme.colors.keyBlue
+            )
+        } label: {
+            RemoteColorSwatchGlyph(theme: theme)
+                .frame(
+                    width: RemoteiOSLayout.minimumHitTarget,
+                    height: RemoteiOSLayout.minimumHitTarget
+                )
+                .contentShape(Circle())
+                .remoteGlass(.glassControl, in: Circle())
+        }
+        .contentShape(Circle())
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Color Keys"))
+        .accessibilityHint(Text("Opens the TV color keys"))
+        .accessibilityIdentifier("remote.colorMenu")
+    }
+
+    private func colorKeyItem(
+        command: RemoteCommand,
+        identifier: String,
+        label: LocalizedStringKey,
+        swatch: Color
+    ) -> some View {
         Button {
-            guard isEnabled else { return }
-            pressTick &+= 1
             Task {
                 _ = await store.sendCommand(command)
             }
         } label: {
-            Circle()
-                .fill(swatchColor)
-                .frame(width: height * 0.44, height: height * 0.44)
-                .overlay {
-                    Circle()
-                        .stroke(
-                            theme.colors.primaryText.opacity(0.28),
-                            lineWidth: 1
-                        )
-                }
-                .frame(maxWidth: width == nil ? .infinity : nil)
-                .frame(width: width, height: height)
-                .background {
-                    RemoteiOSShape.concentric
-                        .fill(swatchColor.opacity(theme.colorScheme == .dark ? 0.24 : 0.16))
-                }
-                .contentShape(RemoteiOSShape.concentric)
-                .accessibilityHidden(true)
+            Label {
+                Text(label)
+            } icon: {
+                Image(systemName: "circle.fill")
+                    .foregroundStyle(swatch)
+            }
         }
-        .buttonStyle(
-            RemoteGlassButtonStyle(
-                token: glass,
-                isEnabled: isEnabled,
-                paintSpillColor: swatchColor,
-                paintSpillScale: 1.5,
-                allowsPaintSpill: true
-            )
-        )
-        .contentShape(RemoteiOSShape.concentric)
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.45)
-        .accessibilityLabel(Text(label))
-        .accessibilityHint(Text(hint))
         .accessibilityIdentifier(identifier)
-        .remoteSensoryFeedback(.press, trigger: pressTick)
+    }
+}
+
+/// 2×2 R/G/Y/B swatch glyph rendered directly inside the quick-button glass
+/// (no nested glass effect).
+private struct RemoteColorSwatchGlyph: View {
+    let theme: RemoteiOSTheme
+
+    private let dotSize: CGFloat = 9
+    private let dotSpacing: CGFloat = 3
+
+    var body: some View {
+        VStack(spacing: dotSpacing) {
+            HStack(spacing: dotSpacing) {
+                swatch(theme.colors.keyRed)
+                swatch(theme.colors.keyGreen)
+            }
+            HStack(spacing: dotSpacing) {
+                swatch(theme.colors.keyYellow)
+                swatch(theme.colors.keyBlue)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func swatch(_ color: Color) -> some View {
+        Circle()
+            .fill(color)
+            .frame(width: dotSize, height: dotSize)
+            .overlay {
+                Circle()
+                    .stroke(theme.colors.primaryText.opacity(0.28), lineWidth: 1)
+            }
+    }
+}
+
+/// Compact anchored numeric keypad shown from the Remote deck's corner `123`
+/// quick-button (M5.69). Preserves the existing digit/list/enter identifiers
+/// and keeps every key at least 44×44pt.
+struct RemoteNumericKeypadPopover: View {
+    let theme: RemoteiOSTheme
+    let isEnabled: Bool
+    let onDismiss: () -> Void
+
+    private let cellSize: CGFloat = 48
+    private let spacing: CGFloat = RemoteiOSSpacing.sm
+
+    var body: some View {
+        VStack(spacing: RemoteiOSSpacing.sm) {
+            HStack(spacing: RemoteiOSSpacing.sm) {
+                Text("Numeric Keypad")
+                    .font(RemoteiOSTypography.headline)
+                    .foregroundStyle(theme.colors.primaryText)
+                Spacer(minLength: RemoteiOSSpacing.sm)
+                Button {
+                    onDismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(RemoteiOSTypography.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.colors.primaryText)
+                        .frame(
+                            width: RemoteiOSLayout.minimumHitTarget,
+                            height: RemoteiOSLayout.minimumHitTarget
+                        )
+                        .contentShape(Circle())
+                }
+                .buttonStyle(RemoteGlassButtonStyle(token: .glassControl, shape: Circle()))
+                .contentShape(Circle())
+                .accessibilityLabel(Text("Close Numeric Keypad"))
+                .accessibilityHint(Text("Closes the numeric keypad"))
+                .accessibilityIdentifier("remote.numericKeypad.close")
+            }
+
+            keypadGrid
+        }
+        .padding(RemoteiOSSpacing.md)
+    }
+
+    private var keypadGrid: some View {
+        GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
+            VStack(spacing: spacing) {
+                ForEach(0..<3, id: \.self) { row in
+                    HStack(spacing: spacing) {
+                        ForEach(1...3, id: \.self) { column in
+                            let digit = row * 3 + column
+                            digitButton(digit)
+                        }
+                    }
+                }
+                HStack(spacing: spacing) {
+                    RemoteCommandButton(
+                        command: .list,
+                        identifier: "remote.numeric.list",
+                        accessibilityLabel: "Channel List",
+                        accessibilityHint: "Opens the channel list on the TV",
+                        theme: theme,
+                        glass: .glassControl,
+                        systemImage: "list.bullet",
+                        width: cellSize,
+                        height: cellSize,
+                        isEnabled: isEnabled
+                    )
+                    digitButton(0)
+                    RemoteCommandButton(
+                        command: .ok,
+                        identifier: "remote.digit.enter",
+                        accessibilityLabel: "Enter",
+                        accessibilityHint: "Confirms the entry on the TV",
+                        theme: theme,
+                        glass: .glassPrimary,
+                        systemImage: "return",
+                        width: cellSize,
+                        height: cellSize,
+                        isEnabled: isEnabled
+                    )
+                }
+            }
+        }
+        .hardwareClusterLayout()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Numeric Keypad"))
+    }
+
+    private func digitButton(_ digit: Int) -> some View {
+        RemoteCommandButton(
+            command: .digit(digit),
+            identifier: "remote.digit.\(digit)",
+            accessibilityLabel: "Digit \(digit)",
+            accessibilityHint: "Enters \(digit) on the TV",
+            theme: theme,
+            glass: .glassControl,
+            text: LocalizedStringKey(String(digit)),
+            width: cellSize,
+            height: cellSize,
+            isEnabled: isEnabled
+        )
     }
 }
 
@@ -908,41 +1015,6 @@ struct RemoteIconActionButton: View {
         .accessibilityHint(Text(hint))
         .accessibilityIdentifier(identifier)
         .remoteSensoryFeedback(.press, trigger: pressTick)
-    }
-}
-
-// MARK: - Mode selector
-
-/// Native SwiftUI segmented `D-Pad | Media | 123` selector with Apple's default
-/// press/drag Liquid Glass behavior (matching the native tab bar) and the same
-/// default gray resting fill as Settings surfaces (M4.19).
-struct RemoteModeSelector: View {
-    @Binding var selection: RemoteMode
-    let theme: RemoteiOSTheme
-    let isEnabled: Bool
-
-    private let modes = RemoteMode.allCases
-
-    var body: some View {
-        let _ = theme
-        Picker("Remote Mode", selection: $selection) {
-            ForEach(modes) { mode in
-                Text(mode.title)
-                    .tag(mode)
-                    .accessibilityLabel(Text(mode.accessibilityLabel))
-                    .accessibilityHint(Text(mode.accessibilityHint))
-                    .accessibilityIdentifier(mode.identifier)
-            }
-        }
-        .pickerStyle(.segmented)
-        .controlSize(.large)
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground),
-            in: Capsule()
-        )
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.45)
-        .accessibilityLabel(Text("Remote Mode"))
     }
 }
 

@@ -789,6 +789,28 @@
         }
       }
     },
+    "Close Numeric Keypad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Numeric Keypad"
+          }
+        }
+      }
+    },
+    "Closes the numeric keypad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closes the numeric keypad"
+          }
+        }
+      }
+    },
     "Color Keys" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2519,6 +2541,17 @@
         }
       }
     },
+    "Opens the numeric keypad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the numeric keypad"
+          }
+        }
+      }
+    },
     "Opens the picker to choose apps pinned to the Remote screen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2540,6 +2573,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the TV app picker to pin apps to the Remote screen"
+          }
+        }
+      }
+    },
+    "Opens the TV color keys" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the TV color keys"
           }
         }
       }

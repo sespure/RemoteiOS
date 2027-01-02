@@ -5,11 +5,11 @@ import SwiftUI
 import WebOSClient
 
 /// Remote screen: pinned app tiles, real-remote circular clickpad flanked
-/// by vertical Brightness and Volume sliders, Mute button with parallel Home
-/// button, mode selector,
-/// full-width navigation/color rows, cross-layout Media cluster with Play/Pause
-/// toggle + Menu/Stop, proportional numeric keypad, channel row with Screen Off
-/// between Up and Down, and actionable non-connected lifecycle states.
+/// by vertical Brightness and Volume sliders, always-visible Home and Back
+/// corner buttons, Mute, persistent D-pad deck with corner quick-buttons for
+/// color keys and the anchored numeric keypad (M5.67–M5.69), full-width
+/// navigation row, channel row with Screen Off between Up and Down, and
+/// actionable non-connected lifecycle states.
 struct RemoteTabView: View {
     let onOpenTVManager: () -> Void
 
@@ -20,13 +20,13 @@ struct RemoteTabView: View {
     @Environment(\.accentChoice) private var accentChoice
     @Environment(\.isCompactHeight) private var isCompactHeight
 
-    @State private var mode: RemoteMode = .dpad
     @State private var localVolume: Double = 0
     @State private var isAdjustingVolume = false
     @State private var volumeReleaseTick = 0
     @State private var localBrightness: Double = 50
     @State private var brightnessReleaseTick = 0
     @State private var isShowingPinnedAppsPicker = false
+    @State private var isShowingNumericKeypad = false
 
     // MARK: - Derived state
 
@@ -65,14 +65,6 @@ struct RemoteTabView: View {
         store.effectiveIsMuted
     }
 
-    private var isPlaying: Bool {
-        store.isPlaying
-    }
-
-    private var dpadDiameter: CGFloat {
-        isCompactHeight ? 216 : 252
-    }
-
     private var sliderWidth: CGFloat {
         isCompactHeight ? 48 : 54
     }
@@ -83,10 +75,6 @@ struct RemoteTabView: View {
     private var swappedAttachedRowOffset: CGFloat {
         (RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
             - (sliderWidth - RemoteiOSLayout.minimumHitTarget) / 2
-    }
-
-    private var sliderHeight: CGFloat {
-        dpadDiameter
     }
 
     private var hardwareButtonHeight: CGFloat {
@@ -117,14 +105,8 @@ struct RemoteTabView: View {
             if hasProfile {
                 stateSection(theme: theme)
 
-                RemoteModeSelector(
-                    selection: $mode,
-                    theme: theme,
-                    isEnabled: isConnected
-                )
-
-                // Stretch the main deck (D-Pad / Media / 123 & flanking sliders) vertically
-                // so the Remote screen stays fixed with no empty space below (M5.26, M5.30, M5.33).
+                // Stretch the persistent D-pad deck and flanking sliders vertically
+                // so the Remote screen stays fixed with no empty space below (M5.26, M5.67).
                 GeometryReader { deckProxy in
                     let availableHeight = max(160, deckProxy.size.height)
                     controlDeck(
@@ -136,10 +118,9 @@ struct RemoteTabView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .layoutPriority(1)
-                .remoteAnimation(RemoteMotion.standard, value: mode)
 
-                secondaryRow(theme: theme)
-                    .remoteAnimation(RemoteMotion.standard, value: mode)
+                navigationCluster(theme: theme)
+                    .frame(maxWidth: .infinity)
 
                 channelCluster(theme: theme)
             } else {
@@ -161,7 +142,6 @@ struct RemoteTabView: View {
         .sheet(isPresented: $isShowingPinnedAppsPicker) {
             PinnedAppsPickerSheet()
         }
-        .remoteSensoryFeedback(.selection, trigger: mode)
         .remoteSensoryFeedback(.success, trigger: isConnected)
         .remoteSensoryFeedback(
             .error,
@@ -174,6 +154,11 @@ struct RemoteTabView: View {
         .onChange(of: store.tvState.volume?.level) { _, newValue in
             guard !isAdjustingVolume else { return }
             localVolume = Double(newValue ?? 0)
+        }
+        .onChange(of: isConnected) { _, isNowConnected in
+            if !isNowConnected {
+                isShowingNumericKeypad = false
+            }
         }
     }
 
@@ -538,13 +523,6 @@ struct RemoteTabView: View {
         }
     }
 
-    private func togglePlayPause() {
-        let webOSStore = store
-        Task {
-            _ = await webOSStore.togglePlayPause()
-        }
-    }
-
     // MARK: - 3-column main control deck
 
     private func controlDeck(theme: RemoteiOSTheme, deckWidth: CGFloat, deckHeight: CGFloat) -> some View {
@@ -557,12 +535,17 @@ struct RemoteTabView: View {
             + RemoteiOSSpacing.sm
             + RemoteiOSLayout.minimumHitTarget
         let stretchedSliderHeight = max(140, deckHeight - sliderColumnChromeHeight)
+        // M5.68/M5.69: reserve a clear top band so the two 44pt corner quick
+        // buttons sit above the D-pad square without overlapping it. On the
+        // baseline and compact-height iPhone layouts this leaves the existing
+        // D-pad diameter untouched; only very short decks shrink it slightly.
+        let quickButtonVerticalReserve = RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.sm
+        let maxCenterHeight = max(160, deckHeight - quickButtonVerticalReserve * 2)
         let centerSize = min(
-            max(160, deckHeight - 8),
+            maxCenterHeight,
             maxCenterWidth,
             isCompactHeight ? 240 : 264
         )
-        let keypadHeight = max(160, deckHeight - 8)
 
         let swapsSides = appSettings.swapVolumeAndBrightnessSides
         return HStack(alignment: .center, spacing: horizontalGap) {
@@ -574,10 +557,10 @@ struct RemoteTabView: View {
                 )
                 .frame(width: sliderWidth)
 
-                centerModeContent(
+                centerDeckContent(
                     theme: theme,
                     centerSize: centerSize,
-                    keypadHeight: keypadHeight
+                    swapsSides: true
                 )
                 .frame(maxWidth: .infinity)
 
@@ -595,10 +578,10 @@ struct RemoteTabView: View {
                 )
                 .frame(width: sliderWidth)
 
-                centerModeContent(
+                centerDeckContent(
                     theme: theme,
                     centerSize: centerSize,
-                    keypadHeight: keypadHeight
+                    swapsSides: false
                 )
                 .frame(maxWidth: .infinity)
 
@@ -639,17 +622,14 @@ struct RemoteTabView: View {
             GlassCluster(spacing: RemoteiOSSpacing.xs / 2) {
                 ZStack(alignment: .trailing) {
                     pictureModeButton(theme: theme)
-                    if mode == .dpad || mode == .media {
-                        // M5.49: Back sits in the lower-left corner, immediately to
-                        // the right of Picture Mode under the Brightness slider. The
-                        // offset keeps the column's layout width unchanged so the
-                        // D-Pad geometry and other modes stay stable.
-                        backCornerButton(theme: theme)
-                            .offset(
-                                x: RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs
-                            )
-                            .transition(.opacity)
-                    }
+                    // M5.49: Back sits in the lower-left corner, immediately to
+                    // the right of Picture Mode under the Brightness slider. The
+                    // offset keeps the column's layout width unchanged so the
+                    // D-Pad geometry stays stable. Always visible (M5.67).
+                    backCornerButton(theme: theme)
+                        .offset(
+                            x: RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs
+                        )
                 }
             }
             // M5.53: when Brightness moves to the right edge, mirror the
@@ -737,8 +717,6 @@ struct RemoteTabView: View {
         sliderHeight: CGFloat,
         isLeading: Bool
     ) -> some View {
-        // Keep Mute and Home outside GlassCluster (matching brightnessColumn) so
-        // Liquid Glass does not metaball-merge them into a figure-8 blob (M5.63).
         VStack(spacing: RemoteiOSSpacing.sm) {
             RemoteVerticalSlider(
                 title: "Volume",
@@ -776,15 +754,13 @@ struct RemoteTabView: View {
                     .hardwareGlyphDynamicTypeCap()
                     // M5.51: Home sits immediately to the left of Mute, parallel
                     // to Back under the Brightness slider. The offset keeps the
-                    // column's layout width unchanged so the D-Pad geometry and
-                    // other modes stay stable (mirrors brightnessColumn).
-                    if mode != .numeric {
-                        homeButton(theme: theme)
-                            .hardwareGlyphDynamicTypeCap()
-                            .offset(
-                                x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
-                            )
-                    }
+                    // column's layout width unchanged so the D-Pad geometry stays
+                    // stable (mirrors brightnessColumn). Always visible (M5.67).
+                    homeButton(theme: theme)
+                        .hardwareGlyphDynamicTypeCap()
+                        .offset(
+                            x: -(RemoteiOSLayout.minimumHitTarget + RemoteiOSSpacing.xs)
+                        )
                 }
             }
             // M5.53: when Volume moves to the left edge, mirror the
@@ -794,44 +770,80 @@ struct RemoteTabView: View {
         .remoteSensoryFeedback(.release, trigger: volumeReleaseTick)
     }
 
-    @ViewBuilder
-    private func centerModeContent(
+    private func centerDeckContent(
         theme: RemoteiOSTheme,
         centerSize: CGFloat,
-        keypadHeight: CGFloat
+        swapsSides: Bool
     ) -> some View {
-        switch mode {
-        case .dpad:
+        ZStack(alignment: .top) {
             CircularDPadView(
                 diameter: centerSize,
                 theme: theme,
                 isEnabled: isConnected
             )
-            .remoteTransition()
-        case .media:
-            mediaCluster(theme: theme, clusterSize: centerSize)
-                .frame(width: centerSize, height: centerSize)
-                .remoteTransition()
-        case .numeric:
-            keypadCluster(theme: theme, keypadWidth: centerSize, keypadHeight: keypadHeight)
-                .frame(width: centerSize, height: keypadHeight)
-                .remoteTransition()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+
+            // M5.68/M5.69: corner quick-buttons live in the deck's upper empty
+            // corners beside the sliders. They follow the slider sides when
+            // Volume/Brightness are swapped: color keys stay near Volume and
+            // the numeric keypad stays near Brightness.
+            HStack(spacing: 0) {
+                if swapsSides {
+                    colorKeysMenuButton(theme: theme)
+                    Spacer(minLength: 0)
+                    numericKeypadButton(theme: theme)
+                } else {
+                    numericKeypadButton(theme: theme)
+                    Spacer(minLength: 0)
+                    colorKeysMenuButton(theme: theme)
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    @ViewBuilder
-    private func secondaryRow(theme: RemoteiOSTheme) -> some View {
-        switch mode {
-        case .dpad:
-            navigationCluster(theme: theme)
-                .frame(maxWidth: .infinity)
-                .remoteTransition()
-        case .media:
-            colorCluster(theme: theme)
-                .frame(maxWidth: .infinity)
-                .remoteTransition()
-        case .numeric:
-            EmptyView()
+    private func colorKeysMenuButton(theme: RemoteiOSTheme) -> some View {
+        RemoteColorKeysMenuButton(theme: theme, isEnabled: isConnected)
+    }
+
+    private func numericKeypadButton(theme: RemoteiOSTheme) -> some View {
+        Button {
+            guard isConnected else { return }
+            isShowingNumericKeypad = true
+        } label: {
+            Text("123")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(theme.colors.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(
+                    width: RemoteiOSLayout.minimumHitTarget,
+                    height: RemoteiOSLayout.minimumHitTarget
+                )
+                .contentShape(Circle())
+                .accessibilityHidden(true)
+        }
+        .buttonStyle(
+            RemoteGlassButtonStyle(
+                token: .glassControl,
+                shape: Circle(),
+                isEnabled: isConnected
+            )
+        )
+        .contentShape(Circle())
+        .disabled(!isConnected)
+        .opacity(isConnected ? 1 : 0.45)
+        .accessibilityLabel(Text("Numeric Keypad"))
+        .accessibilityHint(Text("Opens the numeric keypad"))
+        .accessibilityIdentifier("remote.numericKeypadButton")
+        .popover(isPresented: $isShowingNumericKeypad, arrowEdge: .top) {
+            RemoteNumericKeypadPopover(
+                theme: theme,
+                isEnabled: isConnected,
+                onDismiss: { isShowingNumericKeypad = false }
+            )
+            .presentationCompactAdaptation(.popover)
         }
     }
 
@@ -887,197 +899,6 @@ struct RemoteTabView: View {
         .hardwareClusterLayout()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("TV Controls"))
-    }
-
-    /// Cross-layout Media cluster matching the updated D-Pad footprint:
-    /// left Rewind/Previous, right Fast-Forward/Next, and a large central
-    /// Play/Pause toggle. The legacy top Menu and bottom Stop controls are removed.
-    private func mediaCluster(theme: RemoteiOSTheme, clusterSize: CGFloat) -> some View {
-        let spacing = RemoteiOSLayout.glassClusterSpacing
-        let sideCell = max(48, (clusterSize - spacing * 2) * 0.28)
-        let centerSize = max(64, clusterSize - sideCell * 2 - spacing * 2)
-
-        return GlassCluster(spacing: spacing) {
-            HStack(spacing: spacing) {
-                RemoteCommandButton(
-                    command: .rewind,
-                    identifier: "remote.media.rewind",
-                    accessibilityLabel: "Rewind",
-                    accessibilityHint: "Rewinds media on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
-                    systemImage: "backward.end.fill",
-                    width: sideCell,
-                    height: sideCell,
-                    isEnabled: isConnected
-                )
-
-                RemoteToggleGlassButton(
-                    identifier: "remote.media.playPause",
-                    accessibilityLabel: isPlaying ? "Pause" : "Play",
-                    accessibilityHint: isPlaying ? "Pauses media on the TV" : "Plays media on the TV",
-                    theme: theme,
-                    glass: .glassPrimary,
-                    shape: Circle(),
-                    systemImage: isPlaying ? "pause.fill" : "play.fill",
-                    width: centerSize,
-                    height: centerSize,
-                    isEnabled: isConnected,
-                    paintSpillScale: 1.4,
-                    allowsPaintSpill: true,
-                    action: togglePlayPause
-                )
-
-                RemoteCommandButton(
-                    command: .fastForward,
-                    identifier: "remote.media.fastForward",
-                    accessibilityLabel: "Fast-Forward",
-                    accessibilityHint: "Fast-forwards media on the TV",
-                    theme: theme,
-                    glass: .glassControl,
-                    shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
-                    systemImage: "forward.end.fill",
-                    width: sideCell,
-                    height: sideCell,
-                    isEnabled: isConnected
-                )
-            }
-            .frame(width: clusterSize, height: clusterSize)
-        }
-        .hardwareClusterLayout()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Media Playback"))
-    }
-
-    private func colorCluster(theme: RemoteiOSTheme) -> some View {
-        let height = hardwareButtonHeight
-        return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            HStack(spacing: RemoteiOSLayout.glassClusterSpacing) {
-                RemoteColorKeyButton(
-                    command: .colorRed,
-                    identifier: "remote.color.red",
-                    label: "Red",
-                    hint: "Presses the red color key on the TV",
-                    swatchColor: theme.colors.keyRed,
-                    theme: theme,
-                    glass: .glassControl,
-                    height: height,
-                    width: nil,
-                    isEnabled: isConnected
-                )
-                RemoteColorKeyButton(
-                    command: .colorGreen,
-                    identifier: "remote.color.green",
-                    label: "Green",
-                    hint: "Presses the green color key on the TV",
-                    swatchColor: theme.colors.keyGreen,
-                    theme: theme,
-                    glass: .glassControl,
-                    height: height,
-                    width: nil,
-                    isEnabled: isConnected
-                )
-                RemoteColorKeyButton(
-                    command: .colorYellow,
-                    identifier: "remote.color.yellow",
-                    label: "Yellow",
-                    hint: "Presses the yellow color key on the TV",
-                    swatchColor: theme.colors.keyYellow,
-                    theme: theme,
-                    glass: .glassControl,
-                    height: height,
-                    width: nil,
-                    isEnabled: isConnected
-                )
-                RemoteColorKeyButton(
-                    command: .colorBlue,
-                    identifier: "remote.color.blue",
-                    label: "Blue",
-                    hint: "Presses the blue color key on the TV",
-                    swatchColor: theme.colors.keyBlue,
-                    theme: theme,
-                    glass: .glassControl,
-                    height: height,
-                    width: nil,
-                    isEnabled: isConnected
-                )
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .hardwareClusterLayout()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Color Keys"))
-    }
-
-    private func keypadCluster(theme: RemoteiOSTheme, keypadWidth: CGFloat, keypadHeight: CGFloat) -> some View {
-        let spacing = RemoteiOSSpacing.sm
-        let cellWidth = max(44, floor((keypadWidth - spacing * 2) / 3))
-        let cellHeight = max(44, floor((keypadHeight - spacing * 3) / 4))
-
-        return GlassCluster(spacing: RemoteiOSLayout.glassClusterSpacing) {
-            VStack(spacing: spacing) {
-                ForEach(0..<3, id: \.self) { row in
-                    HStack(spacing: spacing) {
-                        ForEach(1...3, id: \.self) { column in
-                            let digit = row * 3 + column
-                            digitButton(digit: digit, theme: theme, width: cellWidth, height: cellHeight)
-                        }
-                    }
-                }
-                HStack(spacing: spacing) {
-                    RemoteCommandButton(
-                        command: .list,
-                        identifier: "remote.numeric.list",
-                        accessibilityLabel: "Channel List",
-                        accessibilityHint: "Opens the channel list on the TV",
-                        theme: theme,
-                        glass: .glassControl,
-                        systemImage: "list.bullet",
-                        width: cellWidth,
-                        height: cellHeight,
-                        isEnabled: isConnected
-                    )
-                    digitButton(digit: 0, theme: theme, width: cellWidth, height: cellHeight)
-                    RemoteCommandButton(
-                        command: .ok,
-                        identifier: "remote.digit.enter",
-                        accessibilityLabel: "Enter",
-                        accessibilityHint: "Confirms the entry on the TV",
-                        theme: theme,
-                        glass: .glassPrimary,
-                        systemImage: "return",
-                        width: cellWidth,
-                        height: cellHeight,
-                        isEnabled: isConnected
-                    )
-                }
-            }
-            .frame(width: keypadWidth, height: keypadHeight)
-        }
-        .hardwareClusterLayout()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Numeric Keypad"))
-    }
-
-    private func digitButton(
-        digit: Int,
-        theme: RemoteiOSTheme,
-        width: CGFloat,
-        height: CGFloat
-    ) -> some View {
-        RemoteCommandButton(
-            command: .digit(digit),
-            identifier: "remote.digit.\(digit)",
-            accessibilityLabel: "Digit \(digit)",
-            accessibilityHint: "Enters \(digit) on the TV",
-            theme: theme,
-            glass: .glassControl,
-            text: LocalizedStringKey(String(digit)),
-            width: width,
-            height: height,
-            isEnabled: isConnected
-        )
     }
 
     // MARK: - Channel row with Screen Off between Down & Up
