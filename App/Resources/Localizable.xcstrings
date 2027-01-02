@@ -365,6 +365,9 @@
     "Adjusts TV picture brightness in steps of 5 percent" : {
 
     },
+    "Always Ready" : {
+
+    },
     "Amber" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1573,17 +1576,6 @@
         }
       }
     },
-    "MIT" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MIT"
-          }
-        }
-      }
-    },
     "Goes back on the TV" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1660,6 +1652,9 @@
           }
         }
       }
+    },
+    "In-App Haptics" : {
+
     },
     "Info" : {
       "extractionState" : "manual",
@@ -1759,6 +1754,9 @@
           }
         }
       }
+    },
+    "Keep standby/deep-sleep network access enabled on the TV" : {
+
     },
     "Keychain error" : {
       "extractionState" : "manual",
@@ -1979,6 +1977,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menu"
+          }
+        }
+      }
+    },
+    "MIT" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIT"
           }
         }
       }
@@ -2771,6 +2780,17 @@
     "Pins %@ to the Remote grid" : {
 
     },
+    "Places Volume, Mute, and Home on the left and Brightness, Picture Mode, and Back on the right." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Places Volume, Mute, and Home on the left and Brightness, Picture Mode, and Back on the right."
+          }
+        }
+      }
+    },
     "Play" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2789,17 +2809,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Play tactile feedback for remote controls, touchpad, and connection events"
-          }
-        }
-      }
-    },
-    "Places Volume, Mute, and Home on the left and Brightness, Picture Mode, and Back on the right." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Places Volume, Mute, and Home on the left and Brightness, Picture Mode, and Back on the right."
           }
         }
       }
